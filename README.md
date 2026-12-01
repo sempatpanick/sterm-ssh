@@ -49,10 +49,16 @@ STerm SSH is a clean-room, local-first desktop SSH & SFTP client built **100% in
 - Unlock with the master password or enable OS keychain quick unlock with optional Windows Hello or Touch ID verification. Lock the vault manually, after a configurable idle period, or when STerm detects a wake from sleep.
 - Sync hosts, groups, credentials, known hosts, commands, and tunnel definitions across devices with end-to-end encryption. Create an account from an existing offline vault or sign in and merge. Sync manually or automatically, see conflict counts, change the account master password, or delete the account. [Self-host the sync server](#optional-self-hosted-e2ee-sync-server)
 
-### Appearance
+### Settings
 
-- Choose light or dark mode, an accent color, compact table rows, a collapsed sidebar, and optional interface animations.
-- Preview seven terminal color schemes and adjust the monospace font, size, line height, and cursor shape (bar, block, or underline). Override the terminal theme for a host or group.
+Preferences save automatically. Open **Settings** in the vault sidebar to find these four tabs.
+
+| Tab | What you can do |
+| --- | --- |
+| Appearance & GUI | Choose light or dark mode and an accent color. Toggle animations, compact table rows, the collapsed sidebar, and automatic import from `~/.ssh` on unlock. |
+| Terminal & SSH | Preview seven color schemes and adjust the monospace font, size, line height, and cursor shape (bar, block, or underline). Set SSH keepalives, automatic reconnect, session restore, and keyboard shortcuts. |
+| Account & Sync | Set the sync server URL, create an account, or sign in and merge a local vault. Check the vault ID and last sync time, sync manually or automatically, lock the vault, sign out, change the master password, or delete the account. |
+| Vault & Backup | Export and restore encrypted backups, configure OS keychain and biometric unlock, and set idle and sleep locking. View vault inventory and active tunnel counts, or import and export OpenSSH config files. |
 
 ## Terminal and SFTP workflows
 
