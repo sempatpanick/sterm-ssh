@@ -1,6 +1,6 @@
 use std::sync::Mutex;
 
-use russh_sftp::protocol::{Attrs, Data, Handle, Status};
+use russh_sftp::protocol::{Attrs, Data, Handle, SftpHandle, Status};
 use russh_sftp::server::{self, Handler};
 
 use super::*;
@@ -40,17 +40,20 @@ impl Handler for FileServer {
         if flags.contains(OpenFlags::TRUNCATE) {
             self.0.lock().unwrap().data.clear();
         }
-        Ok(Handle { id, handle: path })
+        Ok(Handle {
+            id,
+            handle: path.into(),
+        })
     }
 
-    async fn close(&mut self, id: u32, _: String) -> Result<Status, StatusCode> {
+    async fn close(&mut self, id: u32, _: SftpHandle) -> Result<Status, StatusCode> {
         Ok(ok(id))
     }
 
     async fn read(
         &mut self,
         id: u32,
-        _: String,
+        _: SftpHandle,
         offset: u64,
         length: u32,
     ) -> Result<Data, StatusCode> {
@@ -62,7 +65,7 @@ impl Handler for FileServer {
         if start >= file.data.len() {
             return Err(StatusCode::Eof);
         }
-        let end = (start + length as usize).min(file.data.len());
+        let end = (start + (length as usize).min(CHUNK_SIZE)).min(file.data.len());
         Ok(Data {
             id,
             data: file.data[start..end].to_vec(),
@@ -72,7 +75,7 @@ impl Handler for FileServer {
     async fn write(
         &mut self,
         id: u32,
-        _: String,
+        _: SftpHandle,
         offset: u64,
         data: Vec<u8>,
     ) -> Result<Status, StatusCode> {
@@ -91,10 +94,10 @@ impl Handler for FileServer {
     }
 
     async fn lstat(&mut self, id: u32, handle: String) -> Result<Attrs, StatusCode> {
-        self.fstat(id, handle).await
+        self.fstat(id, handle.into()).await
     }
 
-    async fn fstat(&mut self, id: u32, _: String) -> Result<Attrs, StatusCode> {
+    async fn fstat(&mut self, id: u32, _: SftpHandle) -> Result<Attrs, StatusCode> {
         Ok(Attrs {
             id,
             attrs: FileAttributes {

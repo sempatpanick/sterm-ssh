@@ -2613,6 +2613,51 @@ impl StermAdminApp {
                             ),
                     ),
             )
+            .when_some(
+                pane.connection_report.clone().filter(|_| !pane.connected),
+                |el, report| {
+                    el.child(
+                        div()
+                            .id(gpui::SharedString::from(format!(
+                                "connection-details-{pid_str}"
+                            )))
+                            .px_3()
+                            .py_1()
+                            .text_xs()
+                            .text_color(t.danger)
+                            .cursor_pointer()
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.open_modal(ActiveModal::ConnectionReport(report.clone()), cx)
+                            }))
+                            .child("Connection details"),
+                    )
+                },
+            )
+            .when(pane.has_command_marks(), |el| {
+                el.child(
+                    div().flex().gap_3().px_2().py_0p5().children(
+                        [
+                            ("Previous prompt", Some(false)),
+                            ("Next prompt", Some(true)),
+                            ("Copy command output", None),
+                        ]
+                        .into_iter()
+                        .map(|(label, direction)| {
+                            let pane_id = pid_str.clone();
+                            div()
+                                .id(gpui::SharedString::from(format!("{label}-{pane_id}")))
+                                .text_xs()
+                                .text_color(t.text_muted)
+                                .cursor_pointer()
+                                .hover(|style| style.text_color(t.accent))
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.terminal_command_action(&pane_id, direction, cx);
+                                }))
+                                .child(label)
+                        }),
+                    ),
+                )
+            })
             // Auth-Only Inline Password Retry Banner (fixes audit false-positive on network errors!)
             .when(show_auth_retry, |el| {
                 el.child(
@@ -3568,6 +3613,19 @@ impl StermAdminApp {
                                     .items_center()
                                     .gap_2()
                                     .child(div().w(px(220.0)).child(self.sftp_host_filter.clone()))
+                                    .when_some(self.sftp_state.connection_report.clone(), |bar, report| {
+                                        bar.child(div().id("sftp-connection-details").px_2().py_1()
+                                            .text_xs().text_color(t.danger).cursor_pointer()
+                                            .on_click(cx.listener(move |this, _, _, cx| {
+                                                this.open_modal(ActiveModal::ConnectionReport(report.clone()), cx);
+                                            })).child("Connection details"))
+                                    })
+                                    .when_some(self.current_sftp_bookmark(), |bar, pair| {
+                                        bar.child(div().id("compare-sftp-current").px_2().py_1().rounded_md()
+                                            .bg(t.bg_subtle).text_xs().text_color(t.accent).cursor_pointer()
+                                            .on_click(cx.listener(move |this, _, _, cx| this.compare_sftp_pair(pair.clone(), cx)))
+                                            .child("Compare"))
+                                    })
                                     .when(self.bookmark_host().is_some(), |bar| {
                                         bar.child(
                                             div()

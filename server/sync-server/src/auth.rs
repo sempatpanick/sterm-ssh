@@ -1,5 +1,5 @@
 use argon2::{
-    password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString},
+    password_hash::{phc::PasswordHash, PasswordHasher, PasswordVerifier},
     Argon2,
 };
 use axum::{extract::State, http::StatusCode, Json};
@@ -11,7 +11,6 @@ use core_sync::protocol::{
     RegisterRequest, SaltRequest, SaltResponse,
 };
 use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
-use rand::rngs::OsRng;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
@@ -32,12 +31,9 @@ fn issue_token(account_id: &str, email: &str, secret: &str) -> Result<String, St
         email: email.to_string(),
         exp,
     };
-    encode(
-        &Header::default(),
-        &claims,
-        &EncodingKey::from_secret(secret.as_bytes()),
-    )
-    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+    let key = EncodingKey::from_secret(secret.as_bytes())
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    encode(&Header::default(), &claims, &key).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
 }
 
 pub fn verify_bearer(headers: &axum::http::HeaderMap, secret: &str) -> Result<Claims, StatusCode> {
@@ -50,12 +46,10 @@ pub fn verify_bearer(headers: &axum::http::HeaderMap, secret: &str) -> Result<Cl
         .strip_prefix("Bearer ")
         .ok_or(StatusCode::UNAUTHORIZED)?;
 
-    let data = decode::<Claims>(
-        token,
-        &DecodingKey::from_secret(secret.as_bytes()),
-        &Validation::default(),
-    )
-    .map_err(|_| StatusCode::UNAUTHORIZED)?;
+    let key = DecodingKey::from_secret(secret.as_bytes())
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let data = decode::<Claims>(token, &key, &Validation::default())
+        .map_err(|_| StatusCode::UNAUTHORIZED)?;
 
     Ok(data.claims)
 }
@@ -95,9 +89,8 @@ pub async fn register(
         return Err((StatusCode::BAD_REQUEST, "invalid registration payload".into()));
     }
 
-    let salt = SaltString::generate(&mut OsRng);
     let auth_hash = Argon2::default()
-        .hash_password(req.auth_key_b64.as_bytes(), &salt)
+        .hash_password(req.auth_key_b64.as_bytes())
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
         .to_string();
 
@@ -226,9 +219,8 @@ pub async fn change_password(
         .verify_password(req.current_auth_key_b64.as_bytes(), &parsed_hash)
         .map_err(|_| (StatusCode::UNAUTHORIZED, "current password is incorrect".into()))?;
 
-    let salt = SaltString::generate(&mut OsRng);
     let new_auth_hash = Argon2::default()
-        .hash_password(req.new_auth_key_b64.as_bytes(), &salt)
+        .hash_password(req.new_auth_key_b64.as_bytes())
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
         .to_string();
 

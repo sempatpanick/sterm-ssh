@@ -18,8 +18,8 @@ use core_ssh::{
 use core_vault::{
     backup::{export_encrypted_backup, import_encrypted_backup},
     models::{
-        CommandRecord, CredentialKind, GroupRecord, HostAuthMode, HostRecord, PortForwardKind,
-        PortForwardRecord, VaultSnapshot, VaultStatus,
+        CommandRecord, CredentialKind, GroupDefaults, GroupRecord, HostAuthMode, HostRecord,
+        PortForwardKind, PortForwardRecord, VaultSnapshot, VaultStatus,
     },
     ssh_config::{
         default_ssh_config_path, detect_local_ssh_dir, export_hosts_to_ssh_config,
@@ -43,8 +43,8 @@ use crate::backend::{
     BackendServices, PublicSyncStatus, UiEvent,
 };
 use crate::command_suggestions::{
-    compute_insert_payload, extract_template_vars, rank_command_suggestions, render_template,
-    should_record_command, SuggestedCommand, SuggestionSource,
+    SuggestedCommand, SuggestionSource, compute_insert_payload, extract_template_vars,
+    rank_command_suggestions, render_template,
 };
 use crate::icons::{icon_svg, Icon};
 use crate::keybindings::{KeyBinding, ShortcutAction};
@@ -64,7 +64,7 @@ use crate::terminal::{
     DEFAULT_TERM_ROWS,
 };
 use crate::text_field::{TextField, TextFieldEvent};
-use crate::theme::{env_badge_for_host, ThemeMode, ThemePalette, UiSettings};
+use crate::theme::{TerminalThemeId, ThemeMode, ThemePalette, UiSettings, env_badge_for_host};
 use crate::tooltip::StermTooltip;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -325,6 +325,8 @@ pub struct SftpBookmark {
 #[derive(Debug, Clone)]
 pub enum ActiveModal {
     CommandPalette,
+    ConnectionReport(String),
+    SftpCompare(crate::sftp_compare::Comparison),
     SaveNamedWorkspace {
         root: SavedPaneNode,
         error: Option<String>,
@@ -494,6 +496,8 @@ pub struct StermAdminApp {
 
     // Group Editor fields
     pub grp_name_input: Entity<TextField>,
+    pub group_connection_inputs: [Entity<TextField>; 5],
+    pub qc_highlights: Entity<TextField>,
     pub grp_default_user_input: Entity<TextField>,
     pub grp_default_cred_id: Option<String>,
     pub grp_parent_id: Option<String>,
@@ -690,6 +694,9 @@ impl StermAdminApp {
             cx.new(|cx| TextField::new("Filter credentials, keys, known hosts...", cx).with_compact(true));
 
         let grp_name_input = cx.new(|cx| TextField::new("Group name (e.g. Production)", cx));
+        let group_connection_inputs =
+            std::array::from_fn(|_| cx.new(|cx| TextField::new("Inherit", cx)));
+        let qc_highlights = cx.new(|cx| TextField::new("ERROR, WARN, request-id", cx));
         let grp_default_user_input =
             cx.new(|cx| TextField::new("Default username for hosts in group (optional)", cx));
 
@@ -1023,6 +1030,8 @@ impl StermAdminApp {
             qc_proxy_url,
             qc_favorite: false,
             grp_name_input,
+            group_connection_inputs,
+            qc_highlights,
             grp_default_user_input,
             grp_default_cred_id: None,
             grp_parent_id: None,
@@ -1222,6 +1231,7 @@ impl StermAdminApp {
             &self.keychain_search,
             &self.grp_name_input,
             &self.grp_default_user_input,
+            &self.qc_highlights,
             &self.sftp_local_path_input,
             &self.sftp_remote_path_input,
             &self.sftp_mkdir_input,
@@ -1248,7 +1258,7 @@ impl StermAdminApp {
             &self.tun_target_host,
             &self.tun_target_port,
         ];
-        for f in fields {
+        for f in fields.into_iter().chain(&self.group_connection_inputs) {
             f.update(cx, |tf, cx| {
                 tf.set_appearance(mode, accent);
                 cx.notify();
@@ -1696,6 +1706,18 @@ impl StermAdminApp {
         if let Some(msg) = load_err {
             self.set_toast(msg, true);
         }
+        for pane in &mut self.terminal_tabs {
+            if let Some(host) = self
+                .snapshot
+                .hosts
+                .iter()
+                .find(|host| Some(&host.id) == pane.host_id.as_ref())
+            {
+                let (host, _) = crate::backend::effective_host(host, &self.snapshot.groups);
+                pane.theme_id = host.terminal_theme;
+                pane.log_highlights = host.log_highlights;
+            }
+        }
     }
 
     pub fn maybe_auto_sync(&mut self, cx: &mut Context<Self>) {
@@ -1845,6 +1867,9 @@ impl StermAdminApp {
         }
         self.recording_shortcut = None;
         self.modal = None;
+        for pane in &mut self.terminal_tabs {
+            pane.discard_command_input();
+        }
         self.named_workspaces.clear();
         self.reload_vault_snapshot();
         self.set_toast("Vault locked.", false);
@@ -1908,6 +1933,14 @@ impl StermAdminApp {
     // -------------------------------------------------------------------------
 
     pub fn open_add_host_modal(&mut self, editing: Option<&HostRecord>, cx: &mut Context<Self>) {
+        self.qc_highlights.update(cx, |field, cx| {
+            field.set_value(
+                editing
+                    .map(|host| host.log_highlights.join(", "))
+                    .unwrap_or_default(),
+                cx,
+            );
+        });
         if let Some(h) = editing {
             let group_name = h
                 .group_id
@@ -1936,8 +1969,16 @@ impl StermAdminApp {
                 .update(cx, |f, cx| f.set_value(group_name, cx));
             self.qc_tags
                 .update(cx, |f, cx| f.set_value(h.tags.join(", "), cx));
-            self.qc_keepalive
-                .update(cx, |f, cx| f.set_value(h.keepalive_secs.to_string(), cx));
+            self.qc_keepalive.update(cx, |f, cx| {
+                f.set_value(
+                    if h.inherit_keepalive {
+                        String::new()
+                    } else {
+                        h.keepalive_secs.to_string()
+                    },
+                    cx,
+                )
+            });
             self.qc_startup_cmd.update(cx, |f, cx| {
                 f.set_value(h.startup_command.clone().unwrap_or_default(), cx)
             });
@@ -1974,8 +2015,7 @@ impl StermAdminApp {
             self.qc_cert_openssh.update(cx, |f, cx| f.clear(cx));
             self.qc_group_name.update(cx, |f, cx| f.clear(cx));
             self.qc_tags.update(cx, |f, cx| f.clear(cx));
-            let ka = self.settings.ssh_keepalive_secs.to_string();
-            self.qc_keepalive.update(cx, |f, cx| f.set_value(ka, cx));
+            self.qc_keepalive.update(cx, |f, cx| f.clear(cx));
             self.qc_startup_cmd.update(cx, |f, cx| f.clear(cx));
             self.qc_notes.update(cx, |f, cx| f.clear(cx));
             self.qc_proxy_url.update(cx, |f, cx| f.clear(cx));
@@ -2017,6 +2057,8 @@ impl StermAdminApp {
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty())
             .collect();
+        let inherit_keepalive = self.qc_keepalive.read(cx).value().trim().is_empty();
+        let log_highlights = crate::terminal::highlight_terms(self.qc_highlights.read(cx).value());
         let keepalive_secs: u32 = self
             .qc_keepalive
             .read(cx)
@@ -2076,6 +2118,7 @@ impl StermAdminApp {
                             color: None,
                             default_username: None,
                             default_credential_id: None,
+                            defaults: GroupDefaults::default(),
                             updated_at: 0,
                         })
                         .map_err(|e| e.to_string())?;
@@ -2182,6 +2225,8 @@ impl StermAdminApp {
                     credential_id,
                     jump_host_id: self.selected_jump_host_id.clone(),
                     terminal_theme: self.selected_terminal_theme.clone(),
+                    inherit_keepalive,
+                    log_highlights,
                     keepalive_secs,
                     startup_command,
                     notes,
@@ -2209,6 +2254,27 @@ impl StermAdminApp {
     }
 
     pub fn open_group_editor(&mut self, editing: Option<&GroupRecord>, cx: &mut Context<Self>) {
+        let defaults = editing
+            .map(|group| group.defaults.clone())
+            .unwrap_or_default();
+        let jump = defaults.jump_host_id.and_then(|id| {
+            self.snapshot
+                .hosts
+                .iter()
+                .find(|host| host.id == id)
+                .map(|host| host.label.clone())
+        });
+        for (field, value) in self.group_connection_inputs.iter().zip([
+            jump,
+            defaults.proxy_url,
+            defaults.terminal_theme,
+            defaults.keepalive_secs.map(|secs| secs.to_string()),
+            Some(defaults.log_highlights.join(", ")),
+        ]) {
+            field.update(cx, |field, cx| {
+                field.set_value(value.unwrap_or_default(), cx)
+            });
+        }
         if let Some(g) = editing {
             self.grp_name_input
                 .update(cx, |f, cx| f.set_value(g.name.clone(), cx));
@@ -2239,6 +2305,45 @@ impl StermAdminApp {
             cx.notify();
             return;
         }
+        let values = self.group_connection_inputs.each_ref().map(|field| {
+            let value = field.read(cx).value().trim().to_owned();
+            (!value.is_empty()).then_some(value)
+        });
+        let [jump, proxy_url, terminal_theme, keepalive, highlights] = values;
+        let jump_host_id = jump.as_deref().and_then(|label| {
+            let mut matching = self
+                .snapshot
+                .hosts
+                .iter()
+                .filter(|host| host.label.eq_ignore_ascii_case(label));
+            let host = matching.next()?;
+            matching.next().is_none().then(|| host.id.clone())
+        });
+        let keepalive_secs = keepalive
+            .as_deref()
+            .and_then(|value| value.parse::<u32>().ok());
+        if jump.is_some() != jump_host_id.is_some()
+            || keepalive.is_some() != keepalive_secs.is_some()
+            || terminal_theme
+                .as_deref()
+                .is_some_and(|theme| TerminalThemeId::from_slug(theme).is_none())
+        {
+            self.set_toast(
+                "Use a unique jump host label, a valid theme, and whole keepalive seconds.",
+                true,
+            );
+            cx.notify();
+            return;
+        }
+        let defaults = GroupDefaults {
+            jump_host_id,
+            proxy_url,
+            terminal_theme,
+            keepalive_secs,
+            log_highlights: crate::terminal::highlight_terms(
+                highlights.as_deref().unwrap_or_default(),
+            ),
+        };
         let default_user = {
             let u = self.grp_default_user_input.read(cx).value().trim().to_string();
             (!u.is_empty()).then_some(u)
@@ -2265,6 +2370,7 @@ impl StermAdminApp {
                     color: existing.as_ref().and_then(|g| g.color.clone()),
                     default_username: default_user,
                     default_credential_id: self.grp_default_cred_id.clone(),
+                    defaults,
                     updated_at: existing.map(|g| g.updated_at).unwrap_or(0),
                 })
                 .map_err(|e| e.to_string())
@@ -2575,6 +2681,7 @@ impl StermAdminApp {
                     let _ = services.ui_tx.send(UiEvent::SshConnectFailed {
                         tab_id: pane_id,
                         error: e.to_string(),
+                        report: e.redacted_report(),
                         is_auth_error: is_auth,
                     });
                 }
@@ -2656,6 +2763,7 @@ impl StermAdminApp {
         let dummy_t = ThemePalette::from_settings(&self.settings);
         pane.env_label = env_badge_for_host(&host.tags, group_name, &dummy_t).map(|(_, lbl)| lbl);
         pane.theme_id = host.terminal_theme.clone();
+        pane.log_highlights.clone_from(&host.log_highlights);
         pane.line_height_mult = self.settings.terminal_line_height;
         self.terminal_tabs.push(pane);
 
@@ -3059,6 +3167,7 @@ impl StermAdminApp {
                         pane.env_label = env_badge_for_host(&host.tags, group_name, &dummy_t)
                             .map(|(_, lbl)| lbl);
                         pane.theme_id = host.terminal_theme.clone();
+                        pane.log_highlights.clone_from(&host.log_highlights);
                         pane.line_height_mult = self.settings.terminal_line_height;
                         self.terminal_tabs.push(pane);
                         self.spawn_ssh_for_pane(pane_id, req, host.label, None);
@@ -3308,6 +3417,7 @@ impl StermAdminApp {
             tab.session_id = None;
             tab.connected = false;
             tab.is_auth_error = false;
+            tab.connection_report = None;
             tab.last_error = None;
             tab.status_line = "Connecting...".to_string();
             tab.append_system_line(&format!("Reconnecting to {username}@{hostname}:{port}..."));
@@ -3351,6 +3461,8 @@ impl StermAdminApp {
                     credential_id: None,
                     jump_host_id: None,
                     terminal_theme: None,
+                    inherit_keepalive: false,
+                    log_highlights: Vec::new(),
                     keepalive_secs: self.settings.ssh_keepalive_secs,
                     startup_command: None,
                     notes: None,
@@ -3570,33 +3682,27 @@ impl StermAdminApp {
         let Some(pid) = self.active_pane_id() else {
             return;
         };
-        let (sid, typed, host_id) = match self.terminal_tabs.iter_mut().find(|p| p.tab_id == pid) {
-            Some(p) if p.connected => {
-                let sid = match p.session_id.clone() {
-                    Some(s) => s,
-                    None => return,
-                };
-                let typed = p.typed_line.clone();
-                if execute {
-                    p.typed_line.clear();
-                } else {
-                    p.typed_line = item.command.clone();
-                }
-                (sid, typed, p.host_id.clone())
-            }
-            _ => return,
+        let Some(pane) = self
+            .terminal_tabs
+            .iter()
+            .find(|pane| pane.tab_id == pid && pane.connected && pane.session_id.is_some())
+        else {
+            return;
         };
-
-        let payload = compute_insert_payload(&typed, &item.command, execute);
-        let _ = sid;
-        self.write_bytes_to_target_panes(&pid, payload.into_bytes());
+        let payload = compute_insert_payload(&pane.typed_line, &item.command, execute);
+        self.write_bytes_to_target_panes(&pid, payload.as_bytes(), false);
+        if !execute
+            && let Some(pane) = self
+                .terminal_tabs
+                .iter_mut()
+                .find(|pane| pane.tab_id == pid)
+        {
+            pane.typed_line = item.command.clone();
+        }
 
         self.suggestions_manual_open = false;
         self.suggestions_dismissed = !execute;
         self.suggestions_selected_idx = 0;
-        if execute {
-            self.record_command_usage(&item.command, host_id, cx);
-        }
         cx.notify();
     }
 
@@ -3652,33 +3758,42 @@ impl StermAdminApp {
         let Some(pid) = self.active_pane_id() else {
             return;
         };
-        let host_id = self
+        if !self
             .terminal_tabs
-            .iter_mut()
-            .find(|p| p.tab_id == pid && p.connected)
-            .map(|p| {
-                p.typed_line.clear();
-                p.host_id.clone()
-            });
-        let Some(host_id) = host_id else {
+            .iter()
+            .any(|p| p.tab_id == pid && p.connected)
+        {
             self.set_toast("Active terminal is not connected.", true);
             cx.notify();
             return;
-        };
-        self.write_bytes_to_target_panes(&pid, format!("{command}\r").into_bytes());
-        self.record_command_usage(&command, host_id, cx);
+        }
+        self.write_bytes_to_target_panes(&pid, format!("{command}\r").as_bytes(), false);
         cx.notify();
     }
 
     /// Writes terminal input bytes to either the active pane OR all connected panes in the active
     /// workspace when Broadcast Input is enabled (seamlessly routing SSH and Local PTY shells).
-    pub fn write_bytes_to_target_panes(&self, active_pane_id: &str, bytes: Vec<u8>) {
-        self.write_terminal_input(
-            self.terminal_input_panes(active_pane_id)
-                .into_iter()
-                .filter_map(|pane| Some((pane.is_local, pane.session_id.clone()?))),
-            &bytes,
-        );
+    fn write_bytes_to_target_panes(&mut self, active_pane_id: &str, bytes: &[u8], typed: bool) {
+        let targets: Vec<_> = self
+            .terminal_input_panes(active_pane_id)
+            .into_iter()
+            .map(|pane| pane.tab_id.clone())
+            .collect();
+        let sessions: Vec<_> = self
+            .terminal_tabs
+            .iter_mut()
+            .filter(|pane| targets.contains(&pane.tab_id))
+            .filter_map(|pane| {
+                let session_id = pane.session_id.clone()?;
+                if typed && pane.tab_id == active_pane_id {
+                    pane.track_typed_command(bytes);
+                } else {
+                    pane.discard_command_input();
+                }
+                Some((pane.is_local, session_id))
+            })
+            .collect();
+        self.write_terminal_input(sessions, bytes);
     }
 
     fn terminal_input_panes(&self, active_pane_id: &str) -> Vec<&TerminalTab> {
@@ -3892,6 +4007,7 @@ impl StermAdminApp {
         if self.sftp_state.session_id.as_deref() != Some(session_id.as_str()) {
             self.close_previous_sftp_if_standalone();
             self.sftp_state.connecting = true;
+            self.sftp_state.connection_report = None;
             self.sftp_state.host_id = host_id.clone();
             self.last_drawer_followed_cwd = pane_cwd.clone();
             let follow_cwd = self.sftp_drawer_follow_cwd;
@@ -3936,10 +4052,10 @@ impl StermAdminApp {
                             });
                         }
                     }
-                    Err(e) => {
-                        let _ = services
-                            .ui_tx
-                            .send(UiEvent::SftpError(format!("SFTP drawer error: {e}")));
+                    Err(_) => {
+                        let _ = services.ui_tx.send(UiEvent::SftpConnectionReport(
+                            "STerm SFTP connection failed\nStage: SFTP subsystem startup".to_owned(),
+                        ));
                     }
                 }
             });
@@ -4715,17 +4831,17 @@ impl StermAdminApp {
                                 });
                             }
                         }
-                        Err(e) => {
-                            let _ = services
-                                .ui_tx
-                                .send(UiEvent::SftpError(format!("Left SFTP error: {e}")));
+                        Err(_) => {
+                            let _ = services.ui_tx.send(UiEvent::SftpConnectionReport(
+                                "STerm SFTP connection failed\nStage: SFTP subsystem startup".to_owned(),
+                            ));
                         }
                     }
                 }
                 Err(e) => {
                     let _ = services
                         .ui_tx
-                        .send(UiEvent::SftpError(format!("Left SSH transport error: {e}")));
+                        .send(UiEvent::SftpConnectionReport(e.redacted_report()));
                 }
             }
         });
@@ -5109,6 +5225,32 @@ impl StermAdminApp {
     // Terminal Selection, Mouse, Scroll & Global/Terminal Key Handling
     // -------------------------------------------------------------------------
 
+    pub fn terminal_command_action(
+        &mut self,
+        pane_id: &str,
+        direction: Option<bool>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(pane) = self
+            .terminal_tabs
+            .iter_mut()
+            .find(|pane| pane.tab_id == pane_id)
+        else {
+            return;
+        };
+        if let Some(forward) = direction {
+            if let Some(status) = pane.jump_prompt(forward) {
+                self.set_toast(status, false);
+            }
+        } else if let Some(output) = pane.copy_command_output() {
+            cx.write_to_clipboard(ClipboardItem::new_string(output));
+            self.set_toast("Copied command output.", false);
+        } else {
+            self.set_toast("The shell did not mark output for this command.", true);
+        }
+        cx.notify();
+    }
+
     pub fn copy_terminal_selection(&mut self, tab_id: &str, cx: &mut Context<Self>) -> bool {
         let Some(tab) = self.terminal_tabs.iter_mut().find(|t| t.tab_id == tab_id) else {
             return false;
@@ -5190,6 +5332,11 @@ impl StermAdminApp {
         targets: Vec<PasteTarget>,
         cx: &mut Context<Self>,
     ) {
+        for pane in &mut self.terminal_tabs {
+            if targets.iter().any(|target| target.pane_id == pane.tab_id) {
+                pane.discard_command_input();
+            }
+        }
         if let Some(pane) = self
             .terminal_tabs
             .iter_mut()
@@ -5705,58 +5852,22 @@ impl StermAdminApp {
             return;
         };
 
-        // Track typed command line cleanly for command history & suggestions
-        let mut command_to_record: Option<(String, Option<String>)> = None;
-        let session_id = self
+        let Some(tab) = self
             .terminal_tabs
             .iter_mut()
-            .find(|t| t.tab_id == tab_id && t.connected)
-            .and_then(|t| {
-                t.clear_selection();
-                t.scroll_to_bottom();
-                if t.is_alternate_screen() {
-                    t.typed_line.clear();
-                } else if bytes == b"\r" || bytes == b"\n" {
-                    let submitted = std::mem::take(&mut t.typed_line);
-                    self.suggestions_manual_open = false;
-                    self.suggestions_dismissed = false;
-                    self.suggestions_selected_idx = 0;
-                    if should_record_command(&submitted, &t.recent_output_tail) {
-                        command_to_record =
-                            Some((submitted.trim().to_string(), t.host_id.clone()));
-                    }
-                } else if bytes == b"\x7f" || bytes == b"\x08" {
-                    t.typed_line.pop();
-                    if t.typed_line.is_empty() {
-                        self.suggestions_dismissed = false;
-                    }
-                } else if bytes == b"\x03" || bytes == b"\x15" || bytes == b"\x04" {
-                    t.typed_line.clear();
-                    self.suggestions_dismissed = false;
-                } else if bytes.starts_with(b"\x1b") {
-                    if bytes == b"\x1b[A" || bytes == b"\x1b[B" {
-                        t.typed_line.clear();
-                    }
-                } else if let Ok(s) = std::str::from_utf8(&bytes) {
-                    let printable: String = s.chars().filter(|c| !c.is_control()).collect();
-                    if !printable.is_empty() {
-                        t.typed_line.push_str(&printable);
-                        self.suggestions_dismissed = false;
-                    }
-                }
-                t.session_id.clone()
-            });
-
-        let Some(_session_id) = session_id else {
+            .find(|tab| tab.tab_id == tab_id && tab.connected && tab.session_id.is_some())
+        else {
             return;
         };
-
-        self.last_activity_at = Instant::now();
-        self.write_bytes_to_target_panes(&tab_id, bytes);
-
-        if let Some((cmd, hid)) = command_to_record {
-            self.record_command_usage(&cmd, hid, cx);
+        tab.clear_selection();
+        tab.scroll_to_bottom();
+        if matches!(bytes.as_slice(), b"\r" | b"\n") {
+            self.suggestions_manual_open = false;
+            self.suggestions_selected_idx = 0;
         }
+        self.suggestions_dismissed = false;
+        self.last_activity_at = Instant::now();
+        self.write_bytes_to_target_panes(&tab_id, &bytes, true);
         cx.notify();
     }
 
@@ -5991,6 +6102,7 @@ impl StermAdminApp {
         self.page = AdminPage::Sftp;
         self.page_epoch = self.page_epoch.wrapping_add(1);
         self.sftp_state.connecting = true;
+        self.sftp_state.connection_report = None;
         self.sftp_state.host_id = Some(host.id.clone());
         let target_sftp_tab = Some(self.active_sftp_tab_id.clone());
         self.sync_active_sftp_tab_from_state();
@@ -6026,17 +6138,18 @@ impl StermAdminApp {
                                 });
                             }
                         }
-                        Err(e) => {
-                            let _ = services
-                                .ui_tx
-                                .send(UiEvent::SftpError(format!("SFTP subsystem error: {e}")));
+                        Err(_) => {
+                            let _ = services.ui_tx.send(UiEvent::SftpConnectionReport(
+                                "STerm SFTP connection failed\nStage: SFTP subsystem startup"
+                                    .to_owned(),
+                            ));
                         }
                     }
                 }
                 Err(e) => {
                     let _ = services
                         .ui_tx
-                        .send(UiEvent::SftpError(format!("SSH transport error: {e}")));
+                        .send(UiEvent::SftpConnectionReport(e.redacted_report()));
                 }
             }
         });
@@ -6079,6 +6192,7 @@ impl StermAdminApp {
         self.page = AdminPage::Sftp;
         self.page_epoch = self.page_epoch.wrapping_add(1);
         self.sftp_state.connecting = true;
+        self.sftp_state.connection_report = None;
         self.sftp_state.host_id = pane_host_id.clone();
         let target_sftp_tab = Some(self.active_sftp_tab_id.clone());
         self.sync_active_sftp_tab_from_state();
@@ -6107,10 +6221,10 @@ impl StermAdminApp {
                         });
                     }
                 }
-                Err(e) => {
-                    let _ = services
-                        .ui_tx
-                        .send(UiEvent::SftpError(format!("Failed to open SFTP: {e}")));
+                Err(_) => {
+                    let _ = services.ui_tx.send(UiEvent::SftpConnectionReport(
+                        "STerm SFTP connection failed\nStage: SFTP subsystem startup".to_owned(),
+                    ));
                 }
             }
         });
@@ -7069,6 +7183,9 @@ impl StermAdminApp {
             *g = None;
         }
         self.sync_status = PublicSyncStatus::default();
+        for pane in &mut self.terminal_tabs {
+            pane.discard_command_input();
+        }
         self.auth_mode = AuthScreenMode::Login;
         self.reload_vault_snapshot();
         self.set_toast("Signed out.", false);
@@ -7161,6 +7278,7 @@ impl StermAdminApp {
                     tab.is_auth_error = false;
                     tab.reconnect_attempts = 0;
                     tab.last_error = None;
+                    tab.connection_report = None;
                     tab.status_line = "Live · SSH-2.0".to_string();
                     connected_host_id = tab.host_id.clone();
                     let cols = tab.cols;
@@ -7204,12 +7322,14 @@ impl StermAdminApp {
             }
             UiEvent::SshConnectFailed {
                 tab_id,
+                report,
                 error,
                 is_auth_error,
             } => {
                 if let Some(tab) = self.terminal_tabs.iter_mut().find(|t| t.tab_id == tab_id) {
                     tab.connected = false;
                     tab.is_auth_error = is_auth_error;
+                    tab.connection_report = Some(report);
                     tab.last_error = Some(error.clone());
                     tab.status_line = "Connection failed".to_string();
                     tab.append_system_line(&format!("Connection failed: {error}"));
@@ -7219,10 +7339,17 @@ impl StermAdminApp {
             UiEvent::TerminalOutput { tab_id, event } => {
                 let mut schedule_reconnect: Option<(String, u32)> = None;
                 let mut follow_candidate: Option<(String, String)> = None;
+                let mut learned_command = None;
                 if let Some(tab) = self.terminal_tabs.iter_mut().find(|t| t.tab_id == tab_id) {
                     match event {
                         TerminalEvent::Output { data } => {
                             tab.feed_bytes(&data);
+                            if let Some(command) = tab.take_successful_command()
+                                && self.vault_status.unlocked
+                                && tab.connected
+                            {
+                                learned_command = Some((command, tab.host_id.clone()));
+                            }
                             if self.sftp_drawer_open
                                 && self.sftp_drawer_follow_cwd
                                 && !tab.is_local
@@ -7234,6 +7361,7 @@ impl StermAdminApp {
                         }
                         TerminalEvent::Closed { reason } => {
                             tab.connected = false;
+                            tab.discard_command_input();
                             tab.status_line = format!("Closed: {reason}");
                             tab.append_system_line(&format!("Session closed ({reason})."));
                             if self.settings.auto_reconnect
@@ -7254,11 +7382,15 @@ impl StermAdminApp {
                         }
                         TerminalEvent::Error { message } => {
                             tab.connected = false;
+                            tab.discard_command_input();
                             tab.last_error = Some(message.clone());
                             tab.status_line = "Error".to_string();
                             tab.append_system_line(&format!("Error: {message}"));
                         }
                     }
+                }
+                if let Some((command, host_id)) = learned_command {
+                    self.record_command_usage(&command, host_id, cx);
                 }
                 if let Some((sid, cwd)) = follow_candidate
                     && self.active_pane_id().as_deref() == Some(tab_id.as_str())
@@ -7348,6 +7480,7 @@ impl StermAdminApp {
                     .is_none_or(|id| id == self.active_sftp_tab_id.as_str());
                 if is_active_target {
                     self.sftp_state.connecting = false;
+                    self.sftp_state.connection_report = None;
                     self.sftp_state.session_id = Some(session_id);
                     self.sftp_state.connected_host_id = host_id;
                     self.sftp_state.host_label = Some(host_label.clone());
@@ -7366,6 +7499,7 @@ impl StermAdminApp {
                 {
                     let tab = &mut self.sftp_tabs[ix];
                     tab.state.connecting = false;
+                    tab.state.connection_report = None;
                     tab.state.session_id = Some(session_id);
                     tab.state.connected_host_id = host_id;
                     tab.state.host_label = Some(host_label.clone());
@@ -7476,6 +7610,15 @@ impl StermAdminApp {
                     },
                     cx,
                 );
+            }
+            UiEvent::SftpConnectionReport(report) => {
+                self.sftp_state.connecting = false;
+                self.sftp_state.loading_local = false;
+                self.sftp_state.connection_report = Some(report.clone());
+                self.sync_active_sftp_tab_from_state();
+                if self.modal.is_none() {
+                    self.open_modal(ActiveModal::ConnectionReport(report), cx);
+                }
             }
             UiEvent::SftpError(err) => {
                 self.sftp_state.connecting = false;
@@ -8743,6 +8886,8 @@ mod tests {
                 credential_id: None,
                 jump_host_id: None,
                 terminal_theme: None,
+                inherit_keepalive: false,
+                log_highlights: Vec::new(),
                 keepalive_secs: 30,
                 startup_command: None,
                 notes: None,
@@ -8764,6 +8909,8 @@ mod tests {
                 credential_id: None,
                 jump_host_id: None,
                 terminal_theme: None,
+                inherit_keepalive: false,
+                log_highlights: Vec::new(),
                 keepalive_secs: 30,
                 startup_command: None,
                 notes: None,

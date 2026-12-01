@@ -52,6 +52,7 @@ pub enum UiEvent {
     },
     SshConnectFailed {
         tab_id: String,
+        report: String,
         error: String,
         is_auth_error: bool,
     },
@@ -95,6 +96,7 @@ pub enum UiEvent {
         content: String,
     },
     SftpError(String),
+    SftpConnectionReport(String),
     SftpNotice(String),
     SyncCompleted {
         status: PublicSyncStatus,
@@ -488,45 +490,115 @@ pub fn build_validated_credential(
     })
 }
 
+pub fn effective_host(
+    host: &HostRecord,
+    groups: &[core_vault::models::GroupRecord],
+) -> (HostRecord, Vec<(&'static str, String)>) {
+    let mut host = host.clone();
+    let mut origins = Vec::new();
+    let mut next_group = host.group_id.clone();
+    let mut seen = HashSet::new();
+    while let Some(group) = next_group
+        .filter(|id| seen.insert(id.clone()))
+        .and_then(|id| groups.iter().find(|group| group.id == id))
+    {
+        macro_rules! inherit {
+            ($field:ident, $value:expr, $label:literal) => {
+                if host.$field.is_none()
+                    && let Some(value) = $value.clone()
+                {
+                    host.$field = Some(value);
+                    origins.push(($label, group.name.clone()));
+                }
+            };
+        }
+        inherit!(credential_id, group.default_credential_id, "Credential");
+        inherit!(jump_host_id, group.defaults.jump_host_id, "Jump host");
+        inherit!(proxy_url, group.defaults.proxy_url, "Proxy");
+        inherit!(
+            terminal_theme,
+            group.defaults.terminal_theme,
+            "Terminal theme"
+        );
+        if host.username.trim().is_empty()
+            && let Some(user) = group
+                .default_username
+                .as_ref()
+                .filter(|user| !user.trim().is_empty())
+        {
+            host.username.clone_from(user);
+            origins.push(("Username", group.name.clone()));
+        }
+        if host.inherit_keepalive
+            && let Some(seconds) = group.defaults.keepalive_secs
+        {
+            host.keepalive_secs = seconds;
+            host.inherit_keepalive = false;
+            origins.push(("Keepalive", group.name.clone()));
+        }
+        if host.log_highlights.is_empty() && !group.defaults.log_highlights.is_empty() {
+            host.log_highlights
+                .clone_from(&group.defaults.log_highlights);
+            origins.push(("Log highlighting", group.name.clone()));
+        }
+        next_group = group.parent_id.clone();
+    }
+    (host, origins)
+}
+
+#[cfg(test)]
+#[test]
+fn inherited_connection_defaults_use_the_closest_group_and_keep_host_overrides() {
+    use core_vault::models::{GroupDefaults, GroupRecord};
+
+    let mut host: HostRecord = serde_json::from_value(serde_json::json!({
+        "id": "server", "label": "Server", "hostname": "example.test", "port": 22,
+        "username": "", "group_id": "child", "tags": [], "keepalive_secs": 30, "updated_at": 0
+    }))
+    .unwrap();
+    let mut parent: GroupRecord = serde_json::from_value(serde_json::json!({
+        "id": "parent", "name": "Parent", "updated_at": 0
+    }))
+    .unwrap();
+    parent.defaults = GroupDefaults {
+        keepalive_secs: Some(20),
+        proxy_url: Some("http://proxy.test:8080".into()),
+        terminal_theme: Some("obsidian".into()),
+        ..Default::default()
+    };
+    let mut child = parent.clone();
+    child.id = "child".into();
+    child.name = "Child".into();
+    child.parent_id = Some(parent.id.clone());
+    child.defaults = GroupDefaults {
+        keepalive_secs: Some(0),
+        ..Default::default()
+    };
+    host.inherit_keepalive = true;
+    host.terminal_theme = Some("custom".into());
+    let (effective, origins) = effective_host(&host, &[parent, child]);
+    assert_eq!(effective.keepalive_secs, 0);
+    assert_eq!(effective.terminal_theme.as_deref(), Some("custom"));
+    assert_eq!(
+        effective.proxy_url.as_deref(),
+        Some("http://proxy.test:8080")
+    );
+    assert!(origins.contains(&("Keepalive", "Child".into())));
+    assert!(origins.contains(&("Proxy", "Parent".into())));
+}
+
 fn resolve_target(
     vault: &VaultStore,
     host: &HostRecord,
     override_password: Option<String>,
 ) -> Result<SshTarget, String> {
-    // Inherit default credential/username from parent group chain if unset on the host itself.
-    let mut effective_cred_id = host.credential_id.clone();
-    let mut effective_username = host.username.clone();
-    if (effective_cred_id.is_none() || effective_username.trim().is_empty())
-        && let Ok(groups) = vault.list_groups() {
-            let mut cursor = host.group_id.clone();
-            let mut seen = HashSet::new();
-            while let Some(gid) = cursor {
-                if !seen.insert(gid.clone()) {
-                    break;
-                }
-                if let Some(grp) = groups.iter().find(|g| g.id == gid) {
-                    if effective_cred_id.is_none() {
-                        effective_cred_id = grp.default_credential_id.clone();
-                    }
-                    if effective_username.trim().is_empty()
-                        && let Some(ref du) = grp.default_username
-                            && !du.trim().is_empty() {
-                                effective_username = du.clone();
-                            }
-                    cursor = grp.parent_id.clone();
-                } else {
-                    break;
-                }
-            }
-        }
-
     let auth = if let Some(pw) = override_password.filter(|s| !s.is_empty()) {
         SshAuthMethod::Password { password: pw }
     } else if host.auth_mode == HostAuthMode::SshAgent {
         SshAuthMethod::SshAgent
     } else if host.auth_mode == HostAuthMode::KeyboardInteractive {
         SshAuthMethod::KeyboardInteractive
-    } else if let Some(ref cred_id) = effective_cred_id {
+    } else if let Some(ref cred_id) = host.credential_id {
         let cred = vault.get_credential(cred_id).map_err(|e| e.to_string())?;
         match cred.kind {
             CredentialKind::Password => SshAuthMethod::Password {
@@ -559,7 +631,7 @@ fn resolve_target(
     Ok(SshTarget {
         hostname: host.hostname.clone(),
         port: host.port,
-        username: effective_username,
+        username: host.username.clone(),
         auth,
         keepalive_secs: host.keepalive_secs,
         forward_agent: host.forward_agent,
@@ -574,7 +646,9 @@ pub fn build_connect_request_for_host(
     rows: u32,
     override_password: Option<String>,
 ) -> Result<(HostRecord, ConnectRequest), String> {
+    let groups = vault.list_groups().map_err(|error| error.to_string())?;
     let target_host = vault.get_host(host_id).map_err(|e| e.to_string())?;
+    let (target_host, _) = effective_host(&target_host, &groups);
 
     let mut visited = HashSet::new();
     visited.insert(target_host.id.clone());
@@ -587,6 +661,7 @@ pub fn build_connect_request_for_host(
             return Err("ProxyJump cycle detected in host configuration".to_string());
         }
         let jump_host = vault.get_host(&jump_id).map_err(|e| e.to_string())?;
+        let (jump_host, _) = effective_host(&jump_host, &groups);
         reversed_hops.push(resolve_target(vault, &jump_host, None)?);
         cursor = jump_host.jump_host_id.clone();
     }

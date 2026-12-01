@@ -14,6 +14,7 @@ use gpui::{
 use tokio::sync::mpsc;
 
 use crate::backend::UiEvent;
+use crate::command_suggestions::should_record_command;
 use crate::theme::{vt_color_to_hsla, TerminalCursorStyle, TerminalThemeId, ThemePalette};
 
 pub const DEFAULT_TERM_COLS: u16 = 112;
@@ -161,13 +162,40 @@ impl Osc8Span {
     }
 }
 
-/// Tracks OSC 8 terminal hyperlinks and OSC 7 current working directory notifications.
+pub fn highlight_terms(input: &str) -> Vec<String> {
+    input
+        .split(',')
+        .map(str::trim)
+        .filter(|term| !term.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+#[derive(Debug, Clone, Copy)]
+struct CommandZone {
+    prompt: TerminalPos,
+    output: Option<TerminalPos>,
+    end: Option<TerminalPos>,
+    exit: Option<i32>,
+}
+
+#[derive(Debug, Default)]
+struct CommandLearning {
+    at_prompt: bool,
+    new_prompt: bool,
+    submitted: Option<String>,
+    succeeded: Option<String>,
+}
+
+/// Tracks hyperlinks, working-directory notifications, and shell prompt markers.
 #[derive(Debug, Default)]
 pub struct Osc8Tracker {
     active: Option<(bool, usize, u16, String)>,
     links: Vec<Osc8LinkEntry>,
     discarded_rows: usize,
     current_cwd: Option<String>,
+    command_learning: CommandLearning,
+    zones: Vec<CommandZone>,
 }
 
 /// Parses an OSC 7 `file://host/path` URI into a local/remote directory path string.
@@ -342,6 +370,71 @@ impl Osc8Tracker {
 
 impl vt100::Callbacks for Osc8Tracker {
     fn unhandled_osc(&mut self, screen: &mut vt100::Screen, params: &[&[u8]]) {
+        if params.first().copied() == Some(b"133") {
+            if !screen.alternate_screen() {
+                let (row, col) = screen.cursor_position();
+                let pos = TerminalPos {
+                    abs_row: self.abs_row(screen, row),
+                    col,
+                };
+                let oldest = self.discarded_rows;
+                self.zones.retain(|zone| zone.prompt.abs_row >= oldest);
+                match params.get(1).copied() {
+                    Some(b"A") => self.zones.push(CommandZone {
+                        prompt: pos,
+                        output: None,
+                        end: None,
+                        exit: None,
+                    }),
+                    Some(b"B") if self.zones.last().is_none_or(|zone| zone.end.is_some()) => {
+                        self.zones.push(CommandZone {
+                            prompt: pos,
+                            output: None,
+                            end: None,
+                            exit: None,
+                        });
+                    }
+                    Some(b"C") => {
+                        if let Some(zone) = self.zones.last_mut().filter(|zone| zone.end.is_none())
+                        {
+                            zone.output = Some(pos);
+                        }
+                    }
+                    Some(b"D") => {
+                        if let Some(zone) = self.zones.last_mut().filter(|zone| zone.end.is_none())
+                        {
+                            zone.exit = params
+                                .get(2)
+                                .and_then(|code| std::str::from_utf8(code).ok()?.parse().ok());
+                            zone.end = Some(pos);
+                        }
+                    }
+                    _ => {}
+                }
+                if self.zones.len() > TERM_SCROLLBACK_LEN {
+                    self.zones.remove(0);
+                }
+                let learning = &mut self.command_learning;
+                match params.get(1).copied() {
+                    Some(b"A" | b"B") => {
+                        learning.at_prompt = true;
+                        learning.new_prompt = true;
+                        learning.submitted = None;
+                    }
+                    Some(b"C") => learning.at_prompt = false,
+                    Some(b"D") => {
+                        learning.at_prompt = false;
+                        if let Some(command) = learning.submitted.take()
+                            && params.get(2).copied() == Some(b"0")
+                        {
+                            learning.succeeded = Some(command);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            return;
+        }
         if params.first().copied() == Some(b"7") && params.len() >= 2 {
             let raw = params[1..]
                 .iter()
@@ -409,6 +502,9 @@ pub struct TerminalTab {
     // Live command tracking for inline suggestions
     pub typed_line: String,
     pub recent_output_tail: String,
+    pub connection_report: Option<String>,
+    pub log_highlights: Vec<String>,
+    active_prompt: Option<TerminalPos>,
     // In-terminal search state (Ctrl/Cmd+F)
     pub search_query: String,
     pub search_matches: Vec<(usize, u16, u16)>,
@@ -472,6 +568,9 @@ impl TerminalTab {
             last_pty_size: Arc::new(Mutex::new((DEFAULT_TERM_COLS, DEFAULT_TERM_ROWS))),
             typed_line: String::new(),
             recent_output_tail: String::new(),
+            connection_report: None,
+            log_highlights: Vec::new(),
+            active_prompt: None,
             search_query: String::new(),
             search_matches: Vec::new(),
             active_match_idx: 0,
@@ -521,6 +620,9 @@ impl TerminalTab {
             last_pty_size: Arc::new(Mutex::new((DEFAULT_TERM_COLS, DEFAULT_TERM_ROWS))),
             typed_line: String::new(),
             recent_output_tail: String::new(),
+            connection_report: None,
+            log_highlights: Vec::new(),
+            active_prompt: None,
             search_query: String::new(),
             search_matches: Vec::new(),
             active_match_idx: 0,
@@ -571,6 +673,149 @@ impl TerminalTab {
         self.parser.screen().alternate_screen()
     }
 
+    pub fn track_typed_command(&mut self, bytes: &[u8]) {
+        self.active_prompt = None;
+        if self.is_alternate_screen() {
+            self.discard_command_input();
+            return;
+        }
+        let output_start = if matches!(bytes, b"\r" | b"\n") {
+            let screen = self.parser.screen();
+            let (row, _) = screen.cursor_position();
+            Some(TerminalPos {
+                abs_row: self.parser.callbacks().abs_row(screen, row) + 1,
+                col: 0,
+            })
+        } else {
+            None
+        };
+        let tracker = self.parser.callbacks_mut();
+        let learning = &mut tracker.command_learning;
+        learning.submitted = None;
+        match bytes {
+            b"\r" | b"\n" => {
+                let command = std::mem::take(&mut self.typed_line);
+                if learning.at_prompt
+                    && !command.trim().is_empty()
+                    && let Some(zone) = tracker.zones.last_mut().filter(|zone| zone.end.is_none())
+                {
+                    zone.output = output_start;
+                }
+                if learning.at_prompt && should_record_command(&command, &self.recent_output_tail) {
+                    learning.submitted = Some(command.trim().to_owned());
+                }
+                learning.at_prompt = false;
+            }
+            b"\x7f" | b"\x08" if !self.typed_line.is_empty() => {
+                self.typed_line.pop();
+            }
+            _ => {
+                if let Ok(text) = std::str::from_utf8(bytes)
+                    && !text.is_empty()
+                    && !text.chars().any(char::is_control)
+                    && self.typed_line.len() + text.len() <= 2_000
+                {
+                    self.typed_line.push_str(text);
+                } else {
+                    // History, completion, cursor edits, and interrupts can replace the actual line.
+                    self.discard_command_input();
+                }
+            }
+        }
+    }
+
+    pub fn discard_command_input(&mut self) {
+        self.typed_line.clear();
+        let learning = &mut self.parser.callbacks_mut().command_learning;
+        learning.at_prompt = false;
+        learning.submitted = None;
+        learning.succeeded = None;
+    }
+
+    pub fn has_command_marks(&self) -> bool {
+        !self.is_alternate_screen()
+            && self
+                .parser
+                .callbacks()
+                .zones
+                .iter()
+                .any(|zone| zone.prompt.abs_row >= self.min_abs_row())
+    }
+
+    pub fn jump_prompt(&mut self, forward: bool) -> Option<String> {
+        if !self.has_command_marks() {
+            return None;
+        }
+        let oldest = self.min_abs_row();
+        let zones = self
+            .parser
+            .callbacks()
+            .zones
+            .iter()
+            .filter(|zone| zone.prompt.abs_row >= oldest);
+        let anchor = self
+            .active_prompt
+            .or_else(|| {
+                (self.parser.screen().scrollback() == 0
+                    && self.parser.callbacks().command_learning.at_prompt)
+                    .then(|| self.parser.callbacks().zones.last().map(|zone| zone.prompt))
+                    .flatten()
+            })
+            .unwrap_or(TerminalPos {
+                abs_row: if self.parser.screen().scrollback() == 0 {
+                    self.max_abs_row_excl()
+                } else {
+                    self.visible_base_abs_row()
+                },
+                col: 0,
+            });
+        let zone = if forward {
+            zones.into_iter().find(|zone| zone.prompt > anchor)
+        } else {
+            zones.rev().find(|zone| zone.prompt < anchor)
+        }
+        .copied()?;
+        self.active_prompt = Some(zone.prompt);
+        self.scroll_to_abs_row(zone.prompt.abs_row);
+        Some(zone.exit.map_or_else(
+            || "Shell prompt".to_owned(),
+            |status| format!("Command exit status: {status}"),
+        ))
+    }
+
+    pub fn copy_command_output(&mut self) -> Option<String> {
+        if self.is_alternate_screen() {
+            return None;
+        }
+        let zone = self.parser.callbacks().zones.iter().rev().find(|zone| {
+            zone.prompt.abs_row >= self.min_abs_row()
+                && self
+                    .active_prompt
+                    .is_none_or(|prompt| prompt == zone.prompt)
+                && zone
+                    .output
+                    .zip(zone.end)
+                    .is_some_and(|(start, end)| start < end)
+        })?;
+        let selection = TerminalSelection {
+            start: zone.output?,
+            end: zone.end?,
+            is_alt: false,
+        };
+        let previous = self.selection.replace(selection);
+        let text = self.selected_text();
+        self.selection = previous;
+        text
+    }
+
+    pub fn take_successful_command(&mut self) -> Option<String> {
+        self.parser
+            .callbacks_mut()
+            .command_learning
+            .succeeded
+            .take()
+    }
+
     pub fn clear_buffer(&mut self) {
         let prev_cwd = self.current_cwd().map(|s| s.to_string());
         let tracker = Osc8Tracker {
@@ -589,6 +834,7 @@ impl TerminalTab {
         self.active_match_idx = 0;
         self.recent_output_tail.clear();
         self.typed_line.clear();
+        self.active_prompt = None;
     }
 
     pub fn cursor_in_bottom_half(&self) -> bool {
@@ -737,6 +983,10 @@ impl TerminalTab {
         };
 
         self.parser.process(bytes);
+        let learning = &mut self.parser.callbacks_mut().command_learning;
+        if std::mem::take(&mut learning.new_prompt) {
+            self.typed_line.clear();
+        }
 
         // Append clean ANSI-stripped output to active session transcript log if recording
         if !bytes.is_empty()
@@ -774,6 +1024,13 @@ impl TerminalTab {
 
         // Screen mode switch (e.g. entering/leaving vim/htop) or full RIS terminal reset (\x1bc)
         let saw_ris = bytes.windows(2).any(|w| w == b"\x1bc");
+        if saw_ris {
+            self.active_prompt = None;
+            self.parser.callbacks_mut().zones.clear();
+        }
+        if now_alt || saw_ris {
+            self.discard_command_input();
+        }
         if was_alt != now_alt || saw_ris || (!now_alt && new_live_top_abs < old_live_top_abs) {
             self.clear_selection();
         } else {
@@ -930,6 +1187,9 @@ impl TerminalTab {
             new_parser.process(b"\x1b[?25l");
         }
 
+        self.active_prompt = None;
+        new_parser.callbacks_mut().command_learning =
+            std::mem::take(&mut self.parser.callbacks_mut().command_learning);
         self.parser = new_parser;
     }
 
@@ -1814,6 +2074,24 @@ impl TerminalTab {
             let row_abs = visible_base_abs.saturating_add(r as usize);
             let mut text = String::with_capacity(cols as usize);
             let mut highlights: Vec<(Range<usize>, HighlightStyle)> = Vec::new();
+            let mut log_matches = Vec::new();
+            if !is_alt && !self.log_highlights.is_empty() {
+                let row: String = (0..cols)
+                    .filter_map(|col| {
+                        let cell = screen.cell(r, col)?;
+                        (!cell.is_wide_continuation()).then(|| {
+                            let text = cell.contents();
+                            if text.is_empty() { " " } else { text }
+                        })
+                    })
+                    .collect();
+                for term in self.log_highlights.iter().filter(|term| !term.is_empty()) {
+                    log_matches.extend(
+                        row.match_indices(term)
+                            .map(|(index, matched)| index..index + matched.len()),
+                    );
+                }
+            }
 
             for c in 0..cols {
                 let cell = screen.cell(r, c);
@@ -1908,6 +2186,11 @@ impl TerminalTab {
                         bg = Some(active_match_bg);
                     } else if is_search_match {
                         bg = Some(match_bg);
+                    } else if log_matches
+                        .iter()
+                        .any(|range| range.start < end && start < range.end)
+                    {
+                        bg = Some(t.warning.opacity(0.38));
                     }
 
                     if is_selected {
@@ -2900,6 +3183,95 @@ mod tests {
         let raw = b"\x1b[32mhello\x1b[0m \x1b]0;window title\x07world\r\n\x1b[1;31merr\x1b[0m\n";
         let clean = strip_ansi_for_log(raw);
         assert_eq!(clean, "hello world\nerr\n");
+    }
+
+    #[test]
+    fn learns_a_typed_command_only_after_success() {
+        let mut tab = TerminalTab::local_shell(
+            "learn".into(),
+            "Shell".into(),
+            "session".into(),
+            "bash".into(),
+        );
+        tab.feed_bytes(b"\x1b]133;A\x07$ \x1b]133;B\x07");
+        tab.track_typed_command(b"status-check");
+        tab.track_typed_command(b"\r");
+        tab.feed_bytes(b"\x1b]133;C\x07output\r\n\x1b]133;");
+        assert_eq!(tab.take_successful_command(), None);
+        tab.feed_bytes(b"D;0\x1b\\\x1b]133;A\x07$ ");
+        assert_eq!(
+            tab.take_successful_command().as_deref(),
+            Some("status-check")
+        );
+        assert_eq!(tab.take_successful_command(), None);
+
+        for (command, completion) in [
+            (b"bad-command".as_slice(), b"\x1b]133;D;127\x07".as_slice()),
+            (b"failed-task", b"\x1b]133;D;1\x07"),
+            (b"missing-status", b"\x1b]133;D\x07"),
+            (b" private-task", b"\x1b]133;D;0\x07"),
+        ] {
+            tab.feed_bytes(b"\x1b]133;A\x07$ ");
+            tab.track_typed_command(command);
+            tab.track_typed_command(b"\r");
+            tab.feed_bytes(completion);
+            assert_eq!(tab.take_successful_command(), None);
+        }
+    }
+
+    #[test]
+    fn command_marks_support_prompt_navigation_and_output_copy() {
+        let mut tab = TerminalTab::local_shell(
+            "marks".into(),
+            "Shell".into(),
+            "session".into(),
+            "bash".into(),
+        );
+        tab.feed_bytes(
+            b"\x1b]133;A\x07$ example\r\n\x1b]133;C\x07result\r\n\x1b]133;D;2\x07\x1b]133;A\x07$ ",
+        );
+        assert_eq!(
+            tab.jump_prompt(false).as_deref(),
+            Some("Command exit status: 2")
+        );
+        assert_eq!(tab.copy_command_output().unwrap().trim_end(), "result");
+        assert_eq!(tab.jump_prompt(true).as_deref(), Some("Shell prompt"));
+    }
+
+    #[test]
+    fn command_learning_skips_unverified_input_and_keeps_pending_results_on_resize() {
+        let mut tab = TerminalTab::local_shell(
+            "learn".into(),
+            "Shell".into(),
+            "session".into(),
+            "bash".into(),
+        );
+        tab.track_typed_command(b"unmarked-input");
+        tab.track_typed_command(b"\r");
+        tab.feed_bytes(b"\x1b]133;D;0\x07\x1b]133;A\x07$ ");
+        assert_eq!(tab.take_successful_command(), None);
+
+        tab.track_typed_command(b"uncertain-input");
+        tab.track_typed_command(b"\x1b[D");
+        tab.track_typed_command(b"more");
+        tab.track_typed_command(b"\r");
+        tab.feed_bytes(b"\x1b]133;D;0\x07\x1b]133;A\x07$ ");
+        assert_eq!(tab.take_successful_command(), None);
+
+        tab.track_typed_command(b"canceled-command");
+        tab.track_typed_command(b"\r");
+        tab.track_typed_command(b"\x03");
+        tab.feed_bytes(b"\x1b]133;D;0\x07\x1b]133;A\x07$ ");
+        assert_eq!(tab.take_successful_command(), None);
+
+        tab.track_typed_command(b"successful-command");
+        tab.track_typed_command(b"\r");
+        assert!(tab.resize(100, 30));
+        tab.feed_bytes(b"\x1b]133;D;0\x07");
+        assert_eq!(
+            tab.take_successful_command().as_deref(),
+            Some("successful-command")
+        );
     }
 
     #[test]

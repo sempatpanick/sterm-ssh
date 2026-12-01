@@ -1,3 +1,5 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod app;
 mod backend;
 mod command_suggestions;
@@ -8,6 +10,7 @@ mod modals;
 mod motion;
 mod settings_view;
 mod sftp;
+mod sftp_compare;
 mod split_tree;
 mod terminal;
 mod text_field;

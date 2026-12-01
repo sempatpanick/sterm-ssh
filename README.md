@@ -4,11 +4,73 @@ STerm SSH is a clean-room, local-first desktop SSH & SFTP client built **100% in
 
 ## Features
 
-- **Native GPUI Terminal Workspace**: Persistent top session tab strip (`Vault` + live SSH & **Local Shell** `portable-pty` tabs) with `Ctrl/Cmd+1..9` tab switching, arbitrary nested horizontal/vertical **split panes** (SSH + local shells side-by-side), workspace **Broadcast Input** mode, **Session Transcript Logging** (ANSI-stripped `.log` export), **Auto-Reconnect** with exponential backoff, 1-click **SSH Session Rekey**, environment safety color stripes (`PROD` / `STAGING` / `DEV`), VT100/ANSI emulator with adaptive Light/Dark contrast & scrollback reflow, OSC-8/URL detection (`Ctrl+Click`), in-terminal **Search** (`Ctrl/Cmd+F`), smart-positioned **Command Suggestions** (`Ctrl+Space`), 7 curated terminal themes, configurable line height & cursor style (`Bar` / `Block` / `Underline`), crisp embedded vector SVG icons, **`Ctrl/Cmd+K` Omnibar** (Hosts, Open Tabs, Tunnels, Snippets, Actions, Quick Connect), and **`Ctrl/Cmd+/` Keyboard Shortcuts Cheat Sheet**.
-- **Pure-Rust SSH Engine (`russh`) & Port Forwarding**: Password, Ed25519/RSA/ECDSA Private Key, OpenSSH Certificate, local SSH Agent (plus live **SSH Agent Inspector** & **`ForwardAgent` `-A`** channel forwarding), and multi-prompt **Keyboard-Interactive (2FA / PAM)** auth; multi-hop **ProxyJump / Bastion** chaining plus **SOCKS5 & HTTP CONNECT Proxy** dialing; **Local (`-L`), Remote (`-R`), and Dynamic SOCKS5 (`-D`) Port Forwarding** with `auto_start` on connect and live connection/byte telemetry; 1-click **`ssh-copy-id`** key deployment to `~/.ssh/authorized_keys`; live TCP latency **Ping** probe; keepalives; and FIFO-queued **TOFU SHA-256 host key verification** with MITM mismatch alerts.
-- **Local-First Encrypted Vault**: Argon2id KDF + HKDF-SHA256 domain separation + AES-256-GCM per-record AEAD encryption in local SQLite (`app.sterm.ssh/sterm-vault.db`), toggleable **OS Keychain** & **Biometric Unlock (Windows Hello / Touch ID)**, configurable **Auto-Lock idle timer**, Host **Favorites & Recent** quick-launch strip, **Table ↔ Card Grid** toggle, Host **Clone**, **Nested Groups**, automatic `~/.ssh` discovery + selective `~/.ssh/config` **Import & Export**, searchable **Keychain / Known Hosts / SSH Agent** tabs, reusable **`{{variable}}` template Snippets** & learned command history, E2EE synced Port Forward definitions, built-in Ed25519 key generator, native OS file dialogs, and portable encrypted `.sterm-vault` backup export/import.
-- **Dual-Pane SFTP File Manager & Docked Drawer (`russh-sftp`)**: Side-by-side **Local ↔ Remote** and **Remote ↔ Remote (Any-to-Any)** streaming file browsers plus a toggleable **Terminal-docked SFTP drawer** with ref-counted SSH transport sharing, **recursive folder upload/download**, multi-select batch transfers, overwrite confirmation dialogs, searchable host picker, dotfile toggle, native drag-and-drop & OS external file drop, **Open in External Editor** with auto-upload on save, Transfer Island with **live speed (`MB/s`), ETA, and 1-click Retry**, visual `chmod` matrix, remote rename, mkdir, and inline remote text editor.
-- **Zero-Knowledge Cross-Platform Account Sync**: Optional self-hosted Rust (`axum` + SQLite + Docker) sync server (`server/sync-server`) with lossless offline-to-cloud vault upgrade, conflict-aware bidirectional sync, master password rotation, and full account deletion.
+### Hosts and SSH connections
+
+- Open a saved host in SSH or SFTP. For a one-off SSH session, enter `user@host:port` in the command palette or fill in the Quick Connect form. You can save the host to the vault later.
+- Search hosts in a table or card grid, filter by group or tag, and launch favorites or recent connections. Clone profiles, add notes and startup commands, and check TCP latency to your servers.
+- Organize hosts in nested groups. Inherit a username, credential, jump host, proxy, terminal theme, keepalive interval, or log highlight terms. The host editor shows where each effective setting comes from.
+- Discover hosts and keys in `~/.ssh` on unlock, including hosts from OpenSSH `Include` files. Select individual hosts to import from a config file, or export saved hosts in OpenSSH config format.
+- Authenticate with a password, an Ed25519, RSA, or ECDSA private key, an OpenSSH certificate, a local SSH agent, or multi-prompt keyboard-interactive authentication (PAM and 2FA). Agent authentication supports OpenSSH and, on Windows, Pageant.
+- Connect through multiple bastions with ProxyJump, use a SOCKS5 or HTTP CONNECT proxy, and enable SSH agent forwarding per host. Verify SHA-256 host key fingerprints on first use and review the previous fingerprint if a key changes.
+- Configure keepalives, reconnect manually or automatically with exponential backoff, retry a rejected password, and rekey a live SSH session. Failed SSH and SFTP connections offer a redacted diagnostic report with the failing stage and bastion hop when applicable.
+
+### Terminal and workspaces
+
+- Run SSH sessions and local shells side by side. Reorder tabs, nest and resize horizontal or vertical splits, and broadcast input to connected panes in a workspace. Production, staging, and development hosts have distinct color markers. Multiline paste previews list the targets when broadcasting or pasting into a production pane.
+- Save a named split layout and reopen it from the command palette. Optional session restore reopens workspace tabs, split layouts, and local shell directories after relaunch and vault unlock.
+- Search VT100/ANSI terminal output and scrollback with `Ctrl/Cmd+F`, jump between matches, or return to live output. Scrollback reflows when you resize a pane. Double-click a word or triple-click a line to select it, and open detected URLs or OSC 8 hyperlinks with `Ctrl+Click`.
+- Highlight configured terms in terminal output or record an ANSI-stripped session transcript to a `.log` file.
+- With shell integration, jump to the previous or next prompt, see a command’s reported exit status, and copy its output. Bash and PowerShell hooks are included. [Shell integration setup](#learn-commands-from-your-shell)
+- Open the command palette with `Ctrl/Cmd+K` to find hosts, open tabs, saved workspaces, tunnels, pinned snippets, and app actions. Use `Ctrl/Cmd+1` through `9` to switch tabs. Open `Ctrl/Cmd+/` to view shortcuts, rebind actions, or restore the defaults.
+
+### Snippets and command history
+
+- Create, label, search, edit, and pin commands in the Snippets library. Use `{{variable}}` placeholders to prompt for values before running a snippet in the active terminal.
+- With shell integration, STerm learns eligible commands after they succeed. As you type, or when you press `Ctrl/Cmd+Space`, suggestions combine saved snippets, learned history, and starter commands. Ranking accounts for the current host, pins, and how often and recently you used a command. Insert a suggestion for editing or run it directly.
+
+### SFTP file manager
+
+- Browse local and remote folders in two panes, or connect each pane to a different server to copy files and folders between hosts. Use multiple reorderable SFTP tabs, search the host picker, enter paths directly, and show or hide dotfiles.
+- Open a terminal in the folder you’re browsing, or open the docked SFTP drawer on a live SSH connection. The drawer can follow directory changes when the remote shell reports its working directory via OSC 7.
+- Bookmark a local and remote folder together for a host. Use **Compare** on the current pair or a bookmark to preview files directly inside the two folders by size and modification time, then upload or download selected differences.
+- Transfer folders recursively, select multiple entries for batch upload or download, drag files between panes, or drop files from the OS to upload. Individual file uploads and downloads prompt before overwriting an existing file.
+- Track transfer progress, speed, and estimated time remaining. Retry an interrupted file upload or download on the original server and account. STerm checks that the partial destination matches the start of the source before resuming.
+- Create remote folders, rename or delete entries, and change permissions with an octal mode or an owner/group/other permissions grid. Edit remote text inline or open a file in an external editor and upload changes on save.
+
+### Port forwarding
+
+- Create local (`-L`), remote (`-R`), or dynamic SOCKS5 (`-D`) tunnels. Choose the SSH host, bind address and port, and destination where applicable.
+- Start and stop tunnels independently or start them automatically when connecting to a host. STerm can reuse an SSH session or open a dedicated connection. The tunnel list shows active connections and bytes transferred.
+
+### Keychain, vault, and sync
+
+- Create a local vault and use it offline. STerm encrypts vault records in SQLite with AES-256-GCM and uses Argon2id and HKDF-SHA256 for key derivation. Export or restore a portable, passphrase-protected `.sterm-vault` backup.
+- Search and manage saved credentials, see how many hosts reference each one, import key and certificate files, or generate an Ed25519 key pair. Copy a public key or deploy it to a host’s `~/.ssh/authorized_keys`. Inspect local agent identities, copy their fingerprints, and review or revoke trusted server keys.
+- Unlock with the master password or enable OS keychain quick unlock with optional Windows Hello or Touch ID verification. Lock the vault manually, after a configurable idle period, or when STerm detects a wake from sleep.
+- Sync hosts, groups, credentials, known hosts, commands, and tunnel definitions across devices with end-to-end encryption. Create an account from an existing offline vault or sign in and merge. Sync manually or automatically, see conflict counts, change the account master password, or delete the account. [Self-host the sync server](#optional-self-hosted-e2ee-sync-server)
+
+### Appearance
+
+- Choose light or dark mode, an accent color, compact table rows, a collapsed sidebar, and optional interface animations.
+- Preview seven terminal color schemes and adjust the monospace font, size, line height, and cursor shape (bar, block, or underline). Override the terminal theme for a host or group.
+
+## Terminal and SFTP workflows
+
+- **Connection details** on failed SSH or SFTP connections show the failing stage and bastion hop when applicable. **Copy redacted report** copies those details without hostnames, credentials, or raw server messages.
+- **Compare** in SFTP or next to a bookmark previews the files directly inside both folders by size and modification time. Select rows and choose upload or download to apply changes in one direction.
+- **Group defaults** include a jump host, proxy URL, terminal theme, keepalive interval, and comma-separated log highlights. Open a host editor to see the saved effective values and their sources. A blank host keepalive inherits the group's value, and zero disables keepalives.
+- **Previous prompt**, **Next prompt**, and **Copy command output** use shell integration marks. Navigation shows the exit status when the shell supplies it. Output boundaries are most accurate when the integration supplies the command-output marker.
+
+## Learn commands from your shell
+
+STerm saves eligible commands you type into **Snippets → Learned Command History** after the shell reports exit status zero. Start typing the command again or press `Ctrl+Space` for suggestions. Commands that fail, canceled input, and lines starting with a space are skipped.
+
+Command learning needs shell integration on the machine where the shell runs. For SSH, that means the remote host. You can use existing [OSC 133 shell integration](https://wezterm.org/shell-integration.html), or load one of the included hooks after your usual prompt setup:
+
+- **Bash** — Run `source /path/to/sterm/scripts/shell-integration/bash.sh`. To enable it for future sessions, add that line to the interactive startup file for your shell, such as `~/.bashrc`.
+- **PowerShell** — Run `. 'C:\path\to\sterm\scripts\shell-integration\powershell.ps1'`. Add that line to `$PROFILE` to enable it for future sessions.
+
+Load one integration per shell. A shell that does not report exit status can still use saved snippets and suggestions.
 
 ## Development
 

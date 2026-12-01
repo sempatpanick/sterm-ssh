@@ -1,6 +1,5 @@
-use rand::rngs::OsRng;
 use serde::{Deserialize, Serialize};
-use ssh_key::{Algorithm, Certificate, HashAlg, LineEnding, PrivateKey};
+use ssh_key::{rand_core::OsRng, Algorithm, Certificate, HashAlg, LineEnding, PrivateKey};
 
 use crate::{CryptoError, CryptoResult};
 

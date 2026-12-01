@@ -63,6 +63,10 @@ pub struct HostRecord {
     pub jump_host_id: Option<String>,
     pub terminal_theme: Option<String>,
     pub keepalive_secs: u32,
+    #[serde(default)]
+    pub inherit_keepalive: bool,
+    #[serde(default)]
+    pub log_highlights: Vec<String>,
     pub startup_command: Option<String>,
     pub notes: Option<String>,
     #[serde(default)]
@@ -86,7 +90,18 @@ pub struct GroupRecord {
     pub color: Option<String>,
     pub default_username: Option<String>,
     pub default_credential_id: Option<String>,
+    #[serde(default)]
+    pub defaults: GroupDefaults,
     pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct GroupDefaults {
+    pub jump_host_id: Option<String>,
+    pub proxy_url: Option<String>,
+    pub terminal_theme: Option<String>,
+    pub keepalive_secs: Option<u32>,
+    pub log_highlights: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

@@ -442,6 +442,8 @@ fn import_parsed_hosts_with_dir(
             credential_id,
             jump_host_id: None,
             terminal_theme: None,
+            inherit_keepalive: false,
+            log_highlights: Vec::new(),
             keepalive_secs: 30,
             startup_command: None,
             notes: Some("Imported from ~/.ssh/config".to_string()),

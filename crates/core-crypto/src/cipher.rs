@@ -2,7 +2,7 @@ use aes_gcm::{
     aead::{Aead, KeyInit, Payload},
     Aes256Gcm, Nonce,
 };
-use rand::RngCore;
+use rand::Rng;
 use zeroize::Zeroizing;
 
 use crate::{kdf::SecretKey, CryptoError, CryptoResult};
@@ -23,12 +23,12 @@ pub fn build_record_aad(entity_id: &str, entity_type: &str, schema_version: u32)
 pub fn encrypt_aead(key: &SecretKey, plaintext: &[u8], aad: &[u8]) -> CryptoResult<EncryptedBlob> {
     let cipher = Aes256Gcm::new_from_slice(key.as_bytes()).map_err(|_| CryptoError::Encrypt)?;
     let mut nonce_bytes = [0u8; NONCE_LEN];
-    rand::thread_rng().fill_bytes(&mut nonce_bytes);
-    let nonce = Nonce::from_slice(&nonce_bytes);
+    rand::rng().fill_bytes(&mut nonce_bytes);
+    let nonce = Nonce::from(nonce_bytes);
 
     let ciphertext = cipher
         .encrypt(
-            nonce,
+            &nonce,
             Payload {
                 msg: plaintext,
                 aad,
@@ -52,11 +52,12 @@ pub fn decrypt_aead(
         return Err(CryptoError::InvalidNonceLength(nonce_bytes.len()));
     }
     let cipher = Aes256Gcm::new_from_slice(key.as_bytes()).map_err(|_| CryptoError::Decrypt)?;
-    let nonce = Nonce::from_slice(nonce_bytes);
+    let nonce =
+        Nonce::try_from(nonce_bytes).map_err(|_| CryptoError::InvalidNonceLength(nonce_bytes.len()))?;
 
     let plaintext = cipher
         .decrypt(
-            nonce,
+            &nonce,
             Payload {
                 msg: ciphertext,
                 aad,

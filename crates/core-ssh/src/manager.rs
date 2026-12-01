@@ -378,9 +378,16 @@ impl SshSessionManager {
     }
 
     async fn connect_tcp_with_keepalive(addr: &str) -> SshResult<tokio::net::TcpStream> {
-        let stream = tokio::net::TcpStream::connect(addr)
+        let addresses: Vec<_> = tokio::net::lookup_host(addr)
             .await
-            .map_err(|e| SshError::Connect(format!("{addr}: {e}")))?;
+            .map_err(|e| SshError::Dns(format!("{addr}: {e}")))?
+            .collect();
+        if addresses.is_empty() {
+            return Err(SshError::Dns(format!("{addr}: no addresses returned")));
+        }
+        let stream = tokio::net::TcpStream::connect(addresses.as_slice())
+            .await
+            .map_err(|e| SshError::Tcp(format!("{addr}: {e}")))?;
         if let Err(e) = stream.set_nodelay(true) {
             debug!("TCP set_nodelay failed for {addr}: {e}");
         }
@@ -405,7 +412,7 @@ impl SshSessionManager {
             return Self::connect_tcp_with_keepalive(&format!("{target_host}:{target_port}")).await;
         };
 
-        let parsed = parse_proxy_url(raw)?;
+        let parsed = parse_proxy_url(raw).map_err(|error| SshError::Proxy(error.to_string()))?;
         let proxy_addr = format!("{}:{}", parsed.host, parsed.port);
         let mut stream = Self::connect_tcp_with_keepalive(&proxy_addr).await?;
 
@@ -422,7 +429,7 @@ impl SshSessionManager {
                 stream
                     .write_all(req.as_bytes())
                     .await
-                    .map_err(|e| SshError::Connect(format!("HTTP proxy write failed: {e}")))?;
+                    .map_err(|e| SshError::Proxy(format!("HTTP proxy write failed: {e}")))?;
 
                 let mut resp = Vec::with_capacity(256);
                 let mut byte = [0u8; 1];
@@ -430,7 +437,7 @@ impl SshSessionManager {
                     stream
                         .read_exact(&mut byte)
                         .await
-                        .map_err(|e| SshError::Connect(format!("HTTP proxy read failed: {e}")))?;
+                        .map_err(|e| SshError::Proxy(format!("HTTP proxy read failed: {e}")))?;
                     resp.push(byte[0]);
                     if resp.ends_with(b"\r\n\r\n") {
                         break;
@@ -439,7 +446,7 @@ impl SshSessionManager {
                 let header = String::from_utf8_lossy(&resp);
                 let status_line = header.lines().next().unwrap_or("");
                 if !status_line.contains(" 200") {
-                    return Err(SshError::Connect(format!(
+                    return Err(SshError::Proxy(format!(
                         "HTTP proxy rejected CONNECT: {status_line}"
                     )));
                 }
@@ -454,20 +461,20 @@ impl SshSessionManager {
                 stream
                     .write_all(methods)
                     .await
-                    .map_err(|e| SshError::Connect(format!("SOCKS5 greeting failed: {e}")))?;
+                    .map_err(|e| SshError::Proxy(format!("SOCKS5 greeting failed: {e}")))?;
                 let mut choice = [0u8; 2];
                 stream
                     .read_exact(&mut choice)
                     .await
-                    .map_err(|e| SshError::Connect(format!("SOCKS5 greeting reply failed: {e}")))?;
+                    .map_err(|e| SshError::Proxy(format!("SOCKS5 greeting reply failed: {e}")))?;
                 if choice[0] != 0x05 {
-                    return Err(SshError::Connect("invalid SOCKS5 server version".into()));
+                    return Err(SshError::Proxy("invalid SOCKS5 server version".into()));
                 }
                 match choice[1] {
                     0x00 => {}
                     0x02 => {
                         let (u, p) = parsed.auth.ok_or_else(|| {
-                            SshError::Connect("SOCKS5 proxy requires username/password".into())
+                            SshError::Proxy("SOCKS5 proxy requires username/password".into())
                         })?;
                         let mut auth_buf = Vec::with_capacity(3 + u.len() + p.len());
                         auth_buf.push(0x01);
@@ -476,20 +483,20 @@ impl SshSessionManager {
                         auth_buf.push(p.len().min(255) as u8);
                         auth_buf.extend_from_slice(&p.as_bytes()[..p.len().min(255)]);
                         stream.write_all(&auth_buf).await.map_err(|e| {
-                            SshError::Connect(format!("SOCKS5 auth write failed: {e}"))
+                            SshError::Proxy(format!("SOCKS5 auth write failed: {e}"))
                         })?;
                         let mut auth_rep = [0u8; 2];
                         stream.read_exact(&mut auth_rep).await.map_err(|e| {
-                            SshError::Connect(format!("SOCKS5 auth reply failed: {e}"))
+                            SshError::Proxy(format!("SOCKS5 auth reply failed: {e}"))
                         })?;
                         if auth_rep[1] != 0x00 {
-                            return Err(SshError::Connect(
+                            return Err(SshError::Proxy(
                                 "SOCKS5 proxy authentication rejected".into(),
                             ));
                         }
                     }
                     _ => {
-                        return Err(SshError::Connect(format!(
+                        return Err(SshError::Proxy(format!(
                             "SOCKS5 proxy refused auth methods (code 0x{:02x})",
                             choice[1]
                         )));
@@ -507,7 +514,9 @@ impl SshSessionManager {
                 } else {
                     let host_bytes = target_host.as_bytes();
                     if host_bytes.len() > 255 {
-                        return Err(SshError::Connect("target hostname too long for SOCKS5".into()));
+                        return Err(SshError::Proxy(
+                            "target hostname too long for SOCKS5".into(),
+                        ));
                     }
                     req.push(0x03);
                     req.push(host_bytes.len() as u8);
@@ -517,15 +526,15 @@ impl SshSessionManager {
                 stream
                     .write_all(&req)
                     .await
-                    .map_err(|e| SshError::Connect(format!("SOCKS5 CONNECT failed: {e}")))?;
+                    .map_err(|e| SshError::Proxy(format!("SOCKS5 CONNECT failed: {e}")))?;
 
                 let mut head = [0u8; 4];
                 stream
                     .read_exact(&mut head)
                     .await
-                    .map_err(|e| SshError::Connect(format!("SOCKS5 reply failed: {e}")))?;
+                    .map_err(|e| SshError::Proxy(format!("SOCKS5 reply failed: {e}")))?;
                 if head[0] != 0x05 || head[1] != 0x00 {
-                    return Err(SshError::Connect(format!(
+                    return Err(SshError::Proxy(format!(
                         "SOCKS5 CONNECT rejected (status 0x{:02x})",
                         head[1]
                     )));
@@ -534,23 +543,23 @@ impl SshSessionManager {
                     0x01 => {
                         let mut skip = [0u8; 6];
                         stream.read_exact(&mut skip).await.map_err(|e| {
-                            SshError::Connect(format!("SOCKS5 reply body failed: {e}"))
+                            SshError::Proxy(format!("SOCKS5 reply body failed: {e}"))
                         })?;
                     }
                     0x03 => {
                         let mut len = [0u8; 1];
                         stream.read_exact(&mut len).await.map_err(|e| {
-                            SshError::Connect(format!("SOCKS5 reply body failed: {e}"))
+                            SshError::Proxy(format!("SOCKS5 reply body failed: {e}"))
                         })?;
                         let mut skip = vec![0u8; len[0] as usize + 2];
                         stream.read_exact(&mut skip).await.map_err(|e| {
-                            SshError::Connect(format!("SOCKS5 reply body failed: {e}"))
+                            SshError::Proxy(format!("SOCKS5 reply body failed: {e}"))
                         })?;
                     }
                     0x04 => {
                         let mut skip = [0u8; 18];
                         stream.read_exact(&mut skip).await.map_err(|e| {
-                            SshError::Connect(format!("SOCKS5 reply body failed: {e}"))
+                            SshError::Proxy(format!("SOCKS5 reply body failed: {e}"))
                         })?;
                     }
                     _ => {}
@@ -686,7 +695,13 @@ impl SshSessionManager {
                 .await?;
                 client::connect_stream(config, stream, handler)
                     .await
-                    .map_err(|e| SshError::Connect(format!("{}: {}", addr, e)))?
+                    .map_err(|e| match e {
+                        russh::Error::UnknownKey => SshError::HostKeyRejected {
+                            hostname: target.hostname.clone(),
+                            port: target.port,
+                        },
+                        _ => SshError::Connect(format!("{addr}: {e}")),
+                    })?
             }
             Some(parent_handle) => {
                 let channel = parent_handle
@@ -700,7 +715,13 @@ impl SshSessionManager {
                     .map_err(|e| SshError::ProxyJump(e.to_string()))?;
                 client::connect_stream(config, channel.into_stream(), handler)
                     .await
-                    .map_err(|e| SshError::Connect(e.to_string()))?
+                    .map_err(|e| match e {
+                        russh::Error::UnknownKey => SshError::HostKeyRejected {
+                            hostname: target.hostname.clone(),
+                            port: target.port,
+                        },
+                        _ => SshError::Connect(e.to_string()),
+                    })?
             }
         };
 
@@ -1180,9 +1201,14 @@ impl SshSessionManager {
     )> {
         let mut jump_handles: Vec<Handle<StermClientHandler>> = Vec::new();
 
-        for hop in &req.jump_chain {
+        for (index, hop) in req.jump_chain.iter().enumerate() {
             let (h, _, _, _) =
-                Self::connect_single(hop, Arc::clone(&verifier), jump_handles.last()).await?;
+                Self::connect_single(hop, Arc::clone(&verifier), jump_handles.last())
+                    .await
+                    .map_err(|source| SshError::Bastion {
+                        number: index + 1,
+                        source: Box::new(source),
+                    })?;
             jump_handles.push(h);
         }
 

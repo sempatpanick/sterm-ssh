@@ -172,6 +172,8 @@ mod tests {
             credential_id: None,
             jump_host_id: None,
             terminal_theme: None,
+            inherit_keepalive: false,
+            log_highlights: Vec::new(),
             keepalive_secs: 30,
             startup_command: None,
             notes: None,

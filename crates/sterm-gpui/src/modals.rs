@@ -23,7 +23,15 @@ impl StermAdminApp {
         );
 
         let card: AnyElement = match modal {
-            ActiveModal::CommandPalette => self.render_command_palette_modal(t, cx).into_any_element(),
+            ActiveModal::ConnectionReport(report) => self
+                .render_connection_report(t, report, cx)
+                .into_any_element(),
+            ActiveModal::SftpCompare(plan) => {
+                self.render_sftp_comparison(t, plan, cx).into_any_element()
+            }
+            ActiveModal::CommandPalette => {
+                self.render_command_palette_modal(t, cx).into_any_element()
+            }
             ActiveModal::SaveNamedWorkspace { error, .. } => self
                 .render_save_workspace_modal(t, error, cx)
                 .into_any_element(),
@@ -134,6 +142,64 @@ impl StermAdminApp {
     // -------------------------------------------------------------------------
     // Paste Preview and SFTP Bookmarks
     // -------------------------------------------------------------------------
+    fn render_connection_report(
+        &self,
+        t: &ThemePalette,
+        report: String,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        div()
+            .w(px(470.0))
+            .max_w_full()
+            .rounded_2xl()
+            .border_1()
+            .border_color(t.border)
+            .bg(t.bg_card)
+            .p_5()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(self.modal_header(
+                t,
+                "Connection Details",
+                "The report includes the failing stage and hop number.",
+                cx,
+            ))
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(t.text_primary)
+                    .child(report.clone()),
+            )
+            .child(
+                div()
+                    .flex()
+                    .justify_end()
+                    .gap_2()
+                    .child(self.cancel_modal_btn(t, cx))
+                    .child(
+                        div()
+                            .id("copy-connection-report")
+                            .px_3()
+                            .py_2()
+                            .rounded_md()
+                            .bg(t.accent_soft)
+                            .text_xs()
+                            .text_color(t.accent)
+                            .cursor_pointer()
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                cx.write_to_clipboard(gpui::ClipboardItem::new_string(
+                                    report.clone(),
+                                ));
+                                this.modal = None;
+                                this.set_toast("Copied redacted connection report.", false);
+                                cx.notify();
+                            }))
+                            .child("Copy redacted report"),
+                    ),
+            )
+    }
+
     fn render_paste_preview(
         &self,
         t: &ThemePalette,
@@ -290,6 +356,7 @@ impl StermAdminApp {
                     .gap_2()
                     .children(bookmarks.into_iter().enumerate().map(|(index, bookmark)| {
                         let to_open = bookmark.clone();
+                        let to_compare = bookmark.clone();
                         div()
                             .flex()
                             .flex_shrink_0()
@@ -328,6 +395,19 @@ impl StermAdminApp {
                                             this.open_sftp_bookmark(to_open.clone(), cx)
                                         }))
                                         .child("Open"),
+                                )
+                                .child(
+                                    div()
+                                        .id(("compare-sftp-bookmark", index))
+                                        .px_2()
+                                        .py_1()
+                                        .text_xs()
+                                        .text_color(t.accent)
+                                        .cursor_pointer()
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            this.compare_sftp_pair(to_compare.clone(), cx);
+                                        }))
+                                        .child("Compare"),
                                 )
                                 .child(
                                     div()
@@ -1827,7 +1907,7 @@ impl StermAdminApp {
                             )))
                             .child(self.labeled_field(
                                 t,
-                                "Keepalive (secs)",
+                                "Keepalive (secs, blank inherits)",
                                 self.qc_keepalive.clone(),
                             )),
                     )
@@ -1836,7 +1916,51 @@ impl StermAdminApp {
                         "Startup Command (optional)",
                         self.qc_startup_cmd.clone(),
                     ))
-                    .child(self.labeled_field(t, "Notes (optional)", self.qc_notes.clone())),
+                    .child(self.labeled_field(t, "Log highlights (comma-separated)", self.qc_highlights.clone()))
+                    .child(self.labeled_field(t, "Notes (optional)", self.qc_notes.clone()))
+                    .when_some(editing_id.as_deref().and_then(|id| self.snapshot.hosts.iter().find(|host| host.id == id)), |el, host| {
+                        let (effective, origins) = crate::backend::effective_host(host, &self.snapshot.groups);
+                        let source = |key| {
+                            if let Some((_, group)) = origins.iter().find(|(field, _)| *field == key) {
+                                return format!("Group · {group}");
+                            }
+                            let explicit = match key {
+                                "Username" => !host.username.trim().is_empty(),
+                                "Credential" => host.credential_id.is_some() || host.auth_mode != HostAuthMode::Credential,
+                                "Jump host" => host.jump_host_id.is_some(),
+                                "Proxy" => host.proxy_url.is_some(),
+                                "Terminal theme" => host.terminal_theme.is_some(),
+                                "Keepalive" => !host.inherit_keepalive,
+                                "Log highlighting" => !host.log_highlights.is_empty(),
+                                _ => false,
+                            };
+                            if explicit { "Host" } else { "Default" }.to_owned()
+                        };
+                        let jump = self.snapshot.hosts.iter().find(|host| Some(&host.id) == effective.jump_host_id.as_ref())
+                            .map_or("Direct", |host| host.label.as_str());
+                        let credential = self.snapshot.credentials.iter().find(|credential| Some(&credential.id) == effective.credential_id.as_ref())
+                            .map_or("Default", |credential| credential.label.as_str());
+                        el.child(div().bg(t.bg_subtle).rounded_md().p_2().text_xs().child("Saved effective settings")
+                            .children([
+                                ("Username", effective.username),
+                                ("Credential", credential.to_owned()),
+                                ("Jump host", jump.to_owned()),
+                                ("Proxy", effective.proxy_url.as_deref().map(|proxy| {
+                                    reqwest::Url::parse(proxy).ok().and_then(|url| {
+                                        let hostname = url.host_str()?;
+                                        Some(if let Some(port) = url.port() {
+                                            format!("{}://{hostname}:{port}", url.scheme())
+                                        } else {
+                                            format!("{}://{hostname}", url.scheme())
+                                        })
+                                    }).unwrap_or_else(|| "Configured".into())
+                                }).unwrap_or_else(|| "Direct".into())),
+                                ("Terminal theme", effective.terminal_theme.unwrap_or_else(|| "Default".into())),
+                                ("Keepalive", format!("{}s", effective.keepalive_secs)),
+                                ("Log highlighting", effective.log_highlights.join(", ")),
+                            ].into_iter().map(|(label, value)| div().text_color(t.text_secondary)
+                                .child(format!("{label} · {value} ({})", source(label))))))
+                    }),
             )
             .child(
                 div()
@@ -1887,7 +2011,10 @@ impl StermAdminApp {
         });
 
         div()
+            .id("group-editor-scroll")
             .w(px(460.0))
+            .max_h(px(640.0))
+            .overflow_y_scroll()
             .rounded_2xl()
             .bg(t.bg_card)
             .border_1()
@@ -1900,10 +2027,22 @@ impl StermAdminApp {
             .child(self.modal_header(
                 t,
                 if is_edit { "Edit Group" } else { "New Host Group" },
-                "Hosts in this group inherit default username and credential when not overridden.",
+                "Blank defaults inherit from the parent group.",
                 cx,
             ))
             .child(self.labeled_field(t, "Group Name", self.grp_name_input.clone()))
+            .children(
+                [
+                    "Default jump host (saved host label)",
+                    "Default proxy URL",
+                    "Default terminal theme (e.g. obsidian)",
+                    "Default keepalive seconds",
+                    "Default log highlights (comma-separated)",
+                ]
+                .into_iter()
+                .zip(&self.group_connection_inputs)
+                .map(|(label, field)| self.labeled_field(t, label, field.clone())),
+            )
             // Nested Parent Group Selector
             .when(
                 self.snapshot

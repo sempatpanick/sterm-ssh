@@ -102,6 +102,8 @@ mod tests {
                 credential_id: Some(cred.id.clone()),
                 jump_host_id: None,
                 terminal_theme: Some("obsidian".into()),
+                inherit_keepalive: false,
+                log_highlights: Vec::new(),
                 keepalive_secs: 30,
                 startup_command: None,
                 notes: Some("cluster-note-fixture".into()),

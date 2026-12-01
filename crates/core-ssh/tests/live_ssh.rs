@@ -29,18 +29,18 @@ impl TryRng for TestRng {
 
     fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
         let mut buf = [0u8; 4];
-        rand::RngCore::fill_bytes(&mut rand::rngs::OsRng, &mut buf);
+        rand::Rng::fill_bytes(&mut rand::rng(), &mut buf);
         Ok(u32::from_le_bytes(buf))
     }
 
     fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
         let mut buf = [0u8; 8];
-        rand::RngCore::fill_bytes(&mut rand::rngs::OsRng, &mut buf);
+        rand::Rng::fill_bytes(&mut rand::rng(), &mut buf);
         Ok(u64::from_le_bytes(buf))
     }
 
     fn try_fill_bytes(&mut self, dst: &mut [u8]) -> Result<(), Self::Error> {
-        rand::RngCore::fill_bytes(&mut rand::rngs::OsRng, dst);
+        rand::Rng::fill_bytes(&mut rand::rng(), dst);
         Ok(())
     }
 }
