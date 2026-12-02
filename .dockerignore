@@ -1,6 +1,9 @@
 target
 dist-release
 .git
+.env
+**/.env
+**/.env.local
 *.db
 *.db-wal
 *.db-shm

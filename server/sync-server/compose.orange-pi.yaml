@@ -1,0 +1,15 @@
+name: sterm-sync-server
+services:
+  sync:
+    image: sterm-sync-server:current
+    pull_policy: never
+    restart: unless-stopped
+    user: "${STERM_SYNC_UID:?}:${STERM_SYNC_GID:?}"
+    ports:
+      - "${STERM_SYNC_LISTEN:-127.0.0.1:8787}:8787"
+    environment:
+      STERM_JWT_SECRET: "${STERM_JWT_SECRET:?}"
+      STERM_SALT_PEPPER: "${STERM_SALT_PEPPER:?}"
+      RUST_LOG: "${RUST_LOG:-info}"
+    volumes:
+      - ./data:/data

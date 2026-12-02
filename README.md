@@ -103,9 +103,20 @@ cargo build --release -p sterm-gpui
 Cross-platform GitHub Actions release builds for Windows (`x86_64-pc-windows-msvc`) and macOS (`aarch64-apple-darwin` & `x86_64-apple-darwin`) are preconfigured in [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
 ### Optional Self-Hosted E2EE Sync Server
+
+For local development:
+
 ```bash
 cargo run --release --package sterm-sync-server
-# or via Docker:
-docker build -f server/sync-server/Dockerfile -t sterm-sync-server .
-docker run -p 8787:8787 -v sterm-data:/data -e STERM_JWT_SECRET="strong-random-secret" sterm-sync-server
 ```
+
+#### Deploy to the Orange Pi
+
+Both deployment paths build a Linux ARM64 image, transfer it over SSH, and start Docker Compose in `/srv/projects/sterm-sync-server`. The Pi needs Docker with Compose, Bash, OpenSSL, and `flock`. The SSH user needs Docker access and write access to the deployment directory.
+
+- **From your computer**, use Docker Buildx, Python 3 (`python` on your PATH), OpenSSH, and pnpm. Set `STERM_DEPLOY_SSH` to an SSH alias or `user@host`, or save `{"sshTarget":"user@host"}` in the ignored `scripts/local-deploy.json`. The default alias is `orangepi`. Verify the host key on your first SSH connection and configure key-based login. Run `pnpm local:deploy` at the repository root to deploy the current working tree.
+- **From GitHub Actions**, set `DEPLOY_HOST` (Cloudflare SSH hostname), `DEPLOY_USER`, `DEPLOY_SSH_KEY`, and `DEPLOY_KNOWN_HOSTS` (the verified known_hosts entry for that hostname). If your SSH hostname requires a Cloudflare Access service token, also set `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`. Use repository secrets or the `production` environment. Run **Deploy sync server** on `main`, or push a change to the sync server, its shared crates, or its deployment files on `main`.
+
+The first deployment creates `data/sterm-sync.db` and generates persistent JWT and salt secrets in `.env` on the Pi. Keep the database and `.env` together when backing up or restoring the service. The deploy command waits for the container's HTTP health check and restores the previous image and Compose file if an update fails that check.
+
+On the Pi, `curl -fsS http://127.0.0.1:8787/health` should return `ok`. Point an HTTPS reverse proxy or tunnel at that address and enter its HTTPS URL in STerm's **Account & Sync** settings. The published port defaults to loopback. To change it, set `STERM_SYNC_LISTEN` in the Pi's `.env` (for example, `192.168.1.10:8787`) and run `docker compose up -d --wait` from the deployment directory.

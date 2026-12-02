@@ -8,3 +8,4 @@ dist-release/
 Thumbs.db
 .env
 .env.local
+/scripts/local-deploy.json

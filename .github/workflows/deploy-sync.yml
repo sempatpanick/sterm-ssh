@@ -1,0 +1,68 @@
+name: Deploy sync server
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'server/sync-server/**'
+      - 'crates/core-crypto/**'
+      - 'crates/core-sync/**'
+      - 'crates/core-vault/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.dockerignore'
+      - 'scripts/deploy-sync.py'
+      - 'scripts/activate-sync.sh'
+      - '.github/workflows/deploy-sync.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sterm-sync-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm
+    environment: production
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test sync server
+        run: cargo test --locked -p sterm-sync-server
+      - name: Configure Orange Pi SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          : "${DEPLOY_SSH_KEY:?Missing SSH private key}" "${DEPLOY_KNOWN_HOSTS:?Missing pinned SSH host key}"
+          [[ "$DEPLOY_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ && "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          curl -fsSL --retry 3 https://github.com/cloudflare/cloudflared/releases/download/2026.10.0/cloudflared-linux-arm64 -o "$RUNNER_TEMP/cloudflared"
+          echo "e6422b9d4f72d3194bc5a38676f13667c06666523217b842a877d72a80b5ac08  $RUNNER_TEMP/cloudflared" | sha256sum -c
+          chmod +x "$RUNNER_TEMP/cloudflared"
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          cat >> ~/.ssh/config <<EOF
+          Host orangepi
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            ProxyCommand $RUNNER_TEMP/cloudflared access ssh --hostname %h
+          EOF
+      - name: Build and deploy ARM64 release
+        env:
+          STERM_DEPLOY_SSH: orangepi
+          CLOUDFLARE_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CLOUDFLARE_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: python3 scripts/deploy-sync.py

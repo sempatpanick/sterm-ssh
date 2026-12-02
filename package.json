@@ -1,0 +1,7 @@
+{
+  "name": "sterm-deploy",
+  "private": true,
+  "scripts": {
+    "local:deploy": "python scripts/deploy-sync.py"
+  }
+}
