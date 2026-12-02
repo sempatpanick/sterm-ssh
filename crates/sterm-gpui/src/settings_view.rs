@@ -14,7 +14,18 @@ use crate::theme::{
 impl StermAdminApp {
     /// Unified 4-tab Admin Settings:
     /// Appearance & GUI, Terminal & SSH, Account & Sync, and Vault & Backup.
-    pub fn render_settings_page(&self, t: &ThemePalette, cx: &mut Context<Self>) -> impl IntoElement {
+    pub fn render_settings_page(
+        &self,
+        t: &ThemePalette,
+        narrow: bool,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let title = match self.settings_tab {
+            SettingsTab::Appearance => "Appearance & GUI Settings",
+            SettingsTab::Terminal => "Terminal & SSH Preferences",
+            SettingsTab::Account => "Account & Sync Settings",
+            SettingsTab::Security => "Vault & Backup Settings",
+        };
         let tabs: [(SettingsTab, Icon, &str); 4] = [
             (SettingsTab::Appearance, Icon::Settings, "Appearance & GUI"),
             (SettingsTab::Terminal, Icon::Terminal, "Terminal & SSH"),
@@ -22,11 +33,66 @@ impl StermAdminApp {
             (SettingsTab::Security, Icon::Shield, "Vault & Backup"),
         ];
 
+        let (status_icon, status_title, status_value) = match self.settings_tab {
+            SettingsTab::Appearance => (
+                Icon::Settings,
+                "Studio appearance",
+                format!(
+                    "{} · {}",
+                    if self.settings.theme_mode == ThemeMode::Light {
+                        "Light Studio"
+                    } else {
+                        "Dark Studio"
+                    },
+                    self.settings.accent.label()
+                ),
+            ),
+            SettingsTab::Terminal => (
+                Icon::Terminal,
+                "Terminal rendering",
+                format!(
+                    "{} · {} · {} px",
+                    self.settings.terminal_theme.label(),
+                    self.settings.terminal_font,
+                    self.settings.terminal_font_size
+                ),
+            ),
+            SettingsTab::Account => (
+                Icon::Network,
+                if self.sync_status.signed_in {
+                    "Sync account"
+                } else {
+                    "Local vault"
+                },
+                self.sync_status
+                    .email
+                    .clone()
+                    .unwrap_or_else(|| "Offline".into()),
+            ),
+            SettingsTab::Security => (
+                Icon::Shield,
+                "Encrypted local storage",
+                format!(
+                    "{} hosts · {} credentials · {} trusted keys",
+                    self.snapshot.hosts.len(),
+                    self.snapshot.credentials.len(),
+                    self.snapshot.known_hosts.len()
+                ),
+            ),
+        };
         let tab_body = match self.settings_tab {
-            SettingsTab::Appearance => self.render_settings_appearance(t, cx).into_any_element(),
-            SettingsTab::Terminal => self.render_settings_terminal(t, cx).into_any_element(),
-            SettingsTab::Account => self.render_settings_account(t, cx).into_any_element(),
-            SettingsTab::Security => self.render_settings_security(t, cx).into_any_element(),
+            SettingsTab::Appearance => self
+                .render_settings_appearance(t, narrow, cx)
+                .into_any_element(),
+            SettingsTab::Terminal => self
+                .render_settings_terminal(t, narrow, cx)
+                .into_any_element(),
+            SettingsTab::Account => self
+                .render_settings_account(t, narrow, cx)
+                .into_any_element(),
+            SettingsTab::Security => self
+                .render_settings_security(t, narrow, cx)
+                .into_any_element(),
         };
 
         let body_animated = if self.settings.animations_enabled {
@@ -49,71 +115,78 @@ impl StermAdminApp {
             .flex()
             .flex_col()
             .gap_3p5()
+            .child(crate::studio::page_heading(
+                "SETTINGS & PREFERENCES",
+                title,
+                t,
+            ))
             .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap_2()
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap_1()
-                            .p_1()
-                            .rounded_xl()
-                            .bg(t.bg_card)
-                            .border_1()
-                            .border_color(t.border)
-                            .shadow_sm()
-                            .children(tabs.into_iter().enumerate().map(|(ix, (tab, icon, label))| {
-                                let active = self.settings_tab == tab;
-                                div()
-                                    .id(("set-tab", ix))
-                                    .px_3()
-                                    .py_1p5()
-                                    .rounded_lg()
-                                    .flex()
-                                    .items_center()
-                                    .gap_1p5()
-                                    .text_xs()
-                                    .font_weight(FontWeight::MEDIUM)
-                                    .cursor_pointer()
-                                    .bg(if active {
-                                        t.accent_soft
-                                    } else {
-                                        gpui::transparent_black()
-                                    })
-                                    .text_color(if active { t.accent } else { t.text_muted })
-                                    .hover(|s| {
-                                        if active {
-                                            s
+                div().flex().items_center().justify_between().gap_2().child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap_1()
+                        .p_1()
+                        .flex_1()
+                        .rounded_lg()
+                        .bg(t.bg_subtle)
+                        .border_1()
+                        .border_color(t.border)
+                        .shadow_sm()
+                        .children(
+                            tabs.into_iter()
+                                .enumerate()
+                                .map(|(ix, (tab, icon, label))| {
+                                    let active = self.settings_tab == tab;
+                                    div()
+                                        .id(("set-tab", ix))
+                                        .flex_1()
+                                        .justify_center()
+                                        .px_3()
+                                        .py_1p5()
+                                        .rounded_lg()
+                                        .flex()
+                                        .items_center()
+                                        .gap_1p5()
+                                        .text_xs()
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .cursor_pointer()
+                                        .bg(if active {
+                                            t.bg_card
                                         } else {
-                                            s.bg(t.bg_subtle).text_color(t.text_primary)
-                                        }
-                                    })
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        if this.settings_tab != tab {
-                                            this.settings_tab = tab;
-                                            this.settings_tab_epoch =
-                                                this.settings_tab_epoch.wrapping_add(1);
-                                            cx.notify();
-                                        }
-                                    }))
-                                    .child(icon_svg(
-                                        icon,
-                                        13.0,
-                                        if active { t.accent } else { t.text_muted },
-                                    ))
-                                    .child(label)
-                            })),
-                    )
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(t.text_muted)
-                            .child("Preferences save automatically"),
-                    ),
+                                            gpui::transparent_black()
+                                        })
+                                        .text_color(if active { t.accent } else { t.text_muted })
+                                        .hover(|s| {
+                                            if active {
+                                                s
+                                            } else {
+                                                s.bg(t.bg_subtle).text_color(t.text_primary)
+                                            }
+                                        })
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            if this.settings_tab != tab {
+                                                this.settings_tab = tab;
+                                                if tab==SettingsTab::Account {this.refresh_devices(None,cx);}
+                                                this.settings_tab_epoch =
+                                                    this.settings_tab_epoch.wrapping_add(1);
+                                                cx.notify();
+                                            }
+                                        }))
+                                        .child(icon_svg(
+                                            icon,
+                                            13.0,
+                                            if active { t.accent } else { t.text_muted },
+                                        ))
+                                        .when(!narrow, |el| el.child(label))
+                                        .when(narrow, |el| {
+                                            el.tooltip(crate::tooltip::StermTooltip::text(
+                                                label, *t,
+                                            ))
+                                        })
+                                }),
+                        ),
+                ),
             )
             .child(
                 div()
@@ -121,6 +194,49 @@ impl StermAdminApp {
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
+                    .child(
+                        div()
+                            .mb_3()
+                            .rounded_lg()
+                            .border_1()
+                            .border_color(t.border)
+                            .bg(t.bg_subtle)
+                            .px_4()
+                            .py_3()
+                            .flex()
+                            .items_center()
+                            .gap_3()
+                            .child(
+                                div()
+                                    .size(px(30.0))
+                                    .rounded_lg()
+                                    .bg(t.accent_solid)
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .child(icon_svg(status_icon, 16.0, gpui::white())),
+                            )
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .min_w_0()
+                                    .gap_0p5()
+                                    .child(
+                                        div()
+                                            .text_sm()
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .child(status_title),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_xs()
+                                            .truncate()
+                                            .text_color(t.text_secondary)
+                                            .child(status_value),
+                                    ),
+                            ),
+                    )
                     .child(body_animated),
             )
     }
@@ -131,11 +247,12 @@ impl StermAdminApp {
     fn render_settings_appearance(
         &self,
         t: &ThemePalette,
+        narrow: bool,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         div()
             .grid()
-            .grid_cols(2)
+            .grid_cols(if narrow { 1 } else { 2 })
             .gap_3p5()
             .child(
                 div()
@@ -166,6 +283,8 @@ impl StermAdminApp {
                                     .child("Customize Admin Studio surface theme and highlight color."),
                             ),
                     )
+                    .child(crate::studio::action_button("export-theme-json", "Export Theme JSON", t)
+                            .on_click(cx.listener(|this, _, _, cx| this.export_theme_json(cx))))
                     .child(
                         div()
                             .flex()
@@ -185,8 +304,8 @@ impl StermAdminApp {
                                     .gap_2()
                                     .children(
                                         [
-                                            (ThemeMode::Light, "☀ Light Studio", "Crisp daylight cards"),
-                                            (ThemeMode::Dark, "☾ Dark Studio", "Low-glare slate cards"),
+                                            (ThemeMode::Light, "Light Studio", "Daylight"),
+                                            (ThemeMode::Dark, "Dark Studio", "Obsidian"),
                                         ]
                                         .into_iter()
                                         .enumerate()
@@ -205,6 +324,15 @@ impl StermAdminApp {
                                                     this.settings.theme_mode = mode;
                                                     this.save_settings(cx);
                                                 }))
+                                                .child({
+                                                    let preview = ThemePalette::for_mode(mode);
+                                                    div().h(px(46.0)).mb_2().rounded_md().bg(preview.bg_canvas)
+                                                        .border_1().border_color(preview.border).flex().overflow_hidden()
+                                                        .child(div().w(px(15.0)).bg(preview.bg_sidebar))
+                                                        .child(div().flex_1().p_1p5().flex().flex_col().gap_1()
+                                                            .child(div().w(px(24.0)).h(px(3.0)).rounded_full().bg(preview.accent))
+                                                            .child(div().flex_1().rounded_sm().bg(preview.bg_card).border_1().border_color(preview.border)))
+                                                })
                                                 .child(
                                                     div()
                                                         .text_xs()
@@ -361,6 +489,7 @@ impl StermAdminApp {
     fn render_settings_terminal(
         &self,
         t: &ThemePalette,
+        narrow: bool,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let fonts = [
@@ -376,7 +505,7 @@ impl StermAdminApp {
 
         div()
             .grid()
-            .grid_cols(2)
+            .grid_cols(if narrow { 1 } else { 2 })
             .gap_3p5()
             .child(
                 div()
@@ -533,7 +662,7 @@ impl StermAdminApp {
                                                 .rounded_md()
                                                 .border_1()
                                                 .text_xs()
-                                                .font_family("Consolas")
+                                                .font_family("JetBrains Mono")
                                                 .cursor_pointer()
                                                 .bg(if active { t.accent_soft } else { t.bg_subtle })
                                                 .border_color(if active {
@@ -578,7 +707,7 @@ impl StermAdminApp {
                                                 .rounded_md()
                                                 .border_1()
                                                 .text_xs()
-                                                .font_family("Consolas")
+                                                .font_family("JetBrains Mono")
                                                 .cursor_pointer()
                                                 .bg(if active { t.accent_soft } else { t.bg_subtle })
                                                 .border_color(if active {
@@ -601,6 +730,7 @@ impl StermAdminApp {
                             ),
                     )
                     // Cursor Style + SSH Keepalive
+
                     .child(
                         div()
                             .grid()
@@ -677,7 +807,7 @@ impl StermAdminApp {
                                                 .rounded_md()
                                                 .border_1()
                                                 .text_xs()
-                                                .font_family("Consolas")
+                                                .font_family("JetBrains Mono")
                                                 .cursor_pointer()
                                                 .bg(if active { t.accent_soft } else { t.bg_subtle })
                                                 .border_color(if active {
@@ -852,11 +982,12 @@ impl StermAdminApp {
     fn render_settings_account(
         &self,
         t: &ThemePalette,
+        narrow: bool,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         div()
             .grid()
-            .grid_cols(2)
+            .grid_cols(if narrow { 1 } else { 2 })
             .gap_3p5()
             // Left Column: E2EE Account Session OR Offline Upgrade Sign-In/Register Form
             .child(
@@ -936,6 +1067,15 @@ impl StermAdminApp {
                                         .unwrap_or_else(|| "Not synced yet".to_string())
                                 )),
                         )
+                        .child(div().flex().flex_col().gap_1().child(div().text_xs().font_weight(FontWeight::SEMIBOLD).child("Conflicting edits"))
+                            .child(div().flex().flex_wrap().gap_1().children({
+                                use crate::operations::ConflictStrategy::*;
+                                [(Latest,"Newest edit"),(Review,"Review changes"),(Local,"Prefer local"),(Remote,"Prefer remote")].into_iter().enumerate().map(|(index,(strategy,label))|{
+                                    let active=self.settings.conflict_strategy==strategy;
+                                    div().id(("conflict-strategy",index)).px_2().py_1().rounded_md().text_xs().cursor_pointer().bg(if active {t.accent_soft}else{t.bg_subtle})
+                                        .text_color(if active {t.accent}else{t.text_secondary}).on_click(cx.listener(move|this,_,_,cx|{this.settings.conflict_strategy=strategy;this.save_settings(cx);})).child(label)
+                                })
+                            })))
                         .child(self.settings_toggle_row(
                             t,
                             "set-autosync-toggle",
@@ -1070,7 +1210,8 @@ impl StermAdminApp {
                         )
                     }),
             )
-            // Right Column: Change Master Password + Danger Zone (Delete Account)
+            .when(self.sync_status.signed_in, |el| el.child(self.render_device_panel(t,cx)))
+            // Account security
             .child(
                 div()
                     .flex()
@@ -1166,7 +1307,7 @@ impl StermAdminApp {
                                     div()
                                         .text_xs()
                                         .text_color(t.text_muted)
-                                        .child("Permanently deletes your sync account, encrypted server blobs, and local vault cache."),
+                                        .child("Permanently deletes the sync account and its encrypted data on the server. You can still unlock this vault offline."),
                                 )
                                 .child(self.labeled_field(
                                     t,
@@ -1196,17 +1337,171 @@ impl StermAdminApp {
             )
     }
 
+    pub fn render_device_panel(
+        &self,
+        t: &ThemePalette,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        div()
+            .rounded_xl()
+            .p_4()
+            .bg(t.bg_card)
+            .border_1()
+            .border_color(t.border)
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(
+                        div()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_sm()
+                            .child("Device Peering & Active Sessions"),
+                    )
+                    .child(
+                        div()
+                            .id("refresh-devices")
+                            .text_xs()
+                            .text_color(t.accent)
+                            .cursor_pointer()
+                            .on_click(cx.listener(|this, _, _, cx| this.refresh_devices(None, cx)))
+                            .child("Refresh"),
+                    ),
+            )
+            .when(self.page == crate::app::AdminPage::Keychain, |el| {
+                el.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .child(div().text_xs().text_color(t.text_secondary).child(format!(
+                                "Last sync · {}",
+                                self.sync_status
+                                    .last_synced_at
+                                    .and_then(chrono::DateTime::from_timestamp_millis)
+                                    .map(|t| t
+                                        .with_timezone(&chrono::Local)
+                                        .format("%Y-%m-%d %H:%M")
+                                        .to_string())
+                                    .unwrap_or_else(|| "Never".into())
+                            )))
+                        .child(
+                            div()
+                                .id("mesh-sync-now")
+                                .rounded_md()
+                                .px_2()
+                                .py_1()
+                                .bg(t.accent_soft)
+                                .text_xs()
+                                .text_color(t.accent)
+                                .when(!self.sync_busy, |el| {
+                                    el.cursor_pointer().on_click(
+                                        cx.listener(|this, _, _, cx| this.trigger_sync_now(cx)),
+                                    )
+                                })
+                                .child(if self.sync_busy {
+                                    "Syncing…"
+                                } else {
+                                    "Sync now"
+                                }),
+                        ),
+                )
+            })
+            .child(div().text_xs().text_color(t.text_secondary).child(
+                "Pair another device by signing in to this sync server with the same account.",
+            ))
+            .when_some(self.device_message.clone(), |el, msg| {
+                el.child(div().text_xs().text_color(t.text_muted).child(msg))
+            })
+            .children(self.peers.iter().enumerate().map(|(ix, peer)| {
+                let id = peer.id.clone();
+                let seen = chrono::DateTime::from_timestamp_millis(peer.last_seen)
+                    .map(|t| {
+                        t.with_timezone(&chrono::Local)
+                            .format("%Y-%m-%d %H:%M")
+                            .to_string()
+                    })
+                    .unwrap_or_default();
+                div()
+                    .flex()
+                    .justify_between()
+                    .items_center()
+                    .p_2()
+                    .bg(t.bg_subtle)
+                    .rounded_lg()
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .child(div().text_xs().child(format!(
+                                    "{} · {}",
+                                    peer.name,
+                                    peer.id
+                                        .get(peer.id.len().saturating_sub(8)..)
+                                        .unwrap_or(&peer.id)
+                                )))
+                            .child(
+                                div()
+                                    .text_size(px(10.0))
+                                    .text_color(t.text_muted)
+                                    .child(format!("Last seen {seen}")),
+                            ),
+                    )
+                    .when(peer.current, |el| {
+                        el.child(div().text_xs().text_color(t.success).child("This device"))
+                    })
+                    .when(!peer.current, |el| {
+                        el.child(
+                            div()
+                                .id(("revoke-device", ix))
+                                .px_2()
+                                .py_1()
+                                .text_xs()
+                                .text_color(t.danger)
+                                .cursor_pointer()
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.request_confirm(
+                                        ConfirmAction::RevokeDevice(id.clone()),
+                                        cx,
+                                    )
+                                }))
+                                .child("Revoke session"),
+                        )
+                    })
+            }))
+            .when(self.peers.len() > 1, |el| {
+                el.child(
+                    div()
+                        .id("revoke-other-devices")
+                        .px_2()
+                        .py_1()
+                        .text_xs()
+                        .text_color(t.danger)
+                        .cursor_pointer()
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.request_confirm(ConfirmAction::RevokeDevice("others".into()), cx)
+                        }))
+                        .child("Revoke other sessions"),
+                )
+            })
+    }
+
     // -------------------------------------------------------------------------
     // Tab 4: Vault & Encrypted Backup (+ Native GPUI OS File Dialogs!)
     // -------------------------------------------------------------------------
     fn render_settings_security(
         &self,
         t: &ThemePalette,
+        narrow: bool,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         div()
             .grid()
-            .grid_cols(2)
+            .grid_cols(if narrow { 1 } else { 2 })
             .gap_3p5()
             .child(
                 div()
@@ -1237,6 +1532,8 @@ impl StermAdminApp {
                                     .child("Export or restore an Argon2id + AES-256-GCM encrypted vault archive."),
                             ),
                     )
+                    .child(crate::studio::action_button("vault-maintenance", "Vacuum & Re-index", t)
+                            .on_click(cx.listener(|this, _, _, cx| this.compact_vault(cx))))
                     .child(
                         div()
                             .flex()
@@ -1413,7 +1710,7 @@ impl StermAdminApp {
                                                         .rounded_md()
                                                         .border_1()
                                                         .text_xs()
-                                                        .font_family("Consolas")
+                                                        .font_family("JetBrains Mono")
                                                         .cursor_pointer()
                                                         .bg(if active {
                                                             t.accent_soft

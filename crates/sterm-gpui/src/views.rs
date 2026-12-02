@@ -21,6 +21,7 @@ use crate::sftp::{
 use crate::split_tree::{SplitDirection, SplitNode};
 use crate::theme::{env_badge_for_host, format_bytes, TerminalThemeId, ThemePalette};
 use crate::tooltip::StermTooltip;
+use crate::studio::{page_heading, metric};
 
 impl StermAdminApp {
     // =========================================================================
@@ -95,13 +96,13 @@ impl StermAdminApp {
                                     .rounded_xl()
                                     .bg(t.accent_soft)
                                     .text_color(t.accent)
-                                    .font_family("Consolas")
+                                    .font_family("JetBrains Mono")
                                     .font_weight(FontWeight::BOLD)
                                     .text_sm()
                                     .flex()
                                     .items_center()
                                     .justify_center()
-                                    .child(">_"),
+                                    .child(icon_svg(Icon::Terminal, 22.0, t.accent)),
                             )
                             .child(
                                 div()
@@ -338,7 +339,7 @@ impl StermAdminApp {
                                             .justify_center()
                                             .gap_1p5()
                                             .text_size(px(11.0))
-                                            .font_family("Consolas")
+                                            .font_family("JetBrains Mono")
                                             .text_color(t.text_muted)
                                             .cursor_pointer()
                                             .hover(|h| h.text_color(t.text_primary))
@@ -362,6 +363,7 @@ impl StermAdminApp {
             .items_center()
             .justify_center()
             .p_6()
+            .font_family("Inter")
             .child(unlock_card)
     }
 
@@ -390,11 +392,18 @@ impl StermAdminApp {
         });
         quick_hosts.truncate(6);
 
+        let environment = |host: &core_vault::models::HostRecord| {
+            let group = self.snapshot.groups.iter().find(|g| host.group_id.as_ref() == Some(&g.id));
+            env_badge_for_host(&host.tags, group.map(|g| g.name.as_str()), t).map(|(_, label)| label)
+        };
         let filtered: Vec<_> = self
             .snapshot
             .hosts
             .iter()
             .filter(|h| {
+                if self.environment_filter.is_some_and(|env| environment(h) != Some(env)) {
+                    return false;
+                }
                 if let Some(ref gid) = active_group
                     && h.group_id.as_deref() != Some(gid.as_str()) {
                         return false;
@@ -419,6 +428,24 @@ impl StermAdminApp {
             .flex()
             .flex_col()
             .gap_3()
+            .child(div().grid().grid_cols(3).gap_3()
+                .children([
+                    ("PRODUCTION", "PROD", t.danger),
+                    ("STAGING", "STAGING", t.warning),
+                    ("DEVELOPMENT", "DEV", t.success),
+                ].into_iter().map(|(title, env, color)| {
+                    let count = self.snapshot.hosts.iter().filter(|host| environment(host) == Some(env)).count();
+                    let active = self.environment_filter == Some(env);
+                    metric(title, count.to_string(), Icon::Server, color, t)
+                        .id(env).cursor_pointer()
+                        .when(active, |el| el.border_color(color))
+                        .hover(|s| s.border_color(color))
+                        .tooltip(StermTooltip::text(format!("Filter {title} hosts"), *t))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.environment_filter = if active { None } else { Some(env) };
+                            cx.notify();
+                        }))
+                })))
             // Favorites & Recently Connected Quick-Launch Strip
             .when(!quick_hosts.is_empty(), |el| {
                 el.child(
@@ -484,7 +511,7 @@ impl StermAdminApp {
                                     s.child(
                                         div()
                                             .text_size(px(10.0))
-                                            .font_family("Consolas")
+                                            .font_family("JetBrains Mono")
                                             .text_color(if ms < 100 {
                                                 t.success
                                             } else {
@@ -539,7 +566,7 @@ impl StermAdminApp {
                                     s.child(
                                         div()
                                             .text_size(px(11.0))
-                                            .font_family("Consolas")
+                                            .font_family("JetBrains Mono")
                                             .text_color(t.text_secondary)
                                             .child(format!("Detected: {preview}")),
                                     )
@@ -631,23 +658,25 @@ impl StermAdminApp {
                                     .text_xs()
                                     .font_weight(FontWeight::MEDIUM)
                                     .cursor_pointer()
-                                    .bg(if active_group.is_none() {
+                                    .bg(if active_group.is_none() && self.environment_filter.is_none() && active_tag.is_none() {
                                         t.accent_soft
                                     } else {
                                         t.bg_card
                                     })
-                                    .border_color(if active_group.is_none() {
+                                    .border_color(if active_group.is_none() && self.environment_filter.is_none() && active_tag.is_none() {
                                         t.accent
                                     } else {
                                         t.border
                                     })
-                                    .text_color(if active_group.is_none() {
+                                    .text_color(if active_group.is_none() && self.environment_filter.is_none() && active_tag.is_none() {
                                         t.accent
                                     } else {
                                         t.text_secondary
                                     })
                                     .on_click(cx.listener(|this, _, _, cx| {
                                         this.selected_group_filter = None;
+                                        this.environment_filter = None;
+                                        this.selected_tag_filter = None;
                                         cx.notify();
                                     }))
                                     .child(format!("All ({})", self.snapshot.hosts.len())),
@@ -1052,7 +1081,7 @@ impl StermAdminApp {
                                                                     s.child(
                                                                         div()
                                                                             .text_size(px(10.0))
-                                                                            .font_family("Consolas")
+                                                                            .font_family("JetBrains Mono")
                                                                             .text_color(col)
                                                                             .child(txt),
                                                                     )
@@ -1061,7 +1090,7 @@ impl StermAdminApp {
                                                 )
                                                 .child(
                                                     div()
-                                                        .font_family("Consolas")
+                                                        .font_family("JetBrains Mono")
                                                         .text_size(px(11.0))
                                                         .text_color(t.text_secondary)
                                                         .truncate()
@@ -1106,7 +1135,7 @@ impl StermAdminApp {
                                                                     .rounded_sm()
                                                                     .bg(t.accent_soft)
                                                                     .text_size(px(9.0))
-                                                                    .font_family("Consolas")
+                                                                    .font_family("JetBrains Mono")
                                                                     .text_color(t.accent)
                                                                     .child("-A"),
                                                             )
@@ -1486,7 +1515,7 @@ impl StermAdminApp {
                                                                         .flex_shrink_0()
                                                                         .bg(t.accent_soft)
                                                                         .text_size(px(9.0))
-                                                                        .font_family("Consolas")
+                                                                        .font_family("JetBrains Mono")
                                                                         .text_color(t.accent)
                                                                         .child("-A"),
                                                                 )
@@ -1505,7 +1534,7 @@ impl StermAdminApp {
                                                         s.child(
                                                             div()
                                                                 .text_size(px(10.0))
-                                                                .font_family("Consolas")
+                                                                .font_family("JetBrains Mono")
                                                                 .text_color(t.text_muted)
                                                                 .truncate()
                                                                 .child(format!("⇄ {px_url}")),
@@ -1523,7 +1552,7 @@ impl StermAdminApp {
                                             .min_w_0()
                                             .child(
                                                 div()
-                                                    .font_family("Consolas")
+                                                    .font_family("JetBrains Mono")
                                                     .text_xs()
                                                     .text_color(t.text_secondary)
                                                     .truncate()
@@ -1551,7 +1580,7 @@ impl StermAdminApp {
                                                         .rounded_sm()
                                                         .flex_shrink_0()
                                                         .bg(bg)
-                                                        .font_family("Consolas")
+                                                        .font_family("JetBrains Mono")
                                                         .text_size(px(10.0))
                                                         .text_color(col)
                                                         .child(txt),
@@ -1770,6 +1799,11 @@ impl StermAdminApp {
         };
 
         let term_focused = self.terminal_focus.is_focused(window);
+        let wide = window.viewport_size().width >= px(1120.0);
+        let active_pane = self
+            .terminal_tabs
+            .iter()
+            .find(|p| p.tab_id == ws.active_pane_id);
         div()
             .size_full()
             .flex()
@@ -1777,20 +1811,215 @@ impl StermAdminApp {
             .gap_2()
             .track_focus(&self.terminal_focus)
             .on_key_down(cx.listener(Self::handle_terminal_key_down))
+            .when_some(active_pane, |el, pane| {
+                let destination = if pane.is_local {
+                    "Local shell".to_owned()
+                } else {
+                    format!("{}@{}:{}", pane.username, pane.hostname, pane.port)
+                };
+                el.child(
+                    div()
+                        .px_3()
+                        .py_2()
+                        .rounded_lg()
+                        .border_1()
+                        .border_color(t.border)
+                        .bg(t.bg_card)
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .child(icon_svg(Icon::Terminal, 16.0, t.accent))
+                        .child(
+                            div()
+                                .min_w_0()
+                                .truncate()
+                                .text_sm()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .child(pane.label.clone()),
+                        )
+                        .child(
+                            div()
+                                .flex_1()
+                                .truncate()
+                                .text_xs()
+                                .font_family("JetBrains Mono")
+                                .text_color(t.text_secondary)
+                                .child(destination),
+                        )
+                        .when_some(
+                            pane.host_id
+                                .as_ref()
+                                .and_then(|id| self.host_latencies.get(id))
+                                .copied()
+                                .flatten(),
+                            |el, ms| {
+                                el.child(
+                                    div()
+                                        .text_xs()
+                                        .text_color(t.success)
+                                        .child(format!("{ms} ms")),
+                                )
+                            },
+                        )
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(t.text_muted)
+                                .child(format!("{} × {}", pane.cols, pane.rows)),
+                        )
+                        .when(wide, |el| {
+                            el.child(
+                                div()
+                                    .id("terminal-utilities")
+                                    .px_2()
+                                    .py_1()
+                                    .rounded_md()
+                                    .bg(if self.terminal_utilities_open {
+                                        t.accent_soft
+                                    } else {
+                                        t.bg_subtle
+                                    })
+                                    .text_color(t.accent)
+                                    .flex()
+                                    .items_center()
+                                    .gap_1()
+                                    .text_xs()
+                                    .cursor_pointer()
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.terminal_utilities_open =
+                                            !this.terminal_utilities_open;
+                                        cx.notify();
+                                    }))
+                                    .child(icon_svg(Icon::Sidebar, 13.0, t.accent))
+                                    .child("Utilities"),
+                            )
+                        }),
+                )
+            })
             .child(
                 div()
+                    .flex()
                     .flex_1()
                     .min_h_0()
-                    .min_w_0()
-                    .child(self.render_split_node(
-                        &ws.id,
-                        &ws.active_pane_id,
-                        ws.broadcast_input,
-                        &ws.root,
-                        t,
-                        term_focused,
-                        cx,
-                    )),
+                    .gap_2()
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .min_h_0()
+                            .child(self.render_split_node(
+                                &ws.id,
+                                &ws.active_pane_id,
+                                ws.broadcast_input,
+                                &ws.root,
+                                t,
+                                term_focused,
+                                cx,
+                            )),
+                    )
+                    .when(wide && self.terminal_utilities_open, |el| {
+                        el.child(
+                            div()
+                                .w(px(190.0))
+                                .flex_shrink_0()
+                                .flex()
+                                .flex_col()
+                                .gap_3()
+                                .child(
+                                    div()
+                                        .id("terminal-quick-snippets")
+                                        .max_h_full()
+                                        .overflow_y_scroll()
+                                        .rounded_lg()
+                                        .border_1()
+                                        .border_color(t.border)
+                                        .bg(t.bg_card)
+                                        .p_3()
+                                        .flex()
+                                        .flex_col()
+                                        .gap_2()
+                                        .child(
+                                            div()
+                                                .text_size(px(10.0))
+                                                .font_weight(FontWeight::SEMIBOLD)
+                                                .text_color(t.text_secondary)
+                                                .child("QUICK SNIPPETS"),
+                                        )
+                                        .children(
+                                            self.snapshot
+                                                .commands
+                                                .iter()
+                                                .filter(|c| c.pinned)
+                                                .enumerate()
+                                                .map(|(ix, cmd)| {
+                                                    let command = cmd.command.clone();
+                                                    div()
+                                                        .id(("terminal-snippet", ix))
+                                                        .rounded_md()
+                                                        .p_2()
+                                                        .bg(t.bg_subtle)
+                                                        .flex()
+                                                        .flex_col()
+                                                        .gap_1()
+                                                        .cursor_pointer()
+                                                        .hover(|s| s.bg(t.bg_hover))
+                                                        .tooltip(StermTooltip::text(
+                                                            format!("Run {}", cmd.command),
+                                                            *t,
+                                                        ))
+                                                        .on_click(cx.listener(
+                                                            move |this, _, _, cx| {
+                                                                this.run_snippet_in_active_terminal(
+                                                                    command.clone(),
+                                                                    cx,
+                                                                )
+                                                            },
+                                                        ))
+                                                        .when_some(
+                                                            cmd.label.clone(),
+                                                            |el, label| {
+                                                                el.child(
+                                                                    div()
+                                                                        .text_xs()
+                                                                        .truncate()
+                                                                        .child(label),
+                                                                )
+                                                            },
+                                                        )
+                                                        .child(
+                                                            div()
+                                                                .text_size(px(11.0))
+                                                                .font_family("JetBrains Mono")
+                                                                .truncate()
+                                                                .child(cmd.command.clone()),
+                                                        )
+                                                }),
+                                        )
+                                        .when(
+                                            !self.snapshot.commands.iter().any(|c| c.pinned),
+                                            |el| {
+                                                el.child(
+                                                    div()
+                                                        .text_xs()
+                                                        .text_color(t.text_muted)
+                                                        .child("Pin a snippet to run it here."),
+                                                )
+                                            },
+                                        )
+                                        .child(
+                                            div()
+                                                .id("terminal-manage-snippets")
+                                                .text_xs()
+                                                .text_color(t.accent)
+                                                .cursor_pointer()
+                                                .on_click(cx.listener(|this, _, _, cx| {
+                                                    this.navigate_to(AdminPage::Snippets, cx)
+                                                }))
+                                                .child("Manage snippets →"),
+                                        ),
+                                ),
+                        )
+                    }),
             )
             .when(self.sftp_drawer_open, |el| {
                 el.child(self.render_sftp_drawer(t, cx))
@@ -2023,6 +2252,7 @@ impl StermAdminApp {
         let ws_str = ws_id.to_string();
 
         // Action clones
+        let report_pane = pid_str.clone();
         let pid_copy = pid_str.clone();
         let pid_paste = pid_str.clone();
         let pid_clear = pid_str.clone();
@@ -2149,7 +2379,7 @@ impl StermAdminApp {
                             .child(
                                 div()
                                     .text_size(px(11.0))
-                                    .font_family("Consolas")
+                                    .font_family("JetBrains Mono")
                                     .text_color(t.text_muted)
                                     .truncate()
                                     .child(if is_local {
@@ -2627,7 +2857,7 @@ impl StermAdminApp {
                             .text_color(t.danger)
                             .cursor_pointer()
                             .on_click(cx.listener(move |this, _, _, cx| {
-                                this.open_modal(ActiveModal::ConnectionReport(report.clone()), cx)
+                                this.open_modal(ActiveModal::ConnectionReport(report.clone(),crate::diagnostics::ReportTarget::Terminal(report_pane.clone())), cx)
                             }))
                             .child("Connection details"),
                     )
@@ -2756,7 +2986,7 @@ impl StermAdminApp {
                                 .child(
                                     div()
                                         .text_size(px(11.0))
-                                        .font_family("Consolas")
+                                        .font_family("JetBrains Mono")
                                         .text_color(t.text_muted)
                                         .child(format!("{active_match_num}/{match_count}")),
                                 )
@@ -2884,7 +3114,7 @@ impl StermAdminApp {
                                             .child(
                                                 div()
                                                     .text_xs()
-                                                    .font_family("Consolas")
+                                                    .font_family("JetBrains Mono")
                                                     .text_color(if selected {
                                                         t.accent
                                                     } else {
@@ -2915,7 +3145,7 @@ impl StermAdminApp {
                                                     .rounded_sm()
                                                     .bg(t.bg_subtle)
                                                     .text_size(px(9.0))
-                                                    .font_family("Consolas")
+                                                    .font_family("JetBrains Mono")
                                                     .text_color(t.text_muted)
                                                     .child(badge),
                                             )
@@ -2999,7 +3229,7 @@ impl StermAdminApp {
                     .items_center()
                     .justify_between()
                     .text_size(px(10.0))
-                    .font_family("Consolas")
+                    .font_family("JetBrains Mono")
                     .text_color(t.text_muted)
                     .child(
                         div()
@@ -3120,7 +3350,7 @@ impl StermAdminApp {
                             .child(
                                 div()
                                     .text_size(px(11.0))
-                                    .font_family("Consolas")
+                                    .font_family("JetBrains Mono")
                                     .text_color(t.text_muted)
                                     .truncate()
                                     .child(self.sftp_state.remote_path.clone()),
@@ -3340,7 +3570,7 @@ impl StermAdminApp {
                                     .child(
                                         div()
                                             .text_size(px(10.0))
-                                            .font_family("Consolas")
+                                            .font_family("JetBrains Mono")
                                             .text_color(t.text_muted)
                                             .child(if is_dir {
                                                 "dir".to_string()
@@ -3438,7 +3668,7 @@ impl StermAdminApp {
             .sftp_state
             .left_remote_host_label
             .clone()
-            .unwrap_or_else(|| "Local".to_string());
+            .unwrap_or_else(|| "Local workspace".to_string());
         let left_hosts = matching_hosts.clone();
 
         let t_local = *t;
@@ -3454,6 +3684,14 @@ impl StermAdminApp {
             .flex()
             .flex_col()
             .gap_3()
+            .child(div().flex().items_center().justify_between().gap_3()
+                .child(page_heading("FILE OPERATIONS", "SFTP File Manager", t))
+                .child(div().bg(t.bg_card).rounded_lg().border_1().border_color(t.border).px_3().py_2()
+                    .flex().items_center().gap_2().text_xs()
+                    .child(div().size(px(7.0)).rounded_full().bg(if connected { t.success } else { t.text_muted }))
+                    .child(if connected { self.sftp_state.host_label.as_deref().unwrap_or("Remote host").to_string() }
+                        else if self.sftp_state.connecting { "Connecting…".to_owned() } else { "Remote disconnected".to_owned() })))
+
             // Multi-SFTP Tab Strip (drag-to-reorder + create/switch/close)
             .child(
                 div()
@@ -3613,11 +3851,11 @@ impl StermAdminApp {
                                     .items_center()
                                     .gap_2()
                                     .child(div().w(px(220.0)).child(self.sftp_host_filter.clone()))
-                                    .when_some(self.sftp_state.connection_report.clone(), |bar, report| {
+                                    .when_some(self.sftp_state.connection_report.clone(), |bar, (report, target)| {
                                         bar.child(div().id("sftp-connection-details").px_2().py_1()
                                             .text_xs().text_color(t.danger).cursor_pointer()
                                             .on_click(cx.listener(move |this, _, _, cx| {
-                                                this.open_modal(ActiveModal::ConnectionReport(report.clone()), cx);
+                                                this.open_modal(ActiveModal::ConnectionReport(report.clone(), target.clone()), cx);
                                             })).child("Connection details"))
                                     })
                                     .when_some(self.current_sftp_bookmark(), |bar, pair| {
@@ -4082,7 +4320,7 @@ impl StermAdminApp {
                                                                 .child(
                                                                     div()
                                                                         .text_size(px(11.0))
-                                                                        .font_family("Consolas")
+                                                                        .font_family("JetBrains Mono")
                                                                         .text_color(
                                                                             t_local.text_muted,
                                                                         )
@@ -4490,7 +4728,7 @@ impl StermAdminApp {
                                                                             .py_0p5()
                                                                             .rounded_sm()
                                                                             .bg(t_remote.bg_subtle)
-                                                                            .font_family("Consolas")
+                                                                            .font_family("JetBrains Mono")
                                                                             .text_size(px(10.0))
                                                                             .text_color(
                                                                                 t_remote.text_muted,
@@ -4787,7 +5025,7 @@ impl StermAdminApp {
             .iter()
             .filter(|c| {
                 c.pinned
-                    && (q.is_empty()
+                    && (q.is_empty() || c.group.as_deref().unwrap_or_default().to_lowercase().contains(&q)
                         || c.command.to_lowercase().contains(&q)
                         || c.label
                             .as_deref()
@@ -4797,7 +5035,7 @@ impl StermAdminApp {
             })
             .cloned()
             .collect();
-        pinned.sort_by_key(|a| std::cmp::Reverse(a.use_count));
+        pinned.sort_by_key(|a| (a.group.clone(), std::cmp::Reverse(a.use_count)));
 
         let mut history: Vec<_> = self
             .snapshot
@@ -4822,6 +5060,7 @@ impl StermAdminApp {
             .flex()
             .flex_col()
             .gap_3()
+            .child(page_heading("COMMAND LIBRARY", "Command Snippets & History", t))
             // Add / Edit Snippet Composer Card
             .child(
                 div()
@@ -4861,7 +5100,7 @@ impl StermAdminApp {
                                             .rounded_sm()
                                             .bg(t.bg_subtle)
                                             .text_size(px(10.0))
-                                            .font_family("Consolas")
+                                            .font_family("JetBrains Mono")
                                             .text_color(t.text_muted)
                                             .child("Supports {{variable}} templates"),
                                     ),
@@ -4874,7 +5113,8 @@ impl StermAdminApp {
                             .items_center()
                             .gap_2()
                             .child(div().flex_1().child(self.snippet_cmd_input.clone()))
-                            .child(div().w(px(240.0)).child(self.snippet_label_input.clone()))
+                            .child(div().flex_1().min_w(px(95.0)).child(self.snippet_label_input.clone()))
+                            .child(div().flex_1().min_w(px(90.0)).child(self.snippet_group_input.clone()))
                             .when(self.editing_snippet_id.is_some(), |el| {
                                 el.child(
                                     div()
@@ -4888,6 +5128,7 @@ impl StermAdminApp {
                                         .cursor_pointer()
                                         .on_click(cx.listener(|this, _, _, cx| {
                                             this.editing_snippet_id = None;
+                                            this.snippet_group_input.update(cx, |f,cx| f.clear(cx));
                                             this.snippet_host_id = None;
                                             this.snippet_cmd_input.update(cx, |f, cx| f.clear(cx));
                                             this.snippet_label_input
@@ -4952,6 +5193,7 @@ impl StermAdminApp {
         items: Vec<core_vault::models::CommandRecord>,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
+        let mut previous_group = None;
         div()
             .h_full()
             .min_h_0()
@@ -5009,7 +5251,10 @@ impl StermAdminApp {
                                 .map(|h| h.label.clone())
                         });
 
-                        div()
+                        let group = rec.group.clone();
+                        let show_heading = rec.pinned && previous_group.as_ref() != Some(&group);
+                        previous_group = Some(group.clone());
+                        let row = div()
                             .id((scroll_id, ix))
                             .p_2p5()
                             .rounded_lg()
@@ -5028,7 +5273,7 @@ impl StermAdminApp {
                                     .child(
                                         div()
                                             .text_xs()
-                                            .font_family("Consolas")
+                                            .font_family("JetBrains Mono")
                                             .text_color(t.text_primary)
                                             .truncate()
                                             .child(rec.command.clone()),
@@ -5119,6 +5364,7 @@ impl StermAdminApp {
                                             .on_click(cx.listener(move |this, _, _, cx| {
                                                 this.editing_snippet_id = Some(rec_edit.id.clone());
                                                 this.snippet_host_id = rec_edit.host_id.clone();
+                                                this.snippet_group_input.update(cx, |f,cx| f.set_value(rec_edit.group.clone().unwrap_or_default(),cx));
                                                 this.snippet_cmd_input.update(cx, |f, cx| {
                                                     f.set_value(rec_edit.command.clone(), cx)
                                                 });
@@ -5154,7 +5400,17 @@ impl StermAdminApp {
                                             }))
                                             .child("✕"),
                                     ),
-                            )
+                            );
+                        div().flex().flex_col().when(show_heading, |col| {
+                            col.child(div().flex().items_center().justify_between().py_1()
+                                .text_xs().text_color(t.text_secondary)
+                                .child(group.clone().unwrap_or_else(|| "Ungrouped".into()))
+                                .child(crate::studio::action_button(("manage-snippet-group", ix), "Manage Group", t)
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.rename_group_input.update(cx, |f,cx| f.set_value(group.clone().unwrap_or_default(),cx));
+                                        this.open_modal(ActiveModal::ManageSnippetGroup(group.clone()),cx);
+                                    }))))
+                        }).child(row)
                     })),
             )
     }
@@ -5162,15 +5418,56 @@ impl StermAdminApp {
     // =========================================================================
     // 5b. SSH Port Forwarding Tunnels Page (-L / -R / -D SOCKS5 + Live Stats)
     // =========================================================================
-    pub fn render_tunnels_page(&self, t: &ThemePalette, cx: &mut Context<Self>) -> impl IntoElement {
+    pub fn render_tunnels_page(
+        &self,
+        t: &ThemePalette,
+        wide: bool,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let active_count = self.active_tunnels.len();
         let total_count = self.snapshot.port_forwards.len();
+        let query = self.tunnel_search.read(cx).value().trim().to_lowercase();
+        let routes: Vec<_> = self
+            .snapshot
+            .port_forwards
+            .iter()
+            .filter(|route| {
+                if self
+                    .tunnel_kind_filter
+                    .is_some_and(|kind| kind != route.kind)
+                {
+                    return false;
+                }
+                if query.is_empty() {
+                    return true;
+                }
+                let host = self.snapshot.hosts.iter().find(|h| h.id == route.host_id);
+                [
+                    route.label.as_str(),
+                    route.bind_address.as_str(),
+                    route.target_host.as_deref().unwrap_or(""),
+                    host.map_or("", |h| h.label.as_str()),
+                    host.map_or("", |h| h.hostname.as_str()),
+                ]
+                .iter()
+                .any(|s| s.to_lowercase().contains(&query))
+                    || route.bind_port.to_string().contains(&query)
+                    || route
+                        .target_port
+                        .is_some_and(|p| p.to_string().contains(&query))
+            })
+            .collect();
 
         div()
             .size_full()
             .flex()
             .flex_col()
             .gap_3()
+            .child(div().grid().grid_cols(if wide {4} else {3}).gap_3()
+                .when(wide,|el|el.child(metric("CONFIGURED ROUTES",total_count.to_string(),Icon::Server,t.accent,t)))
+                .child(metric("ACTIVE TUNNELS", active_count.to_string(), Icon::Network, t.success, t))
+                .child(metric("LIVE TRAFFIC", format_bytes(self.active_tunnels.values().fold(0_u64, |n, stats| n.saturating_add(stats.bytes_tx).saturating_add(stats.bytes_rx))), Icon::FolderSync, t.accent, t))
+                .child(metric("AUTO-START RULES", self.snapshot.port_forwards.iter().filter(|p| p.auto_start).count().to_string(), Icon::Zap, t.warning, t)))
             // Top Header Card
             .child(
                 div()
@@ -5215,7 +5512,7 @@ impl StermAdminApp {
                                                     .text_sm()
                                                     .font_weight(FontWeight::SEMIBOLD)
                                                     .text_color(t.text_primary)
-                                                    .child("SSH Port Forwarding (-L / -R / -D SOCKS5)"),
+                                                    .child("Port Forwarding Tunnels"),
                                             )
                                             .child(
                                                 div()
@@ -5228,7 +5525,7 @@ impl StermAdminApp {
                                                         t.bg_subtle
                                                     })
                                                     .text_size(px(10.0))
-                                                    .font_family("Consolas")
+                                                    .font_family("JetBrains Mono")
                                                     .text_color(if active_count > 0 {
                                                         t.success
                                                     } else {
@@ -5259,49 +5556,28 @@ impl StermAdminApp {
                             .font_weight(FontWeight::SEMIBOLD)
                             .cursor_pointer()
                             .hover(|s| s.opacity(0.92))
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.open_tunnel_editor(None, cx);
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.open_tunnel_editor(None, wide, cx);
                             }))
                             .child("+ New Tunnel"),
                     ),
             )
-            // Tunnels List Card
-            .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .rounded_xl()
-                    .bg(t.bg_card)
-                    .border_1()
-                    .border_color(t.border)
-                    .shadow_sm()
-                    .flex()
-                    .flex_col()
-                    .overflow_hidden()
-                    .child(
-                        div()
-                            .px_4()
-                            .py_2()
-                            .bg(t.bg_subtle)
-                            .border_b_1()
-                            .border_color(t.border)
-                            .grid()
-                            .grid_cols(12)
-                            .gap_2()
-                            .text_size(px(11.0))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(t.text_muted)
-                            .child(div().col_span(3).child("TUNNEL & HOST"))
-                            .child(div().col_span(4).child("ROUTE"))
-                            .child(div().col_span(2).child("STATUS & TRAFFIC"))
-                            .child(div().col_span(3).text_right().child("ACTIONS")),
-                    )
-                    .child(
-                        div()
-                            .id("tunnels-table-scroll")
-                            .flex_1()
-                            .min_h_0()
-                            .overflow_y_scroll()
+            .child(div().flex().flex_wrap().items_center().gap_1p5().child(div().w(px(220.0)).child(self.tunnel_search.clone())).children([
+                (None, "All tunnels"), (Some(PortForwardKind::Local), "Local · -L"),
+                (Some(PortForwardKind::Remote), "Remote · -R"),
+                (Some(PortForwardKind::DynamicSocks5), "Dynamic · -D"),
+            ].into_iter().enumerate().map(|(ix, (kind, label))| {
+                let selected = self.tunnel_kind_filter == kind;
+                div().id(("tunnel-filter", ix)).px_3().py_1().rounded_lg()
+                    .bg(if selected { t.accent_solid } else { t.bg_card })
+                    .text_color(if selected { gpui::white() } else { t.text_secondary })
+                    .border_1().border_color(if selected {t.accent_solid} else {t.border})
+                    .text_xs().cursor_pointer().hover(|s| s.border_color(t.accent))
+                    .on_click(cx.listener(move |this, _, _, cx| {this.tunnel_kind_filter=kind;cx.notify();}))
+                    .child(label)
+            })))
+            .child(div().flex().gap_3().flex_1().min_h_0().child(div().id("tunnel-card-list").flex_1().min_h_0().overflow_y_scroll()
+                    .child(div().flex().flex_col().gap_3()
                             .when(self.snapshot.port_forwards.is_empty(), |el| {
                                 el.child(
                                     div()
@@ -5336,323 +5612,279 @@ impl StermAdminApp {
                                                 .text_xs()
                                                 .font_weight(FontWeight::SEMIBOLD)
                                                 .cursor_pointer()
-                                                .on_click(cx.listener(|this, _, _, cx| {
-                                                    this.open_tunnel_editor(None, cx);
+                                                .on_click(cx.listener(move |this, _, _, cx| {
+                                                    this.open_tunnel_editor(None, wide, cx);
                                                 }))
                                                 .child("+ Create First Tunnel"),
                                         ),
                                 )
                             })
-                            .children(self.snapshot.port_forwards.iter().enumerate().map(
-                                |(ix, pf)| {
-                                    let stats = self.active_tunnels.get(&pf.id).cloned();
-                                    let is_active = stats.is_some();
-                                    let host_label = self
-                                        .snapshot
-                                        .hosts
-                                        .iter()
-                                        .find(|h| h.id == pf.host_id)
-                                        .map(|h| h.label.clone())
-                                        .unwrap_or_else(|| "Unknown Host".to_string());
-
-                                    let (kind_tag, kind_col, kind_bg) = match pf.kind {
-                                        PortForwardKind::Local => ("-L LOCAL", t.accent, t.accent_soft),
-                                        PortForwardKind::Remote => {
-                                            ("-R REMOTE", t.warning, t.warning_soft)
-                                        }
-                                        PortForwardKind::DynamicSocks5 => {
-                                            ("-D SOCKS5", t.success, t.success_soft)
-                                        }
-                                    };
-
-                                    let route_str = match pf.kind {
-                                        PortForwardKind::Local => format!(
-                                            "{}:{}  →  {}:{}",
-                                            pf.bind_address,
-                                            pf.bind_port,
-                                            pf.target_host.as_deref().unwrap_or("127.0.0.1"),
-                                            pf.target_port.unwrap_or(0)
-                                        ),
-                                        PortForwardKind::Remote => format!(
-                                            "remote {}:{}  →  local {}:{}",
-                                            pf.bind_address,
-                                            pf.bind_port,
-                                            pf.target_host.as_deref().unwrap_or("127.0.0.1"),
-                                            pf.target_port.unwrap_or(0)
-                                        ),
-                                        PortForwardKind::DynamicSocks5 => {
-                                            format!("SOCKS5  {}:{}", pf.bind_address, pf.bind_port)
-                                        }
-                                    };
-
-                                    let pf_start = pf.clone();
-                                    let pf_edit = pf.clone();
-                                    let tid_stop = pf.id.clone();
-                                    let lbl_stop = pf.label.clone();
-                                    let tid_del = pf.id.clone();
-                                    let lbl_del = pf.label.clone();
-
-                                    div()
-                                        .id(("tun-row", ix))
-                                        .px_4()
-                                        .py_3()
-                                        .border_b_1()
-                                        .border_color(t.border)
-                                        .hover(|s| s.bg(t.bg_subtle))
-                                        .grid()
-                                        .grid_cols(12)
-                                        .gap_2()
-                                        .items_center()
-                                        // Col 1: Status dot + Label + Host
-                                        .child(
-                                            div()
-                                                .col_span(3)
-                                                .flex()
-                                                .items_center()
-                                                .gap_2()
-                                                .min_w_0()
-                                                .child(
-                                                    div()
-                                                        .w(px(7.0))
-                                                        .h(px(7.0))
-                                                        .rounded_full()
-                                                        .flex_shrink_0()
-                                                        .bg(if is_active {
-                                                            t.success
-                                                        } else {
-                                                            t.border_strong
-                                                        }),
-                                                )
-                                                .child(
-                                                    div()
-                                                        .flex()
-                                                        .flex_col()
-                                                        .min_w_0()
-                                                        .child(
-                                                            div()
-                                                                .flex()
-                                                                .items_center()
-                                                                .gap_1p5()
-                                                                .min_w_0()
-                                                                .child(
-                                                                    div()
-                                                                        .text_xs()
-                                                                        .font_weight(
-                                                                            FontWeight::SEMIBOLD,
-                                                                        )
-                                                                        .text_color(t.text_primary)
-                                                                        .truncate()
-                                                                        .child(pf.label.clone()),
-                                                                )
-                                                                .when(pf.auto_start, |el| {
-                                                                    el.child(
-                                                                        div()
-                                                                            .px_1()
-                                                                            .py(px(1.0))
-                                                                            .rounded_sm()
-                                                                            .flex_shrink_0()
-                                                                            .bg(t.accent_soft)
-                                                                            .text_size(px(9.0))
-                                                                            .font_weight(
-                                                                                FontWeight::BOLD,
-                                                                            )
-                                                                            .text_color(t.accent)
-                                                                            .child("AUTO"),
-                                                                    )
-                                                                }),
-                                                        )
-                                                        .child(
-                                                            div()
-                                                                .text_size(px(10.0))
-                                                                .text_color(t.text_muted)
-                                                                .truncate()
-                                                                .child(format!("via {host_label}")),
-                                                        ),
-                                                ),
-                                        )
-                                        // Col 2: Kind badge + Route
-                                        .child(
-                                            div()
-                                                .col_span(4)
-                                                .flex()
-                                                .items_center()
-                                                .gap_2()
-                                                .min_w_0()
-                                                .child(
-                                                    div()
-                                                        .px_1p5()
-                                                        .py(px(1.0))
-                                                        .rounded_sm()
-                                                        .flex_shrink_0()
-                                                        .bg(kind_bg)
-                                                        .text_size(px(9.0))
-                                                        .font_family("Consolas")
-                                                        .font_weight(FontWeight::BOLD)
-                                                        .text_color(kind_col)
-                                                        .child(kind_tag),
-                                                )
-                                                .child(
-                                                    div()
-                                                        .text_xs()
-                                                        .font_family("Consolas")
-                                                        .text_color(t.text_secondary)
-                                                        .truncate()
-                                                        .child(route_str),
-                                                ),
-                                        )
-                                        // Col 3: Live Traffic Stats
-                                        .child(
-                                            div()
-                                                .col_span(2)
-                                                .flex()
-                                                .flex_col()
-                                                .min_w_0()
-                                                .child(if let Some(st) = stats {
-                                                    div()
-                                                        .flex()
-                                                        .flex_col()
-                                                        .child(
-                                                            div()
-                                                                .text_size(px(10.0))
-                                                                .font_weight(FontWeight::SEMIBOLD)
-                                                                .text_color(t.success)
-                                                                .child(format!(
-                                                                    "Active · {} conn",
-                                                                    st.active_connections
-                                                                )),
-                                                        )
-                                                        .child(
-                                                            div()
-                                                                .text_size(px(10.0))
-                                                                .font_family("Consolas")
-                                                                .text_color(t.text_muted)
-                                                                .child(format!(
-                                                                    "↑{}  ↓{}",
-                                                                    format_bytes(st.bytes_tx),
-                                                                    format_bytes(st.bytes_rx)
-                                                                )),
-                                                        )
-                                                        .into_any_element()
-                                                } else {
-                                                    div()
-                                                        .text_xs()
-                                                        .text_color(t.text_muted)
-                                                        .child("Stopped")
-                                                        .into_any_element()
-                                                }),
-                                        )
-                                        // Col 4: Start/Stop, Edit, Delete
-                                        .child(
-                                            div()
-                                                .col_span(3)
-                                                .flex()
-                                                .items_center()
-                                                .justify_end()
-                                                .gap_1p5()
-                                                .child(if is_active {
-                                                    div()
-                                                        .id(("tun-stop", ix))
-                                                        .px_2p5()
-                                                        .py_1()
-                                                        .rounded_md()
-                                                        .bg(t.danger_soft)
-                                                        .border_1()
-                                                        .border_color(t.danger)
-                                                        .text_color(t.danger)
-                                                        .text_size(px(11.0))
-                                                        .font_weight(FontWeight::SEMIBOLD)
-                                                        .cursor_pointer()
-                                                        .on_click(cx.listener(
-                                                            move |this, _, _, cx| {
-                                                                this.stop_port_forward(
-                                                                    tid_stop.clone(),
-                                                                    lbl_stop.clone(),
-                                                                    cx,
-                                                                );
-                                                            },
-                                                        ))
-                                                        .child("■ Stop")
-                                                        .into_any_element()
-                                                } else {
-                                                    div()
-                                                        .id(("tun-start", ix))
-                                                        .px_2p5()
-                                                        .py_1()
-                                                        .rounded_md()
-                                                        .bg(t.accent_solid)
-                                                        .text_color(gpui::white())
-                                                        .text_size(px(11.0))
-                                                        .font_weight(FontWeight::SEMIBOLD)
-                                                        .cursor_pointer()
-                                                        .hover(|s| s.opacity(0.92))
-                                                        .on_click(cx.listener(
-                                                            move |this, _, _, cx| {
-                                                                this.start_port_forward(
-                                                                    pf_start.clone(),
-                                                                    cx,
-                                                                );
-                                                            },
-                                                        ))
-                                                        .child("▶ Start")
-                                                        .into_any_element()
-                                                })
-                                                .child(
-                                                    div()
-                                                        .id(("tun-edit", ix))
-                                                        .px_2()
-                                                        .py_1()
-                                                        .rounded_md()
-                                                        .border_1()
-                                                        .border_color(t.border)
-                                                        .text_size(px(11.0))
-                                                        .text_color(t.text_muted)
-                                                        .cursor_pointer()
-                                                        .hover(|s| {
-                                                            s.bg(t.bg_hover)
-                                                                .text_color(t.text_primary)
-                                                        })
-                                                        .on_click(cx.listener(
-                                                            move |this, _, _, cx| {
-                                                                this.open_tunnel_editor(
-                                                                    Some(&pf_edit),
-                                                                    cx,
-                                                                );
-                                                            },
-                                                        ))
-                                                        .child("Edit"),
-                                                )
-                                                .child(
-                                                    div()
-                                                        .id(("tun-del", ix))
-                                                        .px_1p5()
-                                                        .py_1()
-                                                        .rounded_md()
-                                                        .text_size(px(11.0))
-                                                        .text_color(t.text_muted)
-                                                        .cursor_pointer()
-                                                        .hover(|s| {
-                                                            s.bg(t.danger_soft).text_color(t.danger)
-                                                        })
-                                                        .tooltip(StermTooltip::text(
-                                                            "Delete Tunnel",
-                                                            *t,
-                                                        ))
-                                                        .on_click(cx.listener(
-                                                            move |this, _, _, cx| {
-                                                                this.request_confirm(
-                                                                    ConfirmAction::DeleteTunnel {
-                                                                        id: tid_del.clone(),
-                                                                        label: lbl_del.clone(),
-                                                                    },
-                                                                    cx,
-                                                                );
-                                                            },
-                                                        ))
-                                                        .child("✕"),
-                                                ),
-                                        )
-                                },
+                            .when(total_count>0 && routes.is_empty(), |el|
+                                el.child(div().p_4().text_xs().text_color(t.text_muted).child("No matching tunnels.")))
+                            .children(routes.into_iter().enumerate().map(
+                                |(ix, pf)| self.tunnel_card(ix,pf,t,wide,cx),
                             )),
+                    ),
+            ).when(wide && !matches!(self.modal,Some(ActiveModal::TunnelEditor{..})), |el|el.child(
+                div().id("inline-route-editor").w(px(328.0)).flex_shrink_0().min_h_0().overflow_y_scroll()
+                    .child(self.render_tunnel_form(t,self.tunnel_edit_id.clone(),true,cx)))))
+    }
+
+    fn tunnel_card(
+        &self,
+        ix: usize,
+        pf: &core_vault::models::PortForwardRecord,
+        t: &ThemePalette,
+        wide: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui::Stateful<gpui::Div> {
+        let stats = self.active_tunnels.get(&pf.id).cloned();
+        let is_active = stats.is_some();
+        let starting = self.starting_tunnels.contains(&pf.id);
+        let host = self.snapshot.hosts.iter().find(|h| h.id == pf.host_id);
+        let host_label = host
+            .map(|h| h.label.clone())
+            .unwrap_or_else(|| "Unknown host".into());
+        let badge = host.and_then(|h| {
+            let group = self
+                .snapshot
+                .groups
+                .iter()
+                .find(|g| Some(&g.id) == h.group_id.as_ref());
+            env_badge_for_host(&h.tags, group.map(|g| g.name.as_str()), t)
+        });
+
+        let (kind_tag, kind_col, kind_bg) = match pf.kind {
+            PortForwardKind::Local => ("-L LOCAL", t.accent, t.accent_soft),
+            PortForwardKind::Remote => ("-R REMOTE", t.warning, t.warning_soft),
+            PortForwardKind::DynamicSocks5 => ("-D SOCKS5", t.success, t.success_soft),
+        };
+
+        let pf_start = pf.clone();
+        let pf_edit = pf.clone();
+        let tid_stop = pf.id.clone();
+        let lbl_stop = pf.label.clone();
+        let tid_del = pf.id.clone();
+        let lbl_del = pf.label.clone();
+
+        let endpoint = |label: &'static str, value: String| {
+            div()
+                .min_w_0()
+                .flex()
+                .flex_col()
+                .gap_1()
+                .child(
+                    div()
+                        .text_size(px(10.0))
+                        .text_color(t.text_muted)
+                        .child(label),
+                )
+                .child(
+                    div()
+                        .text_xs()
+                        .font_family("JetBrains Mono")
+                        .truncate()
+                        .child(value),
+                )
+        };
+        let listener = format!(
+            "{}:{}",
+            pf.bind_address,
+            stats.as_ref().map_or(pf.bind_port, |s| s.bind_port)
+        );
+        let target = if pf.kind == PortForwardKind::DynamicSocks5 {
+            "Requested by SOCKS client".into()
+        } else {
+            format!(
+                "{}:{}",
+                pf.target_host.as_deref().unwrap_or("127.0.0.1"),
+                pf.target_port.unwrap_or(0)
+            )
+        };
+        div()
+            .id(("tunnel-card", ix))
+            .p_4()
+            .rounded_xl()
+            .border_1()
+            .border_color(t.border)
+            .bg(t.bg_card)
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(icon_svg(Icon::Network, 16.0, kind_col))
+                    .child(
+                        div()
+                            .text_sm()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(pf.label.clone()),
+                    )
+                    .child(
+                        div()
+                            .rounded_md()
+                            .px_2()
+                            .py_0p5()
+                            .text_xs()
+                            .text_color(kind_col)
+                            .bg(kind_bg)
+                            .child(kind_tag),
+                    )
+                    .when_some(badge, |el, (color, label)| {
+                        el.child(
+                            div()
+                                .px_2()
+                                .rounded_md()
+                                .text_xs()
+                                .text_color(color)
+                                .bg(color.opacity(0.12))
+                                .child(label),
+                        )
+                    })
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(if is_active { t.success } else { t.text_muted })
+                            .child(if is_active { "Running" } else if starting {"Starting…"} else { "Stopped" }),
+                    ),
+            )
+            .child(
+                div()
+                    .grid()
+                    .grid_cols(3)
+                    .gap_2()
+                    .bg(t.bg_subtle)
+                    .p_3()
+                    .rounded_lg()
+                    .child(endpoint(
+                        if pf.kind == PortForwardKind::Remote {
+                            "REMOTE LISTENER"
+                        } else {
+                            "LOCAL LISTENER"
+                        },
+                        listener,
+                    ))
+                    .child(endpoint("SSH HOST", host_label))
+                    .child(endpoint(
+                        if pf.kind == PortForwardKind::Remote {
+                            "LOCAL DESTINATION"
+                        } else {
+                            "TARGET DESTINATION"
+                        },
+                        target,
+                    )),
+            )
+            .child(
+                div()
+                    .flex()
+                    .justify_between()
+                    .flex_wrap()
+                    .gap_2()
+                    .text_xs()
+                    .text_color(t.text_secondary)
+                    .child(
+                        stats
+                            .as_ref()
+                            .map(|st| {
+                                format!(
+                                    "{} connections   ↑ {}   ↓ {}",
+                                    st.active_connections,
+                                    format_bytes(st.bytes_tx),
+                                    format_bytes(st.bytes_rx)
+                                )
+                            })
+                            .unwrap_or_else(|| "No active traffic".into()),
+                    )
+                    .child(if pf.auto_start {
+                        "Auto-start enabled"
+                    } else {
+                        "Manual start"
+                    }),
+            )
+            .child(
+                div()
+                    .w_full()
+                    .flex()
+                    .items_center()
+                    .justify_end()
+                    .gap_1p5()
+                    .child(if starting && !is_active {div().text_xs().text_color(t.text_muted).child("Connecting…").into_any_element()} else if is_active {
+                        div()
+                            .id(("tun-stop", ix))
+                            .px_2p5()
+                            .py_1()
+                            .rounded_md()
+                            .bg(t.danger_soft)
+                            .border_1()
+                            .border_color(t.danger)
+                            .text_color(t.danger)
+                            .text_size(px(11.0))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .cursor_pointer()
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.stop_port_forward(tid_stop.clone(), lbl_stop.clone(), cx);
+                            }))
+                            .child("■ Stop")
+                            .into_any_element()
+                    } else {
+                        div()
+                            .id(("tun-start", ix))
+                            .px_2p5()
+                            .py_1()
+                            .rounded_md()
+                            .bg(t.accent_solid)
+                            .text_color(gpui::white())
+                            .text_size(px(11.0))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .cursor_pointer()
+                            .hover(|s| s.opacity(0.92))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.start_port_forward(pf_start.clone(), cx);
+                            }))
+                            .child("▶ Start")
+                            .into_any_element()
+                    })
+                    .child(
+                        div()
+                            .id(("tun-edit", ix))
+                            .px_2()
+                            .py_1()
+                            .rounded_md()
+                            .border_1()
+                            .border_color(t.border)
+                            .text_size(px(11.0))
+                            .text_color(t.text_muted)
+                            .cursor_pointer()
+                            .hover(|s| s.bg(t.bg_hover).text_color(t.text_primary))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.open_tunnel_editor(Some(&pf_edit), wide, cx);
+                            }))
+                            .child("Edit"),
+                    )
+                    .child(
+                        div()
+                            .id(("tun-del", ix))
+                            .px_1p5()
+                            .py_1()
+                            .rounded_md()
+                            .text_size(px(11.0))
+                            .text_color(t.text_muted)
+                            .cursor_pointer()
+                            .hover(|s| s.bg(t.danger_soft).text_color(t.danger))
+                            .tooltip(StermTooltip::text("Delete Tunnel", *t))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.request_confirm(
+                                    ConfirmAction::DeleteTunnel {
+                                        id: tid_del.clone(),
+                                        label: lbl_del.clone(),
+                                    },
+                                    cx,
+                                );
+                            }))
+                            .child("✕"),
                     ),
             )
     }
@@ -5718,6 +5950,7 @@ impl StermAdminApp {
                 KeychainTab::KnownHosts,
                 format!("Known Hosts ({})", self.snapshot.known_hosts.len()),
             ),
+            (KeychainTab::Sync, "Device peering".to_owned()),
             (
                 KeychainTab::Agent,
                 format!("SSH Agent ({})", self.agent_identities.len()),
@@ -5729,6 +5962,16 @@ impl StermAdminApp {
             .flex()
             .flex_col()
             .gap_3()
+            .child(div().flex().items_center().justify_between().gap_3()
+                .child(page_heading("VAULT & SECURITY", "Keys & Security", t))
+                .child(div().flex().gap_2().items_center()
+                    .children([(crate::app::SettingsTab::Account, "Account & sync"), (crate::app::SettingsTab::Security, "Vault & backup")]
+                        .into_iter().enumerate().map(|(ix, (tab, label))| div().id(("vault-settings", ix))
+                            .rounded_lg().px_3().py_2().bg(t.bg_card).border_1().border_color(t.border)
+                            .text_xs().text_color(t.accent).cursor_pointer().hover(|s| s.bg(t.accent_soft))
+                            .on_click(cx.listener(move |this, _, _, cx| { this.settings_tab = tab; this.navigate_to(AdminPage::Settings, cx); }))
+                            .child(label)))))
+
             // Top Sub-Tab & Search Bar
             .child(
                 div()
@@ -5773,7 +6016,7 @@ impl StermAdminApp {
                                     })
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         this.keychain_tab = tab;
-                                        if tab == KeychainTab::Agent {
+                                        if tab == KeychainTab::Sync { this.refresh_devices(None,cx); cx.notify(); } else if tab == KeychainTab::Agent {
                                             this.refresh_agent_identities(cx);
                                         } else {
                                             cx.notify();
@@ -5787,7 +6030,7 @@ impl StermAdminApp {
                             .flex()
                             .items_center()
                             .gap_2()
-                            .child(div().w(px(230.0)).child(self.keychain_search.clone()))
+                            .when(self.keychain_tab!=KeychainTab::Sync, |el| el.child(div().w(px(230.0)).child(self.keychain_search.clone())))
                             .when(self.keychain_tab == KeychainTab::Credentials, |el| {
                                 el.child(
                                     div()
@@ -5859,6 +6102,10 @@ impl StermAdminApp {
                     .flex_col()
                     .overflow_hidden()
                     .child(match self.keychain_tab {
+                        KeychainTab::Sync => div().id("device-list").overflow_y_scroll().p_3()
+                            .when(self.sync_status.signed_in, |el|el.child(self.render_device_panel(t,cx)))
+                            .when(!self.sync_status.signed_in, |el|el.child(div().p_3().text_sm().child("Sign in under Account & sync to pair devices.")))
+                            .into_any_element(),
                         KeychainTab::Credentials => div()
                             .id("kc-creds-scroll")
                             .flex_1()
@@ -5957,7 +6204,7 @@ impl StermAdminApp {
                                                 s.child(
                                                     div()
                                                         .text_size(px(10.0))
-                                                        .font_family("Consolas")
+                                                        .font_family("JetBrains Mono")
                                                         .text_color(t.text_muted)
                                                         .truncate()
                                                         .child(fp),
@@ -6128,7 +6375,7 @@ impl StermAdminApp {
                                                 div()
                                                     .text_xs()
                                                     .font_weight(FontWeight::SEMIBOLD)
-                                                    .font_family("Consolas")
+                                                    .font_family("JetBrains Mono")
                                                     .child(format!(
                                                         "{}:{} ({})",
                                                         kh.hostname, kh.port, kh.key_algorithm
@@ -6137,7 +6384,7 @@ impl StermAdminApp {
                                             .child(
                                                 div()
                                                     .text_size(px(10.0))
-                                                    .font_family("Consolas")
+                                                    .font_family("JetBrains Mono")
                                                     .text_color(t.text_muted)
                                                     .truncate()
                                                     .child(kh.fingerprint_sha256.clone()),
@@ -6247,7 +6494,7 @@ impl StermAdminApp {
                                                             .py_0p5()
                                                             .rounded_sm()
                                                             .bg(t.bg_card)
-                                                            .font_family("Consolas")
+                                                            .font_family("JetBrains Mono")
                                                             .text_size(px(10.0))
                                                             .text_color(t.accent)
                                                             .child(id.algorithm),
@@ -6268,7 +6515,7 @@ impl StermAdminApp {
                                             .child(
                                                 div()
                                                     .text_size(px(10.0))
-                                                    .font_family("Consolas")
+                                                    .font_family("JetBrains Mono")
                                                     .text_color(t.text_muted)
                                                     .truncate()
                                                     .child(id.fingerprint_sha256),
@@ -6425,7 +6672,7 @@ impl StermAdminApp {
                                                 el.child(
                                                     div()
                                                         .text_size(px(10.0))
-                                                        .font_family("Consolas")
+                                                        .font_family("JetBrains Mono")
                                                         .text_color(t.text_muted)
                                                         .child(s),
                                                 )
@@ -6463,7 +6710,7 @@ impl StermAdminApp {
                                     } else {
                                         div()
                                             .text_size(px(10.0))
-                                            .font_family("Consolas")
+                                            .font_family("JetBrains Mono")
                                             .text_color(match tr.status {
                                                 TransferStatus::Completed => t.success,
                                                 TransferStatus::Failed => t.danger,

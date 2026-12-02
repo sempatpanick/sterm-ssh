@@ -4,6 +4,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
+use core_ssh::ConnectionEndpoint;
 use core_ssh::manager::{AcceptAllHostKeys, HostKeyVerifier, SshSessionManager};
 use core_ssh::types::{
     ConnectRequest, HostKeyChallenge, KeyboardInteractiveChallenge, SshAuthMethod, SshTarget,
@@ -306,6 +307,124 @@ async fn spawn_test_sshd(
     });
 
     port
+}
+
+#[derive(Default)]
+struct HopTrace(std::sync::Mutex<Vec<(ConnectionEndpoint, &'static str)>>);
+
+#[async_trait]
+impl HostKeyVerifier for HopTrace {
+    fn connection_stage_at(&self, endpoint: ConnectionEndpoint, stage: &'static str) {
+        self.0.lock().unwrap().push((endpoint, stage));
+    }
+
+    async fn lookup_known_host(&self, _: &str, _: u16) -> Option<String> {
+        None
+    }
+    async fn prompt_user(&self, _: HostKeyChallenge) -> bool {
+        true
+    }
+    async fn save_known_host(&self, _: HostKeyChallenge) {}
+}
+
+#[tokio::test]
+async fn live_two_bastions_attribute_each_stage_and_failed_forward() {
+    use ConnectionEndpoint::{Bastion, Destination};
+
+    let client_key = PrivateKey::random(&mut test_rng(), Algorithm::Ed25519).unwrap();
+    let password = format!("fixture-{}", rand::random::<u64>());
+    let mut targets = Vec::new();
+    for _ in 0..3 {
+        let port = spawn_test_sshd(
+            password.clone(),
+            client_key.public_key().clone(),
+            None,
+            None,
+        )
+        .await;
+        targets.push(SshTarget {
+            hostname: "127.0.0.1".into(),
+            port,
+            username: "tester".into(),
+            auth: SshAuthMethod::Password {
+                password: password.clone(),
+            },
+            keepalive_secs: 0,
+            forward_agent: false,
+            proxy_url: None,
+        });
+    }
+    let manager = SshSessionManager::new();
+    let run = |targets: Vec<SshTarget>, trace: Arc<HopTrace>| {
+        let request = ConnectRequest {
+            jump_chain: targets[..2].to_vec(),
+            target: targets[2].clone(),
+            cols: 80,
+            rows: 24,
+            startup_command: None,
+        };
+        let manager = &manager;
+        async move {
+            tokio::time::timeout(
+                Duration::from_secs(20),
+                manager.exec_command(request, trace, "probe"),
+            )
+            .await
+            .expect("timed out connecting through loopback bastions")
+        }
+    };
+    let endpoints = [Bastion(1), Bastion(2), Destination];
+    let trace = Arc::new(HopTrace::default());
+    assert_eq!(
+        run(targets.clone(), trace.clone()).await.unwrap(),
+        (0, "EXEC_OK:probe\n".into())
+    );
+    let stages = trace.0.lock().unwrap().clone();
+    assert_eq!(
+        stages
+            .iter()
+            .filter_map(|(endpoint, stage)| (*stage == "Authenticated").then_some(*endpoint))
+            .collect::<Vec<_>>(),
+        endpoints
+    );
+
+    for (index, endpoint) in endpoints.into_iter().enumerate() {
+        let mut route = targets.clone();
+        route[index].auth = SshAuthMethod::Password {
+            password: "rejected".into(),
+        };
+        let trace = Arc::new(HopTrace::default());
+        let error = run(route, trace.clone()).await.unwrap_err();
+        assert_eq!(
+            error.redacted_report(),
+            format!("STerm SSH connection failed\nEndpoint: {endpoint}\nStage: Authentication")
+        );
+        let stages = trace.0.lock().unwrap();
+        assert_eq!(stages.last(), Some(&(endpoint, "Authenticating")));
+        assert_eq!(
+            stages
+                .iter()
+                .filter(|(_, stage)| *stage == "Authenticated")
+                .count(),
+            index
+        );
+    }
+    for (index, endpoint) in endpoints.into_iter().enumerate().skip(1) {
+        let mut route = targets.clone();
+        route[index].port = 0;
+        let trace = Arc::new(HopTrace::default());
+        let error = run(route, trace.clone()).await.unwrap_err();
+        assert_eq!(
+            error.redacted_report(),
+            format!(
+                "STerm SSH connection failed\nEndpoint: {endpoint}\nStage: Bastion forwarding\nForwarding from: Bastion hop {index}"
+            )
+        );
+        assert_eq!(
+            trace.0.lock().unwrap().last(),
+            Some(&(endpoint, "Opening bastion channel"))
+        );
+    }
 }
 
 struct KbiAutoResponder {

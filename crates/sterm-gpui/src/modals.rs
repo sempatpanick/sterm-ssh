@@ -15,6 +15,7 @@ impl StermAdminApp {
         &self,
         t: &ThemePalette,
         modal: ActiveModal,
+        window: &gpui::Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let can_backdrop_dismiss = !matches!(
@@ -22,15 +23,42 @@ impl StermAdminApp {
             ActiveModal::HostKey(_) | ActiveModal::KeyboardInteractive(_)
         );
 
+        let viewport = window.viewport_size();
+        let dialog = gpui::size((viewport.width - px(32.0)).max(px(1.0)), (viewport.height - px(32.0)).max(px(1.0)));
         let card: AnyElement = match modal {
-            ActiveModal::ConnectionReport(report) => self
-                .render_connection_report(t, report, cx)
+            ActiveModal::ConnectionReport(report, target) => self
+                .render_connection_report(t, report, target, dialog, cx)
                 .into_any_element(),
             ActiveModal::SftpCompare(plan) => {
-                self.render_sftp_comparison(t, plan, cx).into_any_element()
+                self.render_sftp_comparison(t, plan, dialog, cx).into_any_element()
+            }
+            ActiveModal::ReviewConflicts(rows,answer)=>self.render_conflict_review(t,rows,answer,dialog,cx).into_any_element(),
+            ActiveModal::ManageSnippetGroup(group) => {
+                let title = format!("Manage {}", group.as_deref().unwrap_or("ungrouped snippets"));
+                div().w(dialog.width.min(px(420.0))).rounded_xl().bg(t.bg_card).p_4().flex().flex_col().gap_3()
+                    .child(self.modal_header(t, &title, "Enter a group name, or clear it to ungroup.", cx))
+                    .child(self.rename_group_input.clone())
+                    .child(div().flex().justify_end().gap_2().child(self.cancel_modal_btn(t,cx))
+                        .child(crate::studio::action_button("save-snippet-group","Save group",t)
+                            .on_click(cx.listener(move |this,_,_,cx| {
+                                let name = this.rename_group_input.read(cx).value().trim();
+                                let to = (!name.is_empty()).then_some(name);
+                                let result = this.services.vault.lock().map_err(|_| "Vault unavailable".to_owned())
+                                    .and_then(|v| v.rename_snippet_group(group.as_deref(),to).map_err(|e| e.to_string()));
+                                match result {
+                                    Ok(()) => {
+                                        this.modal = None;
+                                        this.reload_vault_snapshot();
+                                        this.maybe_auto_sync(cx);
+                                        this.set_toast("Snippet group updated.",false);
+                                    }
+                                    Err(e) => this.set_toast(e,true),
+                                }
+                                cx.notify();
+                            })))).into_any_element()
             }
             ActiveModal::CommandPalette => {
-                self.render_command_palette_modal(t, cx).into_any_element()
+                self.render_command_palette_modal(t, dialog, cx).into_any_element()
             }
             ActiveModal::SaveNamedWorkspace { error, .. } => self
                 .render_save_workspace_modal(t, error, cx)
@@ -47,7 +75,7 @@ impl StermAdminApp {
                 .render_sftp_bookmarks(t, &host_id, bookmarks, opening, cx)
                 .into_any_element(),
             ActiveModal::HostEditor { editing_id } => {
-                self.render_host_editor_modal(t, editing_id, cx).into_any_element()
+                self.render_host_editor_modal(t, editing_id, dialog, cx).into_any_element()
             }
             ActiveModal::GroupEditor { editing_id } => {
                 self.render_group_editor_modal(t, editing_id, cx).into_any_element()
@@ -56,7 +84,7 @@ impl StermAdminApp {
                 .render_credential_editor_modal(t, editing_id, cx)
                 .into_any_element(),
             ActiveModal::TunnelEditor { editing_id } => self
-                .render_tunnel_editor_modal(t, editing_id, cx)
+                .render_tunnel_form(t, editing_id, false, cx)
                 .into_any_element(),
             ActiveModal::DeployKey { label, public_key } => self
                 .render_deploy_key_modal(t, label, public_key, cx)
@@ -119,7 +147,7 @@ impl StermAdminApp {
             .flex()
             .items_center()
             .justify_center()
-            .p_6()
+            .p_4()
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, _, _, cx| {
@@ -142,14 +170,154 @@ impl StermAdminApp {
     // -------------------------------------------------------------------------
     // Paste Preview and SFTP Bookmarks
     // -------------------------------------------------------------------------
+    fn render_conflict_review(
+        &self,
+        t: &ThemePalette,
+        rows: Vec<crate::operations::ConflictRow>,
+        answer: crate::operations::ReviewResponse,
+        dialog: gpui::Size<gpui::Pixels>,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let choices: Option<std::collections::HashMap<_, _>> = rows
+            .iter()
+            .map(|row| row.keep_local.map(|choice| (row.id.clone(), choice)))
+            .collect();
+        div()
+            .w(dialog.width.min(px(680.0)))
+            .max_w_full()
+            .rounded_xl()
+            .p_4()
+            .bg(t.bg_card)
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(self.modal_header(
+                t,
+                "Review conflicting edits",
+                "Choose which version to keep for each item.",
+                cx,
+            ))
+            .child(
+                div()
+                    .id("conflict-rows")
+                    .max_h(dialog.height * 0.55)
+                    .overflow_y_scroll()
+                    .children(rows.into_iter().enumerate().map(|(index, row)| {
+                        let stamp = |time| {
+                            chrono::DateTime::from_timestamp_millis(time)
+                                .map(|v| {
+                                    v.with_timezone(&chrono::Local)
+                                        .format("%Y-%m-%d %H:%M:%S")
+                                        .to_string()
+                                })
+                                .unwrap_or_default()
+                        };
+                        div()
+                            .border_b_1()
+                            .border_color(t.border)
+                            .py_2()
+                            .flex()
+                            .flex_col()
+                            .gap_1()
+                            .child(div().text_sm().child(format!("{} · {}", row.kind, row.id)))
+                            .child(div().text_xs().text_color(t.text_secondary).child(
+                                if row.fields.is_empty() {
+                                    "Matching fields".to_string()
+                                } else {
+                                    format!("Changed fields · {}", row.fields.join(", "))
+                                },
+                            ))
+                            .child(
+                                div().flex().gap_2().children(
+                                    [
+                                        (true, "Local", row.local_time, row.local_deleted),
+                                        (false, "Remote", row.remote_time, row.remote_deleted),
+                                    ]
+                                    .into_iter()
+                                    .map(
+                                        |(keep, name, time, deleted)| {
+                                            let active = row.keep_local == Some(keep);
+                                            div()
+                                                .id((
+                                                    "conflict-version",
+                                                    2 * index + usize::from(keep),
+                                                ))
+                                                .px_2()
+                                                .py_1()
+                                                .rounded_md()
+                                                .text_xs()
+                                                .cursor_pointer()
+                                                .bg(if active {
+                                                    t.accent_soft
+                                                } else {
+                                                    t.bg_subtle
+                                                })
+                                                .text_color(if active {
+                                                    t.accent
+                                                } else {
+                                                    t.text_secondary
+                                                })
+                                                .on_click(cx.listener(move |this, _, _, cx| {
+                                                    if let Some(ActiveModal::ReviewConflicts(
+                                                        rows,
+                                                        _,
+                                                    )) = &mut this.modal
+                                                        && let Some(row) = rows.get_mut(index)
+                                                    {
+                                                        row.keep_local = Some(keep);
+                                                        cx.notify();
+                                                    }
+                                                }))
+                                                .child(format!(
+                                                    "{name} · {}{}",
+                                                    stamp(time),
+                                                    if deleted { " · deleted" } else { "" }
+                                                ))
+                                        },
+                                    ),
+                                ),
+                            )
+                    })),
+            )
+            .child(
+                div()
+                    .flex()
+                    .justify_end()
+                    .gap_2()
+                    .child(self.cancel_modal_btn(t, cx))
+                    .child(
+                        div()
+                            .id("apply-conflicts")
+                            .rounded_md()
+                            .px_3()
+                            .py_2()
+                            .text_xs()
+                            .bg(t.accent_soft)
+                            .text_color(t.accent)
+                            .when(choices.is_none(), |el| el.opacity(0.5))
+                            .when_some(choices, |el, choices| {
+                                el.cursor_pointer()
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        let _ = answer.try_send(choices.clone());
+                                        this.modal = None;
+                                        cx.notify();
+                                    }))
+                            })
+                            .child("Apply choices"),
+                    ),
+            )
+    }
+
     fn render_connection_report(
         &self,
         t: &ThemePalette,
         report: String,
+        target: crate::diagnostics::ReportTarget,
+        dialog: gpui::Size<gpui::Pixels>,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         div()
-            .w(px(470.0))
+            .w(dialog.width.min(px(680.0)))
             .max_w_full()
             .rounded_2xl()
             .border_1()
@@ -161,14 +329,21 @@ impl StermAdminApp {
             .gap_3()
             .child(self.modal_header(
                 t,
-                "Connection Details",
-                "The report includes the failing stage and hop number.",
+                "Connection Diagnostic & Bastion Hop Audit",
+                "Redacted connection report",
                 cx,
             ))
             .child(
                 div()
-                    .text_sm()
-                    .text_color(t.text_primary)
+                    .id("diagnostic-transcript")
+                    .max_h(dialog.height.min(px(310.0)))
+                    .overflow_y_scroll()
+                    .rounded_lg()
+                    .bg(t.island_bg)
+                    .p_4()
+                    .font_family("JetBrains Mono")
+                    .text_xs()
+                    .text_color(t.island_fg)
                     .child(report.clone()),
             )
             .child(
@@ -176,6 +351,37 @@ impl StermAdminApp {
                     .flex()
                     .justify_end()
                     .gap_2()
+                    .flex_wrap()
+                    .when_some(
+                        target
+                            .host_id(self)
+                            .and_then(|id| self.snapshot.hosts.iter().find(|h| h.id == id))
+                            .cloned(),
+                        |row, host| {
+                            row.child(
+                                crate::studio::action_button(
+                                    "edit-diagnostic-host",
+                                    "Edit Host Settings",
+                                    t,
+                                )
+                                .on_click(cx.listener(
+                                    move |this, _, _, cx| this.open_add_host_modal(Some(&host), cx),
+                                )),
+                            )
+                        },
+                    )
+                    .child(
+                        crate::studio::action_button(
+                            "retry-diagnostic",
+                            "Retry with Verbose Logging",
+                            t,
+                        )
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.modal = None;
+                            target.retry(this, cx);
+                            cx.notify();
+                        })),
+                    )
                     .child(self.cancel_modal_btn(t, cx))
                     .child(
                         div()
@@ -532,6 +738,7 @@ impl StermAdminApp {
     fn render_command_palette_modal(
         &self,
         t: &ThemePalette,
+        dialog: gpui::Size<gpui::Pixels>,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let query = self.palette_query.read(cx).value().trim().to_string();
@@ -622,8 +829,16 @@ impl StermAdminApp {
         .collect();
 
         div()
-            .w(px(620.0))
-            .max_h(px(660.0))
+            .capture_key_down(cx.listener(|_, event: &gpui::KeyDownEvent, window, cx| {
+                match event.keystroke.key.as_str() {
+                    "down" => window.focus_next(),
+                    "up" => window.focus_prev(),
+                    _ => return,
+                }
+                cx.stop_propagation();
+            }))
+            .w(dialog.width.min(px(620.0)))
+            .max_h(dialog.height.min(px(660.0)))
             .rounded_2xl()
             .bg(t.bg_card)
             .border_1()
@@ -635,7 +850,7 @@ impl StermAdminApp {
             .gap_3()
             .child(self.modal_header(
                 t,
-                "Command Omnibar & Quick Connect",
+                "Command Palette",
                 "Find hosts, workspaces, tunnels, snippets, and actions, or type user@host:port.",
                 cx,
             ))
@@ -669,7 +884,7 @@ impl StermAdminApp {
                                         .text_xs()
                                         .font_weight(FontWeight::SEMIBOLD)
                                         .text_color(t.accent)
-                                        .font_family("Consolas")
+                                        .font_family("JetBrains Mono")
                                         .child(format!("Quick SSH → {user}@{host}:{port}")),
                                 )
                                 .child(
@@ -682,7 +897,7 @@ impl StermAdminApp {
                                                 let active = self.palette_quick_auth == kind;
                                                 let k_set = kind.clone();
                                                 div()
-                                                    .id(("pal-auth", ix))
+                                                    .id(("pal-auth", ix)).tab_index(0).focus(|s| s.bg(t.accent_soft))
                                                     .px_2()
                                                     .py_0p5()
                                                     .rounded_md()
@@ -717,7 +932,7 @@ impl StermAdminApp {
                                 })
                                 .child(
                                     div()
-                                        .id("pal-quick-go")
+                                        .id("pal-quick-go").tab_index(0).focus(|s| s.bg(t.accent_soft))
                                         .px_3p5()
                                         .py_1p5()
                                         .rounded_lg()
@@ -760,7 +975,7 @@ impl StermAdminApp {
                     .when(can_save, |el| {
                         el.child(
                             div()
-                                .id("palette-save-workspace")
+                                .id("palette-save-workspace").tab_index(0).focus(|s| s.bg(t.accent_soft))
                                 .px_3()
                                 .py_2()
                                 .rounded_lg()
@@ -788,7 +1003,7 @@ impl StermAdminApp {
                             .bg(t.bg_subtle)
                             .child(
                                 div()
-                                    .id(("palette-open-named-workspace", index))
+                                    .id(("palette-open-named-workspace", index)).tab_index(0).focus(|s| s.bg(t.accent_soft))
                                     .flex_1()
                                     .min_w_0()
                                     .truncate()
@@ -804,7 +1019,7 @@ impl StermAdminApp {
                             )
                             .child(
                                 div()
-                                    .id(("palette-remove-named-workspace", index))
+                                    .id(("palette-remove-named-workspace", index)).tab_index(0).focus(|s| s.bg(t.accent_soft))
                                     .text_xs()
                                     .text_color(t.text_muted)
                                     .cursor_pointer()
@@ -832,7 +1047,7 @@ impl StermAdminApp {
                             let wid = ws.id.clone();
                             let active = self.active_workspace_tab_id.as_deref() == Some(ws.id.as_str());
                             div()
-                                .id(("pal-tab", ix))
+                                .id(("pal-tab", ix)).tab_index(0).focus(|s| s.bg(t.accent_soft))
                                 .px_3()
                                 .py_1p5()
                                 .rounded_lg()
@@ -882,7 +1097,7 @@ impl StermAdminApp {
                         let hid_ssh = h.id.clone();
                         let hid_sftp = h.id.clone();
                         div()
-                            .id(("pal-host", ix))
+                            .id(("pal-host", ix)).tab_index(0).focus(|s| s.bg(t.accent_soft))
                             .px_3()
                             .py_2()
                             .rounded_lg()
@@ -912,7 +1127,7 @@ impl StermAdminApp {
                                     .child(
                                         div()
                                             .text_size(px(11.0))
-                                            .font_family("Consolas")
+                                            .font_family("JetBrains Mono")
                                             .text_color(t.text_muted)
                                             .child(format!(
                                                 "{}@{}:{}",
@@ -927,7 +1142,7 @@ impl StermAdminApp {
                                     .gap_1p5()
                                     .child(
                                         div()
-                                            .id(("pal-host-sftp", ix))
+                                            .id(("pal-host-sftp", ix)).tab_index(0).focus(|s| s.bg(t.accent_soft))
                                             .px_2()
                                             .py_1()
                                             .rounded_md()
@@ -993,7 +1208,7 @@ impl StermAdminApp {
                                 }
                             };
                             div()
-                                .id(("pal-tun", ix))
+                                .id(("pal-tun", ix)).tab_index(0).focus(|s| s.bg(t.accent_soft))
                                 .px_3()
                                 .py_1p5()
                                 .rounded_lg()
@@ -1031,7 +1246,7 @@ impl StermAdminApp {
                                         .child(
                                             div()
                                                 .text_size(px(11.0))
-                                                .font_family("Consolas")
+                                                .font_family("JetBrains Mono")
                                                 .text_color(t.text_muted)
                                                 .child(spec),
                                         ),
@@ -1061,7 +1276,7 @@ impl StermAdminApp {
                         .children(matched_snippets.into_iter().enumerate().map(|(ix, cmd)| {
                             let cmd_str = cmd.command.clone();
                             div()
-                                .id(("pal-snip", ix))
+                                .id(("pal-snip", ix)).tab_index(0).focus(|s| s.bg(t.accent_soft))
                                 .px_3()
                                 .py_1p5()
                                 .rounded_lg()
@@ -1079,7 +1294,7 @@ impl StermAdminApp {
                                 .child(
                                     div()
                                         .text_xs()
-                                        .font_family("Consolas")
+                                        .font_family("JetBrains Mono")
                                         .text_color(t.text_primary)
                                         .truncate()
                                         .child(cmd.command),
@@ -1106,7 +1321,7 @@ impl StermAdminApp {
                         .children(quick_actions.into_iter().enumerate().map(
                             |(ix, (act_id, title, desc))| {
                                 div()
-                                    .id(("pal-act", ix))
+                                    .id(("pal-act", ix)).tab_index(0).focus(|s| s.bg(t.accent_soft))
                                     .px_3()
                                     .py_1p5()
                                     .rounded_lg()
@@ -1129,7 +1344,7 @@ impl StermAdminApp {
                                                 );
                                             }
                                             "new_host" => this.open_add_host_modal(None, cx),
-                                            "new_tunnel" => this.open_tunnel_editor(None, cx),
+                                            "new_tunnel" => this.open_tunnel_editor(None, false, cx),
                                             "export_ssh" => this.export_ssh_config_dialog(cx),
                                             "sync_now" => this.trigger_sync_now(cx),
                                             "toggle_theme" => {
@@ -1298,6 +1513,7 @@ impl StermAdminApp {
         &self,
         t: &ThemePalette,
         editing_id: Option<String>,
+        dialog: gpui::Size<gpui::Pixels>,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let is_edit = editing_id.is_some();
@@ -1320,8 +1536,8 @@ impl StermAdminApp {
         let editing_for_save = editing_id.clone();
 
         div()
-            .w(px(640.0))
-            .max_h(px(740.0))
+            .w(dialog.width.min(px(640.0)))
+            .max_h(dialog.height.min(px(740.0)))
             .rounded_2xl()
             .bg(t.bg_card)
             .border_1()
@@ -1334,9 +1550,9 @@ impl StermAdminApp {
             .child(self.modal_header(
                 t,
                 if is_edit {
-                    "Edit Server Profile"
+                    "Edit Host Connection"
                 } else {
-                    "Add Server to Vault"
+                    "Add Host Connection"
                 },
                 "Encrypted with AES-256-GCM before persisting locally or syncing.",
                 cx,
@@ -1642,6 +1858,13 @@ impl StermAdminApp {
                             )
                         },
                     )
+                    .child(self.labeled_field(t, "Environment & tags", self.qc_tags.clone()))
+                    .child(div().id("host-advanced-toggle").flex().justify_between().items_center().px_3().py_2()
+                        .rounded_lg().bg(t.bg_subtle).text_xs().font_weight(FontWeight::MEDIUM)
+                        .cursor_pointer().hover(|s| s.bg(t.bg_hover))
+                        .on_click(cx.listener(|this, _, _, cx| { this.host_advanced_open = !this.host_advanced_open; cx.notify(); }))
+                        .child("Advanced connection settings").child(if self.host_advanced_open { "−" } else { "+" }))
+                    .when(self.host_advanced_open, |el| el
                     // Jump Host / Bastion (ProxyJump)
                     .when(!jump_candidates.is_empty(), |el| {
                         el.child(
@@ -1894,30 +2117,14 @@ impl StermAdminApp {
                                     }),
                             ),
                     )
-                    // Metadata: Tags, Keepalive, Startup Command, Notes
-                    .child(
-                        div()
-                            .grid()
-                            .grid_cols(3)
-                            .gap_2p5()
-                            .child(div().col_span(2).child(self.labeled_field(
-                                t,
-                                "Tags (comma-separated)",
-                                self.qc_tags.clone(),
-                            )))
-                            .child(self.labeled_field(
-                                t,
-                                "Keepalive (secs, blank inherits)",
-                                self.qc_keepalive.clone(),
-                            )),
-                    )
+                    .child(self.labeled_field(t, "SSH keepalive (seconds)", self.qc_keepalive.clone()))
                     .child(self.labeled_field(
                         t,
                         "Startup Command (optional)",
                         self.qc_startup_cmd.clone(),
                     ))
                     .child(self.labeled_field(t, "Log highlights (comma-separated)", self.qc_highlights.clone()))
-                    .child(self.labeled_field(t, "Notes (optional)", self.qc_notes.clone()))
+                    .child(self.labeled_field(t, "Notes (optional)", self.qc_notes.clone())))
                     .when_some(editing_id.as_deref().and_then(|id| self.snapshot.hosts.iter().find(|host| host.id == id)), |el, host| {
                         let (effective, origins) = crate::backend::effective_host(host, &self.snapshot.groups);
                         let source = |key| {
@@ -1962,6 +2169,8 @@ impl StermAdminApp {
                                 .child(format!("{label} · {value} ({})", source(label))))))
                     }),
             )
+            .when_some(self.host_form_message.clone(), |el, message| el.child(
+                div().rounded_md().bg(t.bg_subtle).p_2().text_xs().text_color(t.text_secondary).child(message)))
             .child(
                 div()
                     .flex()
@@ -1970,7 +2179,16 @@ impl StermAdminApp {
                     .pt_2()
                     .border_t_1()
                     .border_color(t.border)
+                    .child(div().id("test-host-endpoint").mr_auto().px_3().py_2().rounded_lg()
+                        .border_1().border_color(t.border).text_xs().cursor_pointer()
+                        .hover(|s| s.bg(t.bg_subtle)).on_click(cx.listener(|this, _, _, cx| this.test_host_endpoint(cx)))
+                        .child("Test TCP connection"))
                     .child(self.cancel_modal_btn(t, cx))
+                    .when(!is_edit, |el| el.child(div().id("modal-host-save-only").px_3().py_2()
+                        .rounded_lg().bg(t.bg_subtle).text_xs().text_color(t.text_secondary).cursor_pointer()
+                        .hover(|s| s.bg(t.bg_hover)).on_click(cx.listener(|this, _, _, cx| {
+                            this.save_host_from_modal(None, cx);
+                        })).child("Save only")))
                     .child(
                         div()
                             .id("modal-host-save")
@@ -1983,10 +2201,12 @@ impl StermAdminApp {
                             .font_weight(FontWeight::SEMIBOLD)
                             .cursor_pointer()
                             .hover(|s| s.opacity(0.92))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.save_host_from_modal(editing_for_save.clone(), cx);
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                if let Some(id) = this.save_host_from_modal(editing_for_save.clone(), cx) && !is_edit {
+                                    this.connect_host_ssh(id, window, cx);
+                                }
                             }))
-                            .child(if is_edit { "Save Changes" } else { "Save Server" }),
+                            .child(if is_edit { "Save Changes" } else { "Save & Connect" }),
                     ),
             )
     }
@@ -2670,7 +2890,7 @@ impl StermAdminApp {
                                             .child(
                                                 div()
                                                     .text_size(px(11.0))
-                                                    .font_family("Consolas")
+                                                    .font_family("JetBrains Mono")
                                                     .text_color(t.text_muted)
                                                     .child(format!(
                                                         "{}@{}:{}",
@@ -2866,7 +3086,7 @@ impl StermAdminApp {
                                     .child(
                                         div()
                                             .text_size(px(11.0))
-                                            .font_family("Consolas")
+                                            .font_family("JetBrains Mono")
                                             .text_color(t.text_muted)
                                             .child(format!(
                                                 "{}@{}:{}",
@@ -3166,7 +3386,7 @@ impl StermAdminApp {
                     } else {
                         t.bg_subtle
                     })
-                    .font_family("Consolas")
+                    .font_family("JetBrains Mono")
                     .text_xs()
                     .flex()
                     .flex_col()
@@ -3400,6 +3620,7 @@ impl StermAdminApp {
                 format!("'{file_name}' already exists in your local directory. Replace it with the remote file?"),
                 "Overwrite Local",
             ),
+            ConfirmAction::RevokeDevice(id) => ("Revoke sync access?",if id=="others" {"All other signed-in devices will need to sign in again.".into()} else {"This device will need to sign in again to sync. Its local vault stays on the device.".into()},"Revoke"),
             ConfirmAction::SignOut => (
                 "Sign Out of E2EE Sync?",
                 "This clears your saved sync token and locks the local vault. Your encrypted vault remains safely stored on the sync server.".to_string(),
@@ -3457,42 +3678,44 @@ impl StermAdminApp {
     // Phase 3 Modals: Tunnel Editor, Deploy Key (ssh-copy-id), Snippet Vars
     // -------------------------------------------------------------------------
 
-    fn render_tunnel_editor_modal(
+    pub fn render_tunnel_form(
         &self,
         t: &ThemePalette,
         editing_id: Option<String>,
+        inline: bool,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let is_edit = editing_id.is_some();
-        let save_id = editing_id;
+        let save_id = editing_id.clone();
         let kinds = [
-            (PortForwardKind::Local, "-L Local Forward"),
-            (PortForwardKind::Remote, "-R Remote Forward"),
-            (PortForwardKind::DynamicSocks5, "-D SOCKS5 Proxy"),
+            (PortForwardKind::Local, "Local -L"),
+            (PortForwardKind::Remote, "Remote -R"),
+            (PortForwardKind::DynamicSocks5, "SOCKS5 -D"),
         ];
 
         div()
-            .w(px(540.0))
+            .when(!inline, |el|el.w(px(540.0)).max_w_full().shadow_2xl())
+            .when(inline, |el|el.w_full())
             .rounded_2xl()
             .bg(t.bg_card)
             .border_1()
             .border_color(t.border_strong)
-            .shadow_2xl()
             .p_5()
             .flex()
             .flex_col()
             .gap_3p5()
-            .child(self.modal_header(
+            .when(inline, |el|el.child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child(if is_edit {"Edit tunnel"} else {"Quick Tunnel Creator"})))
+            .when(!inline,|el|el.child(self.modal_header(
                 t,
                 if is_edit {
                     "Edit SSH Port Forward Tunnel"
                 } else {
                     "New SSH Port Forward Tunnel"
                 },
-                "Encrypted & synced in your vault. Supports Local (-L), Remote (-R), and Dynamic SOCKS5 (-D).",
+                "Forward a port or run a SOCKS5 proxy over SSH.",
                 cx,
-            ))
-            .child(div().flex().gap_1p5().children(kinds.into_iter().enumerate().map(
+            )))
+            .child(div().flex().flex_wrap().gap_1p5().children(kinds.into_iter().enumerate().map(
                 |(ix, (kind, lbl))| {
                     let active = self.tun_kind == kind;
                     div()
@@ -3631,12 +3854,7 @@ impl StermAdminApp {
                                     })
                                     .child("Auto-start tunnel when SSH host connects"),
                             )
-                            .child(
-                                div()
-                                    .text_size(px(11.0))
-                                    .text_color(t.text_muted)
-                                    .child("Automatically binds this port forward whenever you open a terminal to the selected host."),
-                            ),
+,
                     )
                     .child(
                         div()
@@ -3656,7 +3874,12 @@ impl StermAdminApp {
                     .justify_end()
                     .gap_2()
                     .pt_2()
-                    .child(self.cancel_modal_btn(t, cx))
+                    .flex_wrap()
+                    .when(!inline,|el|el.child(self.cancel_modal_btn(t, cx)))
+                    .when(inline && is_edit, |el|el.child(div().id("cancel-route-edit").px_2().py_2().cursor_pointer().text_xs()
+                        .on_click(cx.listener(|this,_,_,cx|this.prepare_tunnel_form(None,cx))).child("Cancel")))
+                    .when(!is_edit,|el|el.child(div().id("launch-saved-tunnel").px_3().py_2().rounded_lg().bg(t.accent_soft).text_color(t.accent)
+                        .cursor_pointer().text_xs().on_click(cx.listener(|this,_,_,cx|this.save_tunnel_from_modal(None,true,cx))).child("Save & start")))
                     .child(
                         div()
                             .id("tun-save-btn")
@@ -3669,7 +3892,7 @@ impl StermAdminApp {
                             .font_weight(FontWeight::SEMIBOLD)
                             .cursor_pointer()
                             .on_click(cx.listener(move |this, _, _, cx| {
-                                this.save_tunnel_from_modal(save_id.clone(), cx);
+                                this.save_tunnel_from_modal(save_id.clone(), false, cx);
                             }))
                             .child("Save Tunnel"),
                     ),
@@ -3749,7 +3972,7 @@ impl StermAdminApp {
                                     .child(
                                         div()
                                             .text_size(px(11.0))
-                                            .font_family("Consolas")
+                                            .font_family("JetBrains Mono")
                                             .text_color(t.text_muted)
                                             .child(format!(
                                                 "{}@{}:{}",
@@ -3809,7 +4032,7 @@ impl StermAdminApp {
                     .p_2p5()
                     .rounded_lg()
                     .bg(t.bg_subtle)
-                    .font_family("Consolas")
+                    .font_family("JetBrains Mono")
                     .text_xs()
                     .text_color(t.text_primary)
                     .child(command),
@@ -3944,7 +4167,7 @@ impl StermAdminApp {
                                                     t.border_strong
                                                 })
                                                 .hover(|s| s.border_color(t.accent))
-                                                .font_family("Consolas")
+                                                .font_family("JetBrains Mono")
                                                 .text_size(px(11.0))
                                                 .text_color(if is_recording {
                                                     t.accent
@@ -4011,7 +4234,7 @@ impl StermAdminApp {
                                             .bg(t.bg_card)
                                             .border_1()
                                             .border_color(t.border)
-                                            .font_family("Consolas")
+                                            .font_family("JetBrains Mono")
                                             .text_size(px(11.0))
                                             .text_color(t.text_muted)
                                             .whitespace_nowrap()
@@ -4063,16 +4286,19 @@ impl StermAdminApp {
         div()
             .flex()
             .items_start()
+            .pb_3().border_b_1().border_color(t.border)
             .justify_between()
             .gap_2()
             .child(
                 div()
                     .flex()
                     .flex_col()
+                    .min_w_0()
+                    .flex_1()
                     .gap_0p5()
                     .child(
                         div()
-                            .text_sm()
+                            .text_size(px(18.0))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(t.text_primary)
                             .child(title.to_string()),

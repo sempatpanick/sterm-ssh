@@ -50,6 +50,19 @@ impl SyncDb {
                 created_at INTEGER NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS legacy_session_blocks (
+                account_id TEXT PRIMARY KEY
+            );
+            CREATE TABLE IF NOT EXISTS devices (
+                account_id TEXT NOT NULL,
+                id TEXT NOT NULL,
+                name TEXT NOT NULL,
+                last_seen INTEGER NOT NULL,
+                expires INTEGER NOT NULL,
+                revoked INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY(account_id,id)
+            );
+
             CREATE TABLE IF NOT EXISTS sync_items (
                 account_id TEXT NOT NULL,
                 item_id TEXT NOT NULL,
@@ -140,6 +153,63 @@ impl SyncDb {
             .optional()
     }
 
+    pub fn register_device(
+        &self,
+        account: &str,
+        id: &str,
+        name: &str,
+        expires: i64,
+    ) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "DELETE FROM devices WHERE expires < ?1",
+            [chrono::Utc::now().timestamp() - 120],
+        )?;
+        self.conn.execute("INSERT OR IGNORE INTO devices(account_id,id,name,last_seen,expires)
+            SELECT ?1,?2,?3,?4,?5 FROM accounts WHERE id=?1
+            AND (?2 NOT LIKE 'legacy-%' OR NOT EXISTS(SELECT 1 FROM legacy_session_blocks WHERE account_id=?1))",
+            params![account,id,name,chrono::Utc::now().timestamp_millis(),expires])?;
+        Ok(())
+    }
+
+    pub fn touch_device(&self, account: &str, id: &str, expires: i64) -> rusqlite::Result<bool> {
+        Ok(self.conn.execute(
+            "UPDATE devices SET last_seen=?3,expires=MAX(expires,?4)
+            WHERE account_id=?1 AND id=?2 AND revoked=0",
+            params![account, id, chrono::Utc::now().timestamp_millis(), expires],
+        )? == 1)
+    }
+
+    pub fn devices(
+        &self,
+        account: &str,
+        current: &str,
+    ) -> rusqlite::Result<Vec<core_sync::protocol::PeerDevice>> {
+        self.conn.prepare("SELECT id,name,last_seen FROM devices WHERE account_id=?1 AND revoked=0 AND expires>?2
+            ORDER BY (id=?3) DESC,last_seen DESC")?.query_map(params![account,chrono::Utc::now().timestamp(),current], |r| {
+            let id: String = r.get(0)?;
+            Ok(core_sync::protocol::PeerDevice { current:id==current, id, name:r.get(1)?, last_seen:r.get(2)? })
+        })?.collect()
+    }
+
+    pub fn revoke_devices(
+        &mut self,
+        account: &str,
+        current: &str,
+        target: &str,
+    ) -> rusqlite::Result<usize> {
+        let tx = self.conn.transaction()?;
+        if target == "others" {
+            tx.execute(
+                "INSERT OR IGNORE INTO legacy_session_blocks(account_id) VALUES(?1)",
+                [account],
+            )?;
+        }
+        let count=tx.execute("UPDATE devices SET revoked=1 WHERE account_id=?1 AND ((?3='current' AND id=?2) OR (id<>?2 AND (id=?3 OR ?3='others')))",
+            params![account,current,target])?;
+        tx.commit()?;
+        Ok(count)
+    }
+
     pub fn count_active_items(&self, account_id: &str) -> rusqlite::Result<i64> {
         self.conn.query_row(
             "SELECT COUNT(*) FROM sync_items WHERE account_id = ?1 AND deleted_at IS NULL",
@@ -178,6 +248,14 @@ impl SyncDb {
             "DELETE FROM sync_items WHERE account_id = ?1",
             params![account_id],
         )?;
+        tx.execute(
+            "DELETE FROM legacy_session_blocks WHERE account_id=?1",
+            [account_id],
+        )?;
+        tx.execute(
+            "DELETE FROM devices WHERE account_id = ?1",
+            params![account_id],
+        )?;
         tx.execute("DELETE FROM accounts WHERE id = ?1", params![account_id])?;
         tx.commit()
     }
@@ -194,6 +272,16 @@ impl SyncDb {
             |r| r.get(0),
         )?;
 
+        // A newer peer edit can arrive between pull and push. Reject the whole batch
+        // so every client can pull again before acknowledging any of its local changes.
+        for item in items {
+            let stale:bool=tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM sync_items WHERE account_id=?1 AND item_id=?2 AND server_seq>?3 AND updated_at>=?4)",
+                params![account_id,item.id,item.sync_revision,item.updated_at],|row|row.get(0))?;
+            if stale {
+                return Ok((Vec::new(), seq));
+            }
+        }
         let mut acks = Vec::with_capacity(items.len());
         for item in items {
             seq += 1;

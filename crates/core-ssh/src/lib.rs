@@ -1,7 +1,23 @@
 pub mod manager;
+pub mod telemetry;
 pub mod types;
 
 use thiserror::Error;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConnectionEndpoint {
+    Bastion(usize),
+    Destination,
+}
+
+impl std::fmt::Display for ConnectionEndpoint {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Bastion(number) => write!(f, "Bastion hop {number}"),
+            Self::Destination => f.write_str("Destination"),
+        }
+    }
+}
 
 #[derive(Debug, Error)]
 pub enum SshError {
@@ -31,9 +47,30 @@ pub enum SshError {
     InvalidKey(String),
     #[error("proxy jump cycle or chain error: {0}")]
     ProxyJump(String),
+    #[error("Bastion hop {via} could not open a forwarding channel to {to}: {reason}")]
+    Forwarding {
+        via: usize,
+        to: ConnectionEndpoint,
+        reason: String,
+    },
 }
 
 impl SshError {
+    fn at_endpoint(self, endpoint: ConnectionEndpoint, previous_hops: usize) -> Self {
+        match (self, endpoint) {
+            (Self::ProxyJump(reason), to) if previous_hops > 0 => Self::Forwarding {
+                via: previous_hops,
+                to,
+                reason,
+            },
+            (error, ConnectionEndpoint::Bastion(number)) => Self::Bastion {
+                number,
+                source: Box::new(error),
+            },
+            (error, ConnectionEndpoint::Destination) => error,
+        }
+    }
+
     pub fn stage(&self) -> &'static str {
         match self {
             Self::Dns(_) => "DNS lookup",
@@ -41,7 +78,7 @@ impl SshError {
             Self::Proxy(_) => "Proxy negotiation",
             Self::HostKeyRejected { .. } => "Host-key verification",
             Self::Auth(_) | Self::InvalidKey(_) => "Authentication",
-            Self::ProxyJump(_) => "Bastion forwarding",
+            Self::ProxyJump(_) | Self::Forwarding { .. } => "Bastion forwarding",
             Self::Connect(_) => "SSH handshake",
             Self::Channel(_) | Self::SessionNotFound(_) => "SSH channel startup",
             Self::Bastion { source, .. } => source.stage(),
@@ -50,13 +87,18 @@ impl SshError {
 
     pub fn redacted_report(&self) -> String {
         let endpoint = match self {
-            Self::Bastion { number, .. } => format!("Bastion hop {number}"),
-            _ => "Destination".to_owned(),
+            Self::Bastion { number, .. } => ConnectionEndpoint::Bastion(*number),
+            Self::Forwarding { to, .. } => *to,
+            _ => ConnectionEndpoint::Destination,
         };
-        format!(
+        let mut report = format!(
             "STerm SSH connection failed\nEndpoint: {endpoint}\nStage: {}",
             self.stage()
-        )
+        );
+        if let Self::Forwarding { via, .. } = self {
+            report.push_str(&format!("\nForwarding from: Bastion hop {via}"));
+        }
+        report
     }
 }
 

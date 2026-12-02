@@ -80,7 +80,7 @@ impl Render for StermTooltip {
                             .py(px(1.0))
                             .rounded_sm()
                             .bg(hsla(0.0, 0.0, 1.0, 0.12))
-                            .font_family("Consolas")
+                            .font_family("JetBrains Mono")
                             .text_size(px(10.0))
                             .text_color(self.t.island_fg)
                             .whitespace_nowrap()

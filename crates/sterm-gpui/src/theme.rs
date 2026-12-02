@@ -159,6 +159,7 @@ pub struct UiSettings {
     pub terminal_cursor_style: TerminalCursorStyle,
     pub ssh_keepalive_secs: u32,
     pub auto_sync: bool,
+    pub conflict_strategy: crate::operations::ConflictStrategy,
     pub auto_reconnect: bool,
     pub auto_lock_minutes: u32,
     pub host_view_grid: bool,
@@ -166,6 +167,51 @@ pub struct UiSettings {
     pub keybindings: KeyBindingsConfig,
     pub restore_sessions: bool,
     pub lock_on_sleep: bool,
+}
+
+impl UiSettings {
+    pub fn theme_document(&self) -> String {
+        let palette = ThemePalette::from_settings(self);
+        let hex = |color: Hsla| format!("#{:08X}", u32::from(color.to_rgb()));
+        let document = serde_json::json!({
+            "version": 1,
+            "theme_mode": self.theme_mode,
+            "accent": self.accent,
+            "terminal_theme": self.terminal_theme.slug(),
+            "terminal_font": self.terminal_font,
+            "terminal_font_size": self.terminal_font_size,
+            "terminal_line_height": self.terminal_line_height,
+            "terminal_cursor_style": self.terminal_cursor_style,
+            "colors": {
+                "bg_canvas": hex(palette.bg_canvas),
+                "bg_sidebar": hex(palette.bg_sidebar),
+                "bg_card": hex(palette.bg_card),
+                "bg_subtle": hex(palette.bg_subtle),
+                "bg_hover": hex(palette.bg_hover),
+                "border": hex(palette.border),
+                "border_strong": hex(palette.border_strong),
+                "text_primary": hex(palette.text_primary),
+                "text_secondary": hex(palette.text_secondary),
+                "text_muted": hex(palette.text_muted),
+                "accent": hex(palette.accent),
+                "accent_solid": hex(palette.accent_solid),
+                "accent_soft": hex(palette.accent_soft),
+                "success": hex(palette.success),
+                "success_soft": hex(palette.success_soft),
+                "warning": hex(palette.warning),
+                "warning_soft": hex(palette.warning_soft),
+                "danger": hex(palette.danger),
+                "danger_soft": hex(palette.danger_soft),
+                "island_bg": hex(palette.island_bg),
+                "island_fg": hex(palette.island_fg),
+                "island_border": hex(palette.island_border),
+                "terminal_bg": hex(palette.terminal_bg),
+                "terminal_fg": hex(palette.terminal_fg),
+                "terminal_cursor": hex(palette.terminal_cursor)
+            }
+        });
+        format!("{document:#}\n")
+    }
 }
 
 impl Default for UiSettings {
@@ -176,12 +222,13 @@ impl Default for UiSettings {
             compact_density: false,
             animations_enabled: true,
             terminal_theme: TerminalThemeId::AdminDark,
-            terminal_font: "Consolas".to_string(),
+            terminal_font: "JetBrains Mono".to_string(),
             terminal_font_size: 13.0,
             terminal_line_height: 1.42,
             terminal_cursor_style: TerminalCursorStyle::Block,
             ssh_keepalive_secs: 30,
             auto_sync: true,
+            conflict_strategy: Default::default(),
             auto_reconnect: true,
             auto_lock_minutes: 0,
             host_view_grid: false,
@@ -269,9 +316,9 @@ impl ThemePalette {
         let (accent_light, accent_dark, accent_soft_light, accent_soft_dark) = match settings.accent
         {
             AccentPreset::Blue => (
-                rgb(0x2563EB).into(),
+                rgb(0x004AC6).into(),
                 rgb(0x60A5FA).into(),
-                rgb(0xEFF6FF).into(),
+                rgb(0xDBE5FF).into(),
                 hsla(213.0 / 360.0, 0.94, 0.68, 0.16),
             ),
             AccentPreset::Indigo => (
@@ -305,16 +352,16 @@ impl ThemePalette {
         match settings.theme_mode {
             ThemeMode::Light => Self {
                 mode: ThemeMode::Light,
-                bg_canvas: rgb(0xF4F6F9).into(),
-                bg_sidebar: rgb(0xFFFFFF).into(),
+                bg_canvas: rgb(0xF8F9FF).into(),
+                bg_sidebar: rgb(0xEFF4FF).into(),
                 bg_card: rgb(0xFFFFFF).into(),
-                bg_subtle: rgb(0xF1F5F9).into(),
-                bg_hover: rgb(0xE8EEF5).into(),
+                bg_subtle: rgb(0xEFF4FF).into(),
+                bg_hover: rgb(0xDCE9FF).into(),
                 border: hsla(220.0 / 360.0, 0.30, 0.14, 0.10),
                 border_strong: hsla(220.0 / 360.0, 0.30, 0.14, 0.20),
-                text_primary: rgb(0x0F172A).into(),
-                text_secondary: rgb(0x334155).into(),
-                text_muted: rgb(0x64748B).into(),
+                text_primary: rgb(0x0B1C30).into(),
+                text_secondary: rgb(0x434655).into(),
+                text_muted: rgb(0x5D6477).into(),
                 accent: accent_light,
                 accent_solid,
                 accent_soft: accent_soft_light,

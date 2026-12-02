@@ -69,6 +69,8 @@ use crate::tooltip::StermTooltip;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AdminPage {
+    Dashboard,
+    Terminal,
     Hosts,
     Sftp,
     Snippets,
@@ -90,6 +92,7 @@ pub enum KeychainTab {
     Credentials,
     KnownHosts,
     Agent,
+    Sync,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -263,6 +266,7 @@ fn split_node_from_saved(
 
 #[derive(Debug, Clone)]
 pub enum ConfirmAction {
+    RevokeDevice(String),
     DeleteHost {
         id: String,
         label: String,
@@ -325,7 +329,9 @@ pub struct SftpBookmark {
 #[derive(Debug, Clone)]
 pub enum ActiveModal {
     CommandPalette,
-    ConnectionReport(String),
+    ManageSnippetGroup(Option<String>),
+    ConnectionReport(String, crate::diagnostics::ReportTarget),
+    ReviewConflicts(Vec<crate::operations::ConflictRow>,crate::operations::ReviewResponse),
     SftpCompare(crate::sftp_compare::Comparison),
     SaveNamedWorkspace {
         root: SavedPaneNode,
@@ -409,6 +415,15 @@ pub struct StermAdminApp {
     pub sidebar_epoch: u64,
     pub unlock_busy: bool,
     pub sync_busy: bool,
+    pub peers: Vec<core_sync::protocol::PeerDevice>,
+    pub device_message: Option<String>,
+    pub device_epoch: u64,
+    pub audit: VecDeque<crate::operations::AuditEntry>,
+    pub telemetry_minutes: i64,
+    pub telemetry_page: usize,
+    pub audit_expanded: bool,
+    pub health: HashMap<String, crate::operations::Health>,
+    pub telemetry_pending: std::collections::HashSet<String>,
 
     // Vault & Sync state
     pub vault_status: VaultStatus,
@@ -416,6 +431,8 @@ pub struct StermAdminApp {
     pub sync_status: PublicSyncStatus,
     pub selected_group_filter: Option<String>, // None = All
     pub selected_tag_filter: Option<String>,
+    pub environment_filter: Option<&'static str>,
+    pub tunnel_kind_filter: Option<PortForwardKind>,
     pub toast: Option<(String, bool)>, // (message, is_error)
     pub ssh_discovery: Option<LocalSshDiscovery>,
     pub ssh_auto_import_enabled: bool,
@@ -467,6 +484,9 @@ pub struct StermAdminApp {
     pub server_search: Entity<TextField>,
     pub snippet_search: Entity<TextField>,
     pub snippet_cmd_input: Entity<TextField>,
+    pub maintenance_busy: bool,
+    pub snippet_group_input: Entity<TextField>,
+    pub rename_group_input: Entity<TextField>,
     pub snippet_label_input: Entity<TextField>,
     pub snippet_host_id: Option<String>,
     pub editing_snippet_id: Option<String>,
@@ -493,6 +513,8 @@ pub struct StermAdminApp {
     pub qc_forward_agent: bool,
     pub qc_proxy_url: Entity<TextField>,
     pub qc_favorite: bool,
+    pub host_advanced_open: bool,
+    pub host_form_message: Option<String>,
 
     // Group Editor fields
     pub grp_name_input: Entity<TextField>,
@@ -531,10 +553,14 @@ pub struct StermAdminApp {
 
     // Phase 3: Port Forwarding, Docked SFTP Drawer, Snippet Templates & Auto-Lock
     pub sftp_drawer_open: bool,
+    pub terminal_utilities_open: bool,
     pub active_tunnels: HashMap<String, TunnelStats>,
+    pub starting_tunnels: std::collections::HashSet<String>,
     pub last_activity_at: Instant,
     pub tun_kind: PortForwardKind,
+    pub tunnel_search: Entity<TextField>,
     pub tun_host_id: Option<String>,
+    pub tunnel_edit_id: Option<String>,
     pub tun_label: Entity<TextField>,
     pub tun_bind_addr: Entity<TextField>,
     pub tun_bind_port: Entity<TextField>,
@@ -545,6 +571,7 @@ pub struct StermAdminApp {
 
     // Phase 4: Host Latency Ping, Keychain Tabs & Live SSH Agent Inspector
     pub host_latencies: HashMap<String, Option<u64>>,
+    pub latency_history: HashMap<String, VecDeque<Option<u64>>>,
     pub latency_probing: bool,
     pub keychain_tab: KeychainTab,
     pub keychain_search: Entity<TextField>,
@@ -635,6 +662,8 @@ impl StermAdminApp {
         let snippet_cmd_input = cx.new(|cx| {
             TextField::new("Command (e.g. docker compose logs -f)", cx).with_monospace(true)
         });
+        let snippet_group_input = cx.new(|cx| TextField::new("Group (optional)", cx));
+        let rename_group_input = cx.new(|cx| TextField::new("Group name", cx));
         let snippet_label_input =
             cx.new(|cx| TextField::new("Description / note (optional)", cx));
 
@@ -771,6 +800,7 @@ impl StermAdminApp {
         let backup_passphrase =
             cx.new(|cx| TextField::new("Backup encryption passphrase", cx).with_masked(true));
 
+        let tunnel_search=cx.new(|cx|TextField::new("Search tunnels, hosts, or ports",cx));
         let tun_label = cx.new(|cx| TextField::new("Tunnel label (e.g. Prod Postgres)", cx));
         let tun_bind_addr =
             cx.new(|cx| TextField::new("127.0.0.1", cx).with_value("127.0.0.1"));
@@ -801,7 +831,7 @@ impl StermAdminApp {
         })
         .detach();
 
-        for filter_field in [&server_search, &snippet_search, &sftp_host_filter, &keychain_search] {
+        for filter_field in [&server_search, &snippet_search, &tunnel_search, &sftp_host_filter, &keychain_search] {
             cx.subscribe(filter_field, |_this, _, ev: &TextFieldEvent, cx| {
                 if matches!(ev, TextFieldEvent::Changed(_)) {
                     cx.notify();
@@ -946,12 +976,13 @@ impl StermAdminApp {
         let first_sftp_id = Uuid::now_v7().to_string();
         let initial_sftp_state = SftpWorkspaceState::new(default_local.clone());
 
+        let audit = services.vault.lock().ok().and_then(|v|v.get_local_setting("ssh_audit").ok().flatten()).unwrap_or_default();
         let mut app = Self {
             services,
             theme_mode: saved_settings.theme_mode,
             settings: saved_settings,
             sidebar_collapsed: false,
-            page: AdminPage::Hosts,
+            page: AdminPage::Dashboard,
             settings_tab: SettingsTab::Appearance,
             settings_tab_epoch: 1,
             settings_busy: false,
@@ -963,11 +994,22 @@ impl StermAdminApp {
             sidebar_epoch: 0,
             unlock_busy: false,
             sync_busy: false,
+            peers: Vec::new(),
+            device_message: None,
+            device_epoch: 0,
+            audit,
+            telemetry_minutes: 15,
+            telemetry_page: 0,
+            audit_expanded: false,
+            health: HashMap::new(),
+            telemetry_pending: Default::default(),
             vault_status,
             snapshot,
             sync_status,
             selected_group_filter: None,
             selected_tag_filter: None,
+            environment_filter: None,
+            tunnel_kind_filter: None,
             toast: None,
             ssh_discovery: None,
             ssh_auto_import_enabled,
@@ -1005,6 +1047,9 @@ impl StermAdminApp {
             server_search,
             snippet_search,
             snippet_cmd_input,
+            maintenance_busy: false,
+            snippet_group_input,
+            rename_group_input,
             snippet_label_input,
             snippet_host_id: None,
             editing_snippet_id: None,
@@ -1029,6 +1074,8 @@ impl StermAdminApp {
             qc_forward_agent: false,
             qc_proxy_url,
             qc_favorite: false,
+            host_advanced_open: false,
+            host_form_message: None,
             grp_name_input,
             group_connection_inputs,
             qc_highlights,
@@ -1057,10 +1104,14 @@ impl StermAdminApp {
             backup_path,
             backup_passphrase,
             sftp_drawer_open: false,
+            terminal_utilities_open: true,
             active_tunnels: HashMap::new(),
+            starting_tunnels: Default::default(),
             last_activity_at: Instant::now(),
             tun_kind: PortForwardKind::Local,
+            tunnel_search,
             tun_host_id: None,
+            tunnel_edit_id: None,
             tun_label,
             tun_bind_addr,
             tun_bind_port,
@@ -1069,6 +1120,7 @@ impl StermAdminApp {
             tun_auto_start: false,
             snippet_var_inputs: Vec::new(),
             host_latencies: HashMap::new(),
+            latency_history: HashMap::new(),
             latency_probing: false,
             keychain_tab: KeychainTab::Credentials,
             keychain_search,
@@ -1091,6 +1143,7 @@ impl StermAdminApp {
             let bg_services = Arc::clone(&app.services);
             app.services.rt.spawn(async move {
                 let mut tick: u64 = 0;
+                let mut had_tunnels = false;
                 let mut prev_wall = std::time::SystemTime::now();
                 let mut prev_awake = awake_monotonic_duration();
                 loop {
@@ -1109,8 +1162,10 @@ impl StermAdminApp {
                             .ui_tx
                             .send(UiEvent::SystemSleepDetected { slept_secs });
                     }
+                    if tick.is_multiple_of(3) {let _=bg_services.ui_tx.send(UiEvent::DashboardTick);}
                     let stats = bg_services.ssh.list_tunnels();
-                    if !stats.is_empty() {
+                    if !stats.is_empty() || had_tunnels {
+                        had_tunnels = !stats.is_empty();
                         let _ = bg_services
                             .ui_tx
                             .send(UiEvent::TunnelStatsSnapshot(stats));
@@ -1140,8 +1195,19 @@ impl StermAdminApp {
     pub fn navigate_to(&mut self, target: AdminPage, cx: &mut Context<Self>) {
         self.active_workspace_tab_id = None;
         if self.page != target {
+            if target == AdminPage::Tunnels {
+                self.prepare_tunnel_form(None, cx);
+            }
             self.page = target;
             self.page_epoch = self.page_epoch.wrapping_add(1);
+        }
+        if (target == AdminPage::Settings && self.settings_tab == SettingsTab::Account)
+            || (target == AdminPage::Keychain && self.keychain_tab == KeychainTab::Sync)
+        {
+            self.refresh_devices(None, cx);
+        }
+        if target == AdminPage::Dashboard {
+            self.sample_dashboard();
         }
         if target == AdminPage::Sftp && !self.sftp_state.is_left_remote() {
             self.refresh_local_dir(self.sftp_state.local_path.clone());
@@ -1207,6 +1273,8 @@ impl StermAdminApp {
             &self.server_search,
             &self.snippet_search,
             &self.snippet_cmd_input,
+            &self.snippet_group_input,
+            &self.rename_group_input,
             &self.snippet_label_input,
             &self.palette_query,
             &self.named_workspace_name,
@@ -1253,6 +1321,7 @@ impl StermAdminApp {
             &self.backup_path,
             &self.backup_passphrase,
             &self.tun_label,
+            &self.tunnel_search,
             &self.tun_bind_addr,
             &self.tun_bind_port,
             &self.tun_target_host,
@@ -1326,6 +1395,64 @@ impl StermAdminApp {
                     }
                 }
         })
+        .detach();
+    }
+
+    pub fn compact_vault(&mut self, cx: &mut Context<Self>) {
+        if self.maintenance_busy {
+            return;
+        }
+        self.maintenance_busy = true;
+        self.set_toast("Rebuilding vault indexes and compacting storage…", false);
+        cx.notify();
+        let services = Arc::clone(&self.services);
+        let task = self.services.rt.spawn_blocking(move || {
+            services
+                .vault
+                .lock()
+                .map_err(|_| "Vault unavailable".to_owned())?
+                .vacuum_and_reindex()
+                .map_err(|e| e.to_string())
+        });
+        cx.spawn(
+            async move |this: WeakEntity<Self>, cx: &mut gpui::AsyncApp| {
+                let result = task.await.map_err(|e| e.to_string()).and_then(|r| r);
+                let _ = this.update(cx, |this, cx| {
+                    this.maintenance_busy = false;
+                    match result {
+                        Ok(()) => this.set_toast("Vault compacted and indexes rebuilt.", false),
+                        Err(e) => this.set_toast(format!("Vault maintenance failed: {e}"), true),
+                    }
+                    cx.notify();
+                });
+            },
+        )
+        .detach();
+    }
+
+    pub fn export_theme_json(&self, cx: &mut Context<Self>) {
+        let start = dirs::desktop_dir()
+            .or_else(dirs::home_dir)
+            .unwrap_or_else(|| PathBuf::from("."));
+        let picker = cx.prompt_for_new_path(&start, Some("sterm-theme.json"));
+        let theme = self.settings.theme_document();
+        cx.spawn(
+            async move |this: WeakEntity<Self>, cx: &mut gpui::AsyncApp| {
+                let result = match picker.await {
+                    Ok(Ok(Some(path))) => std::fs::write(path, theme).map_err(|e| e.to_string()),
+                    Ok(Ok(None)) => return,
+                    Ok(Err(e)) => Err(e.to_string()),
+                    Err(e) => Err(e.to_string()),
+                };
+                let _ = this.update(cx, |this, cx| {
+                    match result {
+                        Ok(()) => this.set_toast("Theme JSON exported.", false),
+                        Err(e) => this.set_toast(format!("Theme export failed: {e}"), true),
+                    }
+                    cx.notify();
+                });
+            },
+        )
         .detach();
     }
 
@@ -1691,6 +1818,7 @@ impl StermAdminApp {
             if let Ok(st) = vault.status() {
                 self.vault_status = st;
             }
+            self.audit=vault.get_local_setting("ssh_audit").ok().flatten().unwrap_or_default();
             if self.vault_status.unlocked {
                 match vault.snapshot() {
                     Ok(snap) => self.snapshot = snap,
@@ -1703,6 +1831,9 @@ impl StermAdminApp {
                 self.snapshot = empty_snapshot();
             }
         }
+        let hosts: std::collections::HashSet<_> = self.snapshot.hosts.iter().map(|h| &h.id).collect();
+        self.latency_history.retain(|id, _| hosts.contains(id));
+        self.host_latencies.retain(|id, _| hosts.contains(id));
         if let Some(msg) = load_err {
             self.set_toast(msg, true);
         }
@@ -1862,6 +1993,9 @@ impl StermAdminApp {
     }
 
     pub fn lock_vault(&mut self, cx: &mut Context<Self>) {
+        self.peers.clear();
+        self.device_message = None;
+        self.health.clear();
         if let Ok(mut v) = self.services.vault.lock() {
             v.lock();
         }
@@ -1902,6 +2036,7 @@ impl StermAdminApp {
                 self.delete_vault_item(id, &command, cx)
             }
             ConfirmAction::DeleteTunnel { id, label } => {
+                if self.tunnel_edit_id.as_deref()==Some(&id) {self.prepare_tunnel_form(None,cx);}
                 self.stop_port_forward(id.clone(), label.clone(), cx);
                 self.delete_vault_item(id, &label, cx);
             }
@@ -1924,6 +2059,7 @@ impl StermAdminApp {
             } => {
                 self.download_remote_file(remote_path, file_name, cx);
             }
+            ConfirmAction::RevokeDevice(id) => self.refresh_devices(Some(id),cx),
             ConfirmAction::SignOut => self.trigger_sync_logout(cx),
         }
     }
@@ -1933,6 +2069,8 @@ impl StermAdminApp {
     // -------------------------------------------------------------------------
 
     pub fn open_add_host_modal(&mut self, editing: Option<&HostRecord>, cx: &mut Context<Self>) {
+        self.host_advanced_open = false;
+        self.host_form_message = None;
         self.qc_highlights.update(cx, |field, cx| {
             field.set_value(
                 editing
@@ -2039,10 +2177,47 @@ impl StermAdminApp {
         self.open_modal(ActiveModal::QuickConnect, cx);
     }
 
-    pub fn save_host_from_modal(&mut self, editing_id: Option<String>, cx: &mut Context<Self>) {
+    pub fn test_host_endpoint(&mut self, cx: &mut Context<Self>) {
+        let hostname = self.qc_hostname.read(cx).value().trim().to_owned();
+        let port = self.qc_port.read(cx).value().trim().parse::<u16>().ok();
+        let Some(port) = port.filter(|p| *p > 0 && !hostname.is_empty()) else {
+            self.host_form_message =
+                Some("Enter a hostname and a port between 1 and 65535.".into());
+            cx.notify();
+            return;
+        };
+        let epoch = self.modal_epoch;
+        self.host_form_message = None;
+        let probe_host = hostname.clone();
+        let probe = self.services.rt.spawn(async move {
+            SshSessionManager::probe_tcp_latency(&probe_host, port, 2000).await
+        });
+        cx.spawn(async move |this, cx| {
+            let rtt = probe.await.ok().flatten();
+            let _ = this.update(cx, |app, cx| {
+                if app.modal_epoch == epoch
+                    && matches!(app.modal, Some(ActiveModal::HostEditor { .. }))
+                    && app.qc_hostname.read(cx).value().trim() == hostname
+                    && app.qc_port.read(cx).value().trim().parse::<u16>().ok() == Some(port)
+                {
+                    app.host_form_message = Some(match rtt {
+                        Some(ms) => {
+                            format!("TCP connection to {hostname}:{port} succeeded in {ms} ms.")
+                        }
+                        None => format!("Could not reach {hostname}:{port} directly."),
+                    });
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    pub fn save_host_from_modal(&mut self, editing_id: Option<String>, cx: &mut Context<Self>) -> Option<String> {
         let label = self.qc_label.read(cx).value().trim().to_string();
         let hostname = self.qc_hostname.read(cx).value().trim().to_string();
-        let port: u16 = self.qc_port.read(cx).value().trim().parse().unwrap_or(22);
+        let port: u16 = self.qc_port.read(cx).value().trim().parse().unwrap_or(0);
         let username = self.qc_username.read(cx).value().trim().to_string();
         let inline_pw = self.qc_password.read(cx).value().to_string();
         let inline_pem = self.qc_key_pem.read(cx).value().trim().to_string();
@@ -2076,9 +2251,9 @@ impl StermAdminApp {
         };
 
         if hostname.is_empty() || username.is_empty() || port == 0 {
-            self.set_toast("Provide a valid hostname, username, and port (1–65535).", true);
+            self.host_form_message = Some("Provide a valid hostname, username, and port (1–65535).".into());
             cx.notify();
-            return;
+            return None;
         }
 
         let display_label = if label.is_empty() {
@@ -2098,7 +2273,7 @@ impl StermAdminApp {
             .and_then(|cid| self.snapshot.credentials.iter().find(|c| c.id == cid))
             .cloned();
 
-        let result: Result<(), String> = (|| {
+        let result: Result<HostRecord, String> = (|| {
             let vault = self.services.vault.lock().map_err(|_| "vault lock")?;
 
             let group_id = if !group_name.is_empty() {
@@ -2237,20 +2412,24 @@ impl StermAdminApp {
                     last_connected_at: existing_host.as_ref().and_then(|h| h.last_connected_at),
                     updated_at: existing_host.map(|h| h.updated_at).unwrap_or(0),
                 })
-                .map_err(|e| e.to_string())?;
-            Ok(())
+                .map_err(|e| e.to_string())
         })();
 
-        match result {
-            Ok(()) => {
+        let saved_id = match result {
+            Ok(saved) => {
                 self.modal = None;
                 self.reload_vault_snapshot();
                 self.set_toast(format!("Saved host '{display_label}'."), false);
                 self.maybe_auto_sync(cx);
+                Some(saved.id)
             }
-            Err(e) => self.set_toast(format!("Failed to save host: {e}"), true),
-        }
+            Err(e) => {
+                self.host_form_message = Some(format!("Failed to save host: {e}"));
+                None
+            }
+        };
         cx.notify();
+        saved_id
     }
 
     pub fn open_group_editor(&mut self, editing: Option<&GroupRecord>, cx: &mut Context<Self>) {
@@ -2534,8 +2713,10 @@ impl StermAdminApp {
             .and_then(|id| self.snapshot.commands.iter().find(|c| c.id == id))
             .cloned();
         let now = chrono::Utc::now().timestamp_millis();
+        let group = self.snippet_group_input.read(cx).value().trim().to_owned();
         let rec = CommandRecord {
-            id: self.editing_snippet_id.take().unwrap_or_default(),
+            group: (!group.is_empty()).then_some(group),
+            id: self.editing_snippet_id.clone().unwrap_or_default(),
             command: cmd.clone(),
             label: (!label.is_empty()).then_some(label),
             host_id: self.snippet_host_id.clone(),
@@ -2556,6 +2737,8 @@ impl StermAdminApp {
             cx.notify();
             return;
         }
+        self.editing_snippet_id = None;
+        self.snippet_group_input.update(cx, |f, cx| f.clear(cx));
         self.snippet_cmd_input.update(cx, |f, cx| f.clear(cx));
         self.snippet_label_input.update(cx, |f, cx| f.clear(cx));
         self.snippet_host_id = None;
@@ -2569,6 +2752,7 @@ impl StermAdminApp {
         let now = chrono::Utc::now().timestamp_millis();
         let rec = if item.source == SuggestionSource::Starter {
             CommandRecord {
+                group: None,
                 id: String::new(),
                 command: item.command.clone(),
                 label: item.label.clone(),
@@ -2644,6 +2828,7 @@ impl StermAdminApp {
         req: ConnectRequest,
         label: String,
         old_session_to_close: Option<String>,
+        verbose: bool,
     ) {
         let hostname = req.target.hostname.clone();
         let port = req.target.port;
@@ -2653,7 +2838,8 @@ impl StermAdminApp {
             if let Some(sid) = old_session_to_close {
                 let _ = services.ssh.close_session(&sid).await;
             }
-            let verifier = services.verifier();
+            let trace = verbose.then(|| Arc::new(crate::diagnostics::DiagnosticTrace::new()));
+            let verifier = services.diagnostic_verifier(trace.clone());
             let ui_tx = services.ui_tx.clone();
             let pane_for_stream = pane_id.clone();
             match services
@@ -2667,6 +2853,12 @@ impl StermAdminApp {
                 .await
             {
                 Ok(session_id) => {
+                    if let Some(trace) = trace {
+                        let _ = services.ui_tx.send(UiEvent::DiagnosticComplete(
+                            trace.report("SSH shell opened"),
+                            crate::diagnostics::ReportTarget::Terminal(pane_id.clone()),
+                        ));
+                    }
                     let _ = services.ui_tx.send(UiEvent::SshConnected {
                         tab_id: pane_id,
                         session_id,
@@ -2679,9 +2871,13 @@ impl StermAdminApp {
                 Err(e) => {
                     let is_auth = is_ssh_auth_error(&e);
                     let _ = services.ui_tx.send(UiEvent::SshConnectFailed {
+                        verbose,
                         tab_id: pane_id,
                         error: e.to_string(),
-                        report: e.redacted_report(),
+                        report: trace.map_or_else(
+                            || e.redacted_report(),
+                            |t| t.report(&e.redacted_report()),
+                        ),
                         is_auth_error: is_auth,
                     });
                 }
@@ -2798,7 +2994,7 @@ impl StermAdminApp {
             w.focus(&self.terminal_focus);
         }
 
-        self.spawn_ssh_for_pane(pane_id, req, host.label, None);
+        self.spawn_ssh_for_pane(pane_id, req, host.label, None,false);
         self.persist_workspace_sessions();
         cx.notify();
     }
@@ -2946,6 +3142,10 @@ impl StermAdminApp {
         cx: &mut Context<Self>,
     ) {
         if let Some(pos) = self.terminal_tabs.iter().position(|p| p.tab_id == pane_id) {
+            if self.terminal_tabs[pos].connected {
+                let id = self.terminal_tabs[pos].tab_id.clone();
+                self.audit_terminal(&id, "Closed");
+            }
             let mut removed = self.terminal_tabs.remove(pos);
             removed.manually_closed = true;
             removed.stop_transcript();
@@ -2996,6 +3196,7 @@ impl StermAdminApp {
             let pane_ids = collect_pane_ids(&ws.root);
             for pid in pane_ids {
                 if let Some(pos) = self.terminal_tabs.iter().position(|p| p.tab_id == pid) {
+                    if self.terminal_tabs[pos].connected {let id=self.terminal_tabs[pos].tab_id.clone();self.audit_terminal(&id,"Closed");}
                     let mut removed = self.terminal_tabs.remove(pos);
                     removed.manually_closed = true;
                     removed.stop_transcript();
@@ -3170,7 +3371,7 @@ impl StermAdminApp {
                         pane.log_highlights.clone_from(&host.log_highlights);
                         pane.line_height_mult = self.settings.terminal_line_height;
                         self.terminal_tabs.push(pane);
-                        self.spawn_ssh_for_pane(pane_id, req, host.label, None);
+                        self.spawn_ssh_for_pane(pane_id, req, host.label, None,false);
                     } else {
                         root_opt = root_opt.and_then(|r| tree_close_pane(r, &pane_id));
                     }
@@ -3353,6 +3554,16 @@ impl StermAdminApp {
         override_password: Option<String>,
         cx: &mut Context<Self>,
     ) {
+        self.retry_terminal(pane_id, override_password, false, cx);
+    }
+
+    pub fn retry_terminal(
+        &mut self,
+        pane_id: String,
+        override_password: Option<String>,
+        verbose: bool,
+        cx: &mut Context<Self>,
+    ) {
         let Some(pane_info) = self
             .terminal_tabs
             .iter()
@@ -3423,7 +3634,7 @@ impl StermAdminApp {
             tab.append_system_line(&format!("Reconnecting to {username}@{hostname}:{port}..."));
         }
 
-        self.spawn_ssh_for_pane(pane_id, req, label, old_sid);
+        self.spawn_ssh_for_pane(pane_id, req, label, old_sid,verbose);
         cx.notify();
     }
 
@@ -3561,7 +3772,7 @@ impl StermAdminApp {
             w.focus(&self.terminal_focus);
         }
 
-        self.spawn_ssh_for_pane(pane_id, req, label, None);
+        self.spawn_ssh_for_pane(pane_id, req, label, None,false);
         cx.notify();
     }
 
@@ -4013,7 +4224,10 @@ impl StermAdminApp {
             let follow_cwd = self.sftp_drawer_follow_cwd;
             let target_sftp_tab = Some(self.active_sftp_tab_id.clone());
             let services = Arc::clone(&self.services);
-            self.services.rt.spawn(async move {
+            let report_target = crate::diagnostics::ReportTarget::Sftp {
+            tab: self.active_sftp_tab_id.clone(), route: crate::diagnostics::SftpRoute::Session {id:session_id.clone(),label:host_label.clone(),host:host_id.clone()}
+        };
+        self.services.rt.spawn(async move {
                 match services.sftp.attach_to_ssh(&services.ssh, &session_id).await {
                     Ok(remote_cwd) => {
                         let local_cwd = SftpManager::default_local_dir();
@@ -4053,8 +4267,9 @@ impl StermAdminApp {
                         }
                     }
                     Err(_) => {
+                        let summary = "STerm SFTP connection failed\nStage: SFTP subsystem startup";
                         let _ = services.ui_tx.send(UiEvent::SftpConnectionReport(
-                            "STerm SFTP connection failed\nStage: SFTP subsystem startup".to_owned(),
+                            summary.to_owned(), report_target,
                         ));
                     }
                 }
@@ -4138,11 +4353,12 @@ impl StermAdminApp {
     // Phase 3: SSH Port Forwarding (-L / -R / -D SOCKS5)
     // -------------------------------------------------------------------------
 
-    pub fn open_tunnel_editor(
+    pub fn prepare_tunnel_form(
         &mut self,
         editing: Option<&PortForwardRecord>,
         cx: &mut Context<Self>,
     ) {
+        self.tunnel_edit_id = editing.map(|pf| pf.id.clone());
         if let Some(pf) = editing {
             self.tun_kind = pf.kind;
             self.tun_host_id = Some(pf.host_id.clone());
@@ -4167,12 +4383,6 @@ impl StermAdminApp {
                     cx,
                 )
             });
-            self.open_modal(
-                ActiveModal::TunnelEditor {
-                    editing_id: Some(pf.id.clone()),
-                },
-                cx,
-            );
         } else {
             self.tun_kind = PortForwardKind::Local;
             self.tun_host_id = self.snapshot.hosts.first().map(|h| h.id.clone());
@@ -4186,14 +4396,42 @@ impl StermAdminApp {
                 .update(cx, |f, cx| f.set_value("127.0.0.1", cx));
             self.tun_target_port
                 .update(cx, |f, cx| f.set_value("5432", cx));
-            self.open_modal(ActiveModal::TunnelEditor { editing_id: None }, cx);
+        }
+        cx.notify();
+    }
+
+    pub fn open_tunnel_editor(
+        &mut self,
+        editing: Option<&PortForwardRecord>,
+        wide: bool,
+        cx: &mut Context<Self>,
+    ) {
+        self.prepare_tunnel_form(editing, cx);
+        if !wide {
+            self.open_modal(
+                ActiveModal::TunnelEditor {
+                    editing_id: self.tunnel_edit_id.clone(),
+                },
+                cx,
+            );
         }
     }
 
-    pub fn save_tunnel_from_modal(&mut self, editing_id: Option<String>, cx: &mut Context<Self>) {
+    pub fn save_tunnel_from_modal(
+        &mut self,
+        editing_id: Option<String>,
+        start: bool,
+        cx: &mut Context<Self>,
+    ) {
         let label = self.tun_label.read(cx).value().trim().to_string();
         let bind_address = self.tun_bind_addr.read(cx).value().trim().to_string();
-        let bind_port: u16 = self.tun_bind_port.read(cx).value().trim().parse().unwrap_or(0);
+        let bind_port: u16 = self
+            .tun_bind_port
+            .read(cx)
+            .value()
+            .trim()
+            .parse()
+            .unwrap_or(0);
         let target_host = self.tun_target_host.read(cx).value().trim().to_string();
         let target_port: u16 = self
             .tun_target_port
@@ -4248,11 +4486,15 @@ impl StermAdminApp {
             .map_err(|_| "vault lock".to_string())
             .and_then(|v| v.upsert_port_forward(rec).map_err(|e| e.to_string()));
         match res {
-            Ok(_) => {
+            Ok(record) => {
                 self.modal = None;
                 self.reload_vault_snapshot();
                 self.set_toast(format!("Saved tunnel '{display_label}'."), false);
                 self.maybe_auto_sync(cx);
+                self.prepare_tunnel_form(None, cx);
+                if start {
+                    self.start_port_forward(record, cx);
+                }
             }
             Err(e) => self.set_toast(format!("Save tunnel failed: {e}"), true),
         }
@@ -4286,6 +4528,9 @@ impl StermAdminApp {
             None
         };
 
+        if self.active_tunnels.contains_key(&pf.id) || !self.starting_tunnels.insert(pf.id.clone()) {
+            return;
+        }
         let services = Arc::clone(&self.services);
         let tid = pf.id.clone();
         let label = pf.label.clone();
@@ -4785,6 +5030,10 @@ impl StermAdminApp {
     }
 
     pub fn open_sftp_left_remote(&mut self, host_id: String, cx: &mut Context<Self>) {
+        self.connect_left_remote(host_id,false,cx);
+    }
+
+    pub fn connect_left_remote(&mut self, host_id: String, verbose: bool, cx: &mut Context<Self>) {
         let built = {
             let vault = match self.services.vault.lock() {
                 Ok(v) => v,
@@ -4806,23 +5055,46 @@ impl StermAdminApp {
         let services = Arc::clone(&self.services);
         let label = host.label.clone();
         let hid = host.id.clone();
+        let report_target = crate::diagnostics::ReportTarget::Sftp {
+            tab: self.active_sftp_tab_id.clone(),
+            route: crate::diagnostics::SftpRoute::Host {
+                id: host.id.clone(),
+                left: true,
+            },
+        };
         self.services.rt.spawn(async move {
-            let verifier = services.verifier();
+            let trace = verbose.then(|| Arc::new(crate::diagnostics::DiagnosticTrace::new()));
+            let verifier = services.diagnostic_verifier(trace.clone());
             match services.ssh.connect_transport_only(req, verifier).await {
                 Ok(session_id) => {
                     if let Ok(mut set) = services.sftp_only_sessions.lock() {
                         set.insert(session_id.clone());
                     }
-                    match services.sftp.attach_to_ssh(&services.ssh, &session_id).await {
+                    if let Some(t) = &trace {
+                        t.stage(core_ssh::ConnectionEndpoint::Destination, "Opening SFTP subsystem");
+                    }
+                    match services
+                        .sftp
+                        .attach_to_ssh(&services.ssh, &session_id)
+                        .await
+                    {
                         Ok(remote_cwd) => {
+                            if let Some(t) = &trace {
+                                let _ = services.ui_tx.send(UiEvent::DiagnosticComplete(
+                                    t.report("SFTP subsystem opened"),
+                                    report_target.clone(),
+                                ));
+                            }
                             let _ = services.ui_tx.send(UiEvent::SftpLeftRemoteConnected {
                                 session_id: session_id.clone(),
                                 host_id: hid,
                                 host_label: label,
                                 remote_cwd: remote_cwd.clone(),
                             });
-                            if let Ok((resolved, entries)) =
-                                services.sftp.list_remote_dir(&session_id, &remote_cwd).await
+                            if let Ok((resolved, entries)) = services
+                                .sftp
+                                .list_remote_dir(&session_id, &remote_cwd)
+                                .await
                             {
                                 let _ = services.ui_tx.send(UiEvent::SftpLeftRemoteListed {
                                     session_id,
@@ -4832,16 +5104,23 @@ impl StermAdminApp {
                             }
                         }
                         Err(_) => {
+                            let summary =
+                                "STerm SFTP connection failed\nStage: SFTP subsystem startup";
                             let _ = services.ui_tx.send(UiEvent::SftpConnectionReport(
-                                "STerm SFTP connection failed\nStage: SFTP subsystem startup".to_owned(),
+                                trace.map_or_else(|| summary.to_owned(), |t| t.report(summary)),
+                                report_target,
                             ));
                         }
                     }
                 }
                 Err(e) => {
-                    let _ = services
-                        .ui_tx
-                        .send(UiEvent::SftpConnectionReport(e.redacted_report()));
+                    let _ = services.ui_tx.send(UiEvent::SftpConnectionReport(
+                        trace.map_or_else(
+                            || e.redacted_report(),
+                            |t| t.report(&e.redacted_report()),
+                        ),
+                        report_target,
+                    ));
                 }
             }
         });
@@ -5611,6 +5890,18 @@ impl StermAdminApp {
             }
         }
 
+        if matches!(self.modal, Some(ActiveModal::CommandPalette | ActiveModal::ManageSnippetGroup(_) | ActiveModal::ConnectionReport(..) | ActiveModal::SftpCompare(_))) {
+            if ks.key == "tab" {
+                if ks.modifiers.shift {
+                    _window.focus_prev();
+                } else {
+                    _window.focus_next();
+                }
+                cx.stop_propagation();
+            }
+            return;
+        }
+
         if matches!(
             self.modal,
             Some(ActiveModal::PastePreview { .. } | ActiveModal::SftpBookmarks { .. })
@@ -6081,6 +6372,10 @@ impl StermAdminApp {
     }
 
     pub fn open_sftp_for_host(&mut self, host_id: String, cx: &mut Context<Self>) {
+        self.connect_sftp_host(host_id,false,cx);
+    }
+
+    pub fn connect_sftp_host(&mut self, host_id: String, verbose: bool, cx: &mut Context<Self>) {
         let built = {
             let vault = match self.services.vault.lock() {
                 Ok(v) => v,
@@ -6110,15 +6405,36 @@ impl StermAdminApp {
 
         let services = Arc::clone(&self.services);
         let label = host.label.clone();
+        let report_target = crate::diagnostics::ReportTarget::Sftp {
+            tab: self.active_sftp_tab_id.clone(),
+            route: crate::diagnostics::SftpRoute::Host {
+                id: host.id.clone(),
+                left: false,
+            },
+        };
         self.services.rt.spawn(async move {
-            let verifier = services.verifier();
+            let trace = verbose.then(|| Arc::new(crate::diagnostics::DiagnosticTrace::new()));
+            let verifier = services.diagnostic_verifier(trace.clone());
             match services.ssh.connect_transport_only(req, verifier).await {
                 Ok(session_id) => {
                     if let Ok(mut set) = services.sftp_only_sessions.lock() {
                         set.insert(session_id.clone());
                     }
-                    match services.sftp.attach_to_ssh(&services.ssh, &session_id).await {
+                    if let Some(t) = &trace {
+                        t.stage(core_ssh::ConnectionEndpoint::Destination, "Opening SFTP subsystem");
+                    }
+                    match services
+                        .sftp
+                        .attach_to_ssh(&services.ssh, &session_id)
+                        .await
+                    {
                         Ok(remote_cwd) => {
+                            if let Some(t) = &trace {
+                                let _ = services.ui_tx.send(UiEvent::DiagnosticComplete(
+                                    t.report("SFTP subsystem opened"),
+                                    report_target.clone(),
+                                ));
+                            }
                             let local_cwd = SftpManager::default_local_dir();
                             let _ = services.ui_tx.send(UiEvent::SftpConnected {
                                 session_id: session_id.clone(),
@@ -6128,8 +6444,10 @@ impl StermAdminApp {
                                 local_cwd,
                                 sftp_tab_id: target_sftp_tab,
                             });
-                            if let Ok((resolved, entries)) =
-                                services.sftp.list_remote_dir(&session_id, &remote_cwd).await
+                            if let Ok((resolved, entries)) = services
+                                .sftp
+                                .list_remote_dir(&session_id, &remote_cwd)
+                                .await
                             {
                                 let _ = services.ui_tx.send(UiEvent::SftpRemoteListed {
                                     session_id,
@@ -6139,17 +6457,23 @@ impl StermAdminApp {
                             }
                         }
                         Err(_) => {
+                            let summary =
+                                "STerm SFTP connection failed\nStage: SFTP subsystem startup";
                             let _ = services.ui_tx.send(UiEvent::SftpConnectionReport(
-                                "STerm SFTP connection failed\nStage: SFTP subsystem startup"
-                                    .to_owned(),
+                                trace.map_or_else(|| summary.to_owned(), |t| t.report(summary)),
+                                report_target,
                             ));
                         }
                     }
                 }
                 Err(e) => {
-                    let _ = services
-                        .ui_tx
-                        .send(UiEvent::SftpConnectionReport(e.redacted_report()));
+                    let _ = services.ui_tx.send(UiEvent::SftpConnectionReport(
+                        trace.map_or_else(
+                            || e.redacted_report(),
+                            |t| t.report(&e.redacted_report()),
+                        ),
+                        report_target,
+                    ));
                 }
             }
         });
@@ -6160,6 +6484,16 @@ impl StermAdminApp {
         &mut self,
         session_id: String,
         host_label: String,
+        cx: &mut Context<Self>,
+    ) {
+        self.attach_sftp(session_id,host_label,false,cx);
+    }
+
+    pub fn attach_sftp(
+        &mut self,
+        session_id: String,
+        host_label: String,
+        verbose: bool,
         cx: &mut Context<Self>,
     ) {
         self.sync_active_sftp_tab_from_state();
@@ -6199,9 +6533,31 @@ impl StermAdminApp {
         self.refresh_local_dir(self.sftp_state.local_path.clone());
 
         let services = Arc::clone(&self.services);
+        let report_target = crate::diagnostics::ReportTarget::Sftp {
+            tab: self.active_sftp_tab_id.clone(),
+            route: crate::diagnostics::SftpRoute::Session {
+                id: session_id.clone(),
+                label: host_label.clone(),
+                host: pane_host_id.clone(),
+            },
+        };
         self.services.rt.spawn(async move {
-            match services.sftp.attach_to_ssh(&services.ssh, &session_id).await {
+            let trace = verbose.then(|| Arc::new(crate::diagnostics::DiagnosticTrace::new()));
+            if let Some(t) = &trace {
+                t.stage(core_ssh::ConnectionEndpoint::Destination, "Opening SFTP subsystem");
+            }
+            match services
+                .sftp
+                .attach_to_ssh(&services.ssh, &session_id)
+                .await
+            {
                 Ok(remote_cwd) => {
+                    if let Some(t) = &trace {
+                        let _ = services.ui_tx.send(UiEvent::DiagnosticComplete(
+                            t.report("SFTP subsystem opened"),
+                            report_target.clone(),
+                        ));
+                    }
                     let local_cwd = SftpManager::default_local_dir();
                     let _ = services.ui_tx.send(UiEvent::SftpConnected {
                         session_id: session_id.clone(),
@@ -6211,8 +6567,10 @@ impl StermAdminApp {
                         local_cwd,
                         sftp_tab_id: target_sftp_tab,
                     });
-                    if let Ok((resolved, entries)) =
-                        services.sftp.list_remote_dir(&session_id, &remote_cwd).await
+                    if let Ok((resolved, entries)) = services
+                        .sftp
+                        .list_remote_dir(&session_id, &remote_cwd)
+                        .await
                     {
                         let _ = services.ui_tx.send(UiEvent::SftpRemoteListed {
                             session_id,
@@ -6222,8 +6580,10 @@ impl StermAdminApp {
                     }
                 }
                 Err(_) => {
+                    let summary = "STerm SFTP connection failed\nStage: SFTP subsystem startup";
                     let _ = services.ui_tx.send(UiEvent::SftpConnectionReport(
-                        "STerm SFTP connection failed\nStage: SFTP subsystem startup".to_owned(),
+                        trace.map_or_else(|| summary.to_owned(), |t| t.report(summary)),
+                        report_target,
                     ));
                 }
             }
@@ -7141,10 +7501,14 @@ impl StermAdminApp {
     }
 
     pub fn trigger_sync_now(&mut self, cx: &mut Context<Self>) {
+        if self.sync_busy || !self.sync_status.signed_in || !self.vault_status.unlocked {
+            return;
+        }
         self.sync_busy = true;
         let services = Arc::clone(&self.services);
+        let strategy=self.settings.conflict_strategy;
         self.services.rt.spawn(async move {
-            match run_sync_now(Arc::clone(&services)).await {
+            match run_sync_now(Arc::clone(&services),strategy).await {
                 Ok((status, report)) => {
                     let msg = if report.conflicts.is_empty() {
                         format!(
@@ -7153,7 +7517,7 @@ impl StermAdminApp {
                         )
                     } else {
                         format!(
-                            "Synced (pulled {}, pushed {}), {} conflict(s) resolved by latest timestamp.",
+                            "Synced (pulled {}, pushed {}), {} conflict(s) resolved.",
                             report.pulled,
                             report.pushed,
                             report.conflicts.len()
@@ -7174,14 +7538,28 @@ impl StermAdminApp {
     }
 
     pub fn trigger_sync_logout(&mut self, cx: &mut Context<Self>) {
-        let _ = core_crypto::keychain::clear_sync_secret();
         let _ = core_crypto::keychain::clear_vault_key_from_os_keychain();
+        self.peers.clear();
+        self.device_message = None;
+        self.health.clear();
         if let Ok(mut v) = self.services.vault.lock() {
             v.lock();
         }
-        if let Ok(mut g) = self.services.sync_session.lock() {
-            *g = None;
+        if let Some(session) = self
+            .services
+            .sync_session
+            .lock()
+            .ok()
+            .and_then(|mut g| g.take())
+        {
+            let client = self.services._sync_client.clone();
+            self.services.rt.spawn(async move {
+                if let Err(error) = client.revoke_device(&session, "current").await {
+                    tracing::warn!(%error,"Could not end the signed-out session on the sync relay");
+                }
+            });
         }
+        let _ = core_crypto::keychain::clear_sync_secret();
         self.sync_status = PublicSyncStatus::default();
         for pane in &mut self.terminal_tabs {
             pane.discard_command_input();
@@ -7264,12 +7642,35 @@ impl StermAdminApp {
 
     fn handle_ui_event(&mut self, ev: UiEvent, cx: &mut Context<Self>) {
         match ev {
+            UiEvent::DashboardTick => self.sample_dashboard(),
+            UiEvent::HostCounters(sid, reading) => {
+                self.telemetry_pending.remove(&sid);
+                if self.vault_status.unlocked
+                    && let Some(host) = self
+                        .terminal_tabs
+                        .iter()
+                        .find(|t| t.connected && t.session_id.as_deref() == Some(&sid))
+                        .and_then(|t| t.host_id.clone())
+                {
+                    let health = self.health.entry(host).or_default();
+                    health.rates = reading
+                        .as_ref()
+                        .zip(health.sample.as_ref())
+                        .and_then(|(next, prev)| next.rates(prev));
+                    if let Some((cpu, _, _)) = health.rates {
+                        health.record_cpu(chrono::Utc::now().timestamp(), cpu);
+                    }
+                    health.unavailable = reading.is_none();
+                    health.sample = reading;
+                }
+            }
             UiEvent::SshConnected {
                 tab_id,
                 session_id,
                 label,
                 ..
             } => {
+                self.audit_terminal(&tab_id,"Connected");
                 let mut sync_info = None;
                 let mut connected_host_id = None;
                 if let Some(tab) = self.terminal_tabs.iter_mut().find(|t| t.tab_id == tab_id) {
@@ -7321,11 +7722,24 @@ impl StermAdminApp {
                 self.set_toast(format!("Connected to {label}."), false);
             }
             UiEvent::SshConnectFailed {
+                verbose,
                 tab_id,
                 report,
                 error,
                 is_auth_error,
             } => {
+                if verbose && self.modal.is_none() && self.vault_status.unlocked
+                    && self.active_pane_id().as_deref() == Some(tab_id.as_str())
+                {
+                    self.open_modal(
+                        ActiveModal::ConnectionReport(
+                            report.clone(),
+                            crate::diagnostics::ReportTarget::Terminal(tab_id.clone()),
+                        ),
+                        cx,
+                    );
+                }
+                self.audit_terminal(&tab_id,if is_auth_error {"Authentication failed"} else {"Connection failed"});
                 if let Some(tab) = self.terminal_tabs.iter_mut().find(|t| t.tab_id == tab_id) {
                     tab.connected = false;
                     tab.is_auth_error = is_auth_error;
@@ -7337,6 +7751,7 @@ impl StermAdminApp {
                 self.set_toast(format!("SSH error: {error}"), true);
             }
             UiEvent::TerminalOutput { tab_id, event } => {
+                if matches!(event, TerminalEvent::Closed{..}) && self.terminal_tabs.iter().any(|t|t.tab_id==tab_id && t.connected) {self.audit_terminal(&tab_id,"Disconnected");}
                 let mut schedule_reconnect: Option<(String, u32)> = None;
                 let mut follow_candidate: Option<(String, String)> = None;
                 let mut learned_command = None;
@@ -7344,6 +7759,11 @@ impl StermAdminApp {
                     match event {
                         TerminalEvent::Output { data } => {
                             tab.feed_bytes(&data);
+                            // Windows ConPTY waits for the cursor position before starting its child shell.
+                            if tab.is_local && let Some(report) = tab.take_cursor_report()
+                                && let Some(session) = &tab.session_id {
+                                let _ = self.services.local_shells.write_input(session, report.as_bytes());
+                            }
                             if let Some(command) = tab.take_successful_command()
                                 && self.vault_status.unlocked
                                 && tab.connected
@@ -7611,13 +8031,27 @@ impl StermAdminApp {
                     cx,
                 );
             }
-            UiEvent::SftpConnectionReport(report) => {
-                self.sftp_state.connecting = false;
-                self.sftp_state.loading_local = false;
-                self.sftp_state.connection_report = Some(report.clone());
-                self.sync_active_sftp_tab_from_state();
+            UiEvent::DiagnosticComplete(report, target) => {
                 if self.modal.is_none() {
-                    self.open_modal(ActiveModal::ConnectionReport(report), cx);
+                    self.open_modal(ActiveModal::ConnectionReport(report,target), cx);
+                }
+            }
+            UiEvent::SftpConnectionReport(report, target) => {
+                let crate::diagnostics::ReportTarget::Sftp {tab,..} = &target else {return};
+                let is_active = &self.active_sftp_tab_id == tab;
+                let state = if is_active {
+                    &mut self.sftp_state
+                } else if let Some(tab) = self.sftp_tabs.iter_mut().find(|t| &t.id == tab) {
+                    &mut tab.state
+                } else { return };
+                state.connecting = false;
+                state.loading_local = false;
+                state.connection_report = Some((report.clone(),target.clone()));
+                if is_active {
+                    self.sync_active_sftp_tab_from_state();
+                    if self.modal.is_none() {
+                        self.open_modal(ActiveModal::ConnectionReport(report,target),cx);
+                    }
                 }
             }
             UiEvent::SftpError(err) => {
@@ -7636,11 +8070,19 @@ impl StermAdminApp {
             } => {
                 self.unlock_busy = false;
                 self.sync_busy = false;
-                self.sync_status = status;
+                self.sync_status = self.services.sync_status();
+                if status.email != self.sync_status.email || !self.sync_status.signed_in {
+                    return;
+                }
                 self.unlock_password.update(cx, |f, cx| f.clear(cx));
                 self.unlock_confirm.update(cx, |f, cx| f.clear(cx));
                 self.sync_password.update(cx, |f, cx| f.clear(cx));
                 self.reload_vault_snapshot();
+                if (self.page == AdminPage::Settings && self.settings_tab == SettingsTab::Account)
+                    || (self.page == AdminPage::Keychain && self.keychain_tab == KeychainTab::Sync)
+                {
+                    self.refresh_devices(None, cx);
+                }
                 self.page_epoch = self.page_epoch.wrapping_add(1);
                 let has_conflicts = report
                     .as_ref()
@@ -7656,6 +8098,10 @@ impl StermAdminApp {
                     self.maybe_auto_sync(cx);
                     self.restore_saved_sessions_if_enabled(cx);
                 }
+            }
+            UiEvent::ReviewConflicts(rows,response,account) => {
+                let current=self.services.sync_session.lock().ok().is_some_and(|s|s.as_ref().is_some_and(|s|s.account_id==account));
+                if self.vault_status.unlocked && current && self.modal.is_none() {self.open_modal(ActiveModal::ReviewConflicts(rows,response),cx);}
             }
             UiEvent::SyncFailed(err) => {
                 self.sync_busy = false;
@@ -7697,12 +8143,9 @@ impl StermAdminApp {
                 self.settings_busy = false;
                 self.sync_status = PublicSyncStatus::default();
                 self.delete_account_pw.update(cx, |f, cx| f.clear(cx));
-                self.workspace_tabs.clear();
-                self.active_workspace_tab_id = None;
-                self.terminal_tabs.clear();
-                self.reload_vault_snapshot();
                 self.auth_mode = AuthScreenMode::Offline;
-                self.set_toast("Server account and local vault cache deleted.", false);
+                self.lock_vault(cx);
+                self.set_toast("Sync account deleted. Your local vault is available offline.", false);
             }
             UiEvent::LocalSshDiscovered(info) => {
                 self.ssh_auto_import_enabled = info.auto_import_enabled;
@@ -7721,6 +8164,11 @@ impl StermAdminApp {
                 label,
                 ..
             } => {
+                self.starting_tunnels.remove(&tunnel_id);
+                if self.vault_status.unlocked && !self.snapshot.port_forwards.iter().any(|route|route.id==tunnel_id) {
+                    self.stop_port_forward(tunnel_id,label,cx);
+                    return;
+                }
                 for st in self.services.ssh.list_tunnels() {
                     self.active_tunnels.insert(st.tunnel_id.clone(), st);
                 }
@@ -7728,13 +8176,13 @@ impl StermAdminApp {
                     format!("Tunnel '{label}' active on port {bound_port}."),
                     false,
                 );
-                let _ = tunnel_id;
             }
             UiEvent::TunnelStopped { tunnel_id, label } => {
                 self.active_tunnels.remove(&tunnel_id);
                 self.set_toast(format!("Stopped tunnel '{label}'."), false);
             }
             UiEvent::TunnelError { tunnel_id, message } => {
+                self.starting_tunnels.remove(&tunnel_id);
                 self.active_tunnels.remove(&tunnel_id);
                 self.set_toast(message, true);
             }
@@ -7817,6 +8265,9 @@ impl StermAdminApp {
             UiEvent::HostLatencies(results) => {
                 self.latency_probing = false;
                 for (id, rtt) in results {
+                    let history = self.latency_history.entry(id.clone()).or_default();
+                    if history.len() == 24 { history.pop_front(); }
+                    history.push_back(rtt);
                     self.host_latencies.insert(id, rtt);
                 }
             }
@@ -7919,43 +8370,46 @@ fn empty_snapshot() -> VaultSnapshot {
 
 impl Render for StermAdminApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if window.focused(cx).is_none() {
+            window.focus(&self.app_focus);
+        }
         let t = ThemePalette::from_settings(&self.settings);
 
         if !self.vault_status.unlocked {
             return self.render_unlock_screen(&t, cx).into_any_element();
         }
 
-        // Unified 5-Section Vault Rail with crisp vector SVG icons
-        let nav_items: [(AdminPage, Icon, &str, Option<usize>); 5] = [
+        let nav_items = [
+            (AdminPage::Dashboard, Icon::Dashboard, "Dashboard", None),
+            (AdminPage::Terminal, Icon::Terminal, "SSH Terminal", None),
             (
                 AdminPage::Hosts,
                 Icon::Server,
-                "Hosts",
+                "Hosts & Servers",
                 Some(self.snapshot.hosts.len()),
             ),
-            (AdminPage::Sftp, Icon::FolderSync, "SFTP", None),
-            (
-                AdminPage::Snippets,
-                Icon::Zap,
-                "Snippets",
-                Some(self.snapshot.commands.iter().filter(|c| c.pinned).count()),
-            ),
+            (AdminPage::Sftp, Icon::FolderSync, "SFTP File Manager", None),
             (
                 AdminPage::Tunnels,
                 Icon::Network,
-                "Tunnels",
+                "Port Forwarding",
                 Some(self.active_tunnels.len()),
             ),
+            (AdminPage::Snippets, Icon::Zap, "Command Snippets", None),
             (
                 AdminPage::Keychain,
                 Icon::KeyRound,
-                "Keychain",
-                Some(self.snapshot.credentials.len()),
+                "Vault & Security",
+                None,
             ),
         ];
-
-        let collapsed = self.sidebar_collapsed;
-        let sidebar_epoch = self.sidebar_epoch;
+        let narrow = window.viewport_size().width < px(1024.0);
+        let collapsed = narrow || self.sidebar_collapsed;
+        let sidebar_epoch = if narrow || !self.settings.animations_enabled {
+            0
+        } else {
+            self.sidebar_epoch
+        };
         let is_loading = self.is_any_loading();
         let xfer_running = self.sftp_state.running_count() > 0;
         let has_transfers = !self.sftp_state.transfers.is_empty();
@@ -7967,144 +8421,77 @@ impl Render for StermAdminApp {
             .bg(t.bg_sidebar)
             .border_r_1()
             .border_color(t.border)
+            .id("operations-rail")
+            .overflow_y_scroll()
             .p_2p5()
             .flex()
             .flex_col()
             .justify_between()
-            .overflow_hidden()
             .child(
                 div()
                     .flex()
                     .flex_col()
                     .gap_1()
-                    // Brand + Collapse Toggle
                     .child(
                         div()
+                            .h(px(44.0))
                             .flex()
                             .items_center()
                             .justify_between()
-                            .pb_2p5()
-                            .mb_1()
-                            .border_b_1()
-                            .border_color(t.border)
-                            .when(!collapsed, |this| {
-                                this.child(
-                                    div()
-                                        .flex()
-                                        .items_center()
-                                        .gap_2()
-                                        .child(
-                                            div()
-                                                .w(px(24.0))
-                                                .h(px(24.0))
-                                                .rounded_md()
-                                                .bg(t.accent_solid)
-                                                .text_color(gpui::white())
-                                                .text_xs()
-                                                .font_weight(gpui::FontWeight::BOLD)
-                                                .flex()
-                                                .items_center()
-                                                .justify_center()
-                                                .child("S"),
-                                        )
-                                        .child(
-                                            div()
-                                                .text_sm()
-                                                .font_weight(gpui::FontWeight::SEMIBOLD)
-                                                .text_color(t.text_primary)
-                                                .whitespace_nowrap()
-                                                .child("STerm SSH"),
-                                        ),
-                                )
-                            })
-                            .child(
-                                div()
-                                    .id("collapse-sidebar")
-                                    .w(px(26.0))
-                                    .h(px(26.0))
-                                    .rounded_md()
-                                    .bg(t.bg_subtle)
-                                    .text_color(t.text_muted)
-                                    .text_xs()
-                                    .flex()
-                                    .items_center()
-                                    .justify_center()
-                                    .cursor_pointer()
-                                    .hover(|s| s.bg(t.bg_hover).text_color(t.text_primary))
-                                    .tooltip(StermTooltip::text(
-                                        if collapsed {
-                                            "Expand Sidebar"
-                                        } else {
-                                            "Collapse Sidebar"
-                                        },
-                                        t,
-                                    ))
-                                    .on_click(cx.listener(|this, _, _, cx| {
-                                        this.toggle_sidebar(cx);
-                                    }))
-                                    .child(icon_svg(Icon::Sidebar, 14.0, t.text_muted)),
-                            ),
-                    )
-                    // Quick Connect / Command Palette button (Ctrl/Cmd+K)
-                    .child(
-                        div()
-                            .id("sidebar-cmd-palette")
-                            .mb_1p5()
-                            .w_full()
-                            .h(px(32.0))
-                            .px_2p5()
-                            .rounded_lg()
-                            .bg(t.bg_canvas)
-                            .border_1()
-                            .border_color(t.border_strong)
-                            .flex()
-                            .items_center()
-                            .justify_between()
-                            .cursor_pointer()
-                            .hover(|s| s.border_color(t.accent).text_color(t.text_primary))
-                            .when(collapsed, |el| {
-                                el.tooltip(StermTooltip::with_shortcut(
-                                    "Quick Connect & Omnibar",
-                                    self.settings.keybindings.display(ShortcutAction::CommandPalette),
-                                    t,
-                                ))
-                            })
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.open_command_palette(window, cx);
-                            }))
-                            .child(
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .gap_2()
-                                    .text_xs()
-                                    .text_color(t.text_muted)
-                                    .child(icon_svg(Icon::Search, 13.0, t.text_muted))
-                                    .when(!collapsed, |el| el.child("Quick Connect")),
-                            )
                             .when(!collapsed, |el| {
                                 el.child(
                                     div()
                                         .text_size(px(10.0))
-                                        .font_family("Consolas")
-                                        .text_color(t.text_muted)
-                                        .child(
-                                            self.settings
-                                                .keybindings
-                                                .display(ShortcutAction::CommandPalette),
-                                        ),
+                                        .font_weight(gpui::FontWeight::SEMIBOLD)
+                                        .text_color(t.text_secondary)
+                                        .child("OPERATIONS"),
                                 )
+                            })
+                            .when(!narrow, |el| {
+                                el.child(
+                                    div()
+                                        .id("collapse-sidebar")
+                                        .size(px(28.0))
+                                        .rounded_md()
+                                        .flex()
+                                        .items_center()
+                                        .justify_center()
+                                        .cursor_pointer()
+                                        .hover(|s| s.bg(t.bg_hover))
+                                        .tooltip(StermTooltip::text(
+                                            if collapsed {
+                                                "Expand sidebar"
+                                            } else {
+                                                "Collapse sidebar"
+                                            },
+                                            t,
+                                        ))
+                                        .on_click(
+                                            cx.listener(|this, _, _, cx| this.toggle_sidebar(cx)),
+                                        )
+                                        .child(icon_svg(Icon::Sidebar, 15.0, t.text_muted)),
+                                )
+                            })
+                            .when(narrow, |el| {
+                                el.child(icon_svg(Icon::Terminal, 18.0, t.accent))
                             }),
                     )
-                    // 5 Primary Vault Nav Items
                     .children(nav_items.into_iter().map(|(target, icon, label, badge)| {
-                        let active = in_vault && self.page == target;
-                        let icon_color = if active { t.accent } else { t.text_muted };
+                        let active = if in_vault {
+                            self.page == target
+                        } else {
+                            target == AdminPage::Terminal
+                        };
+                        let icon_color = if active {
+                            gpui::white()
+                        } else {
+                            t.text_secondary
+                        };
                         div()
                             .id(("nav", target as usize))
                             .relative()
                             .w_full()
-                            .h(px(34.0))
+                            .h(px(38.0))
                             .px_2p5()
                             .rounded_lg()
                             .flex()
@@ -8112,7 +8499,7 @@ impl Render for StermAdminApp {
                             .justify_between()
                             .cursor_pointer()
                             .bg(if active {
-                                t.accent_soft
+                                t.accent_solid
                             } else {
                                 gpui::transparent_black()
                             })
@@ -8125,21 +8512,17 @@ impl Render for StermAdminApp {
                                 }
                             })
                             .when(collapsed, |el| el.tooltip(StermTooltip::text(label, t)))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.navigate_to(target, cx);
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                if target == AdminPage::Terminal
+                                    && let Some(ws) = this
+                                        .active_workspace_tab()
+                                        .or_else(|| this.workspace_tabs.last())
+                                {
+                                    this.select_workspace_tab(Some(ws.id.clone()), window, cx);
+                                } else {
+                                    this.navigate_to(target, cx);
+                                }
                             }))
-                            .when(active, |el| {
-                                el.child(
-                                    div()
-                                        .absolute()
-                                        .left_0()
-                                        .top(px(7.0))
-                                        .bottom(px(7.0))
-                                        .w(px(3.0))
-                                        .rounded_full()
-                                        .bg(t.accent),
-                                )
-                            })
                             .child(
                                 div()
                                     .flex()
@@ -8163,9 +8546,14 @@ impl Render for StermAdminApp {
                                         .px_1p5()
                                         .py(px(1.0))
                                         .rounded_full()
+                                        .text_color(if active {
+                                            t.accent
+                                        } else {
+                                            t.text_secondary
+                                        })
                                         .bg(if active { t.bg_card } else { t.bg_subtle })
                                         .text_size(px(10.0))
-                                        .font_family("Consolas")
+                                        .font_family("JetBrains Mono")
                                         .child(count.to_string()),
                                 )
                             })
@@ -8246,13 +8634,17 @@ impl Render for StermAdminApp {
                                 el.child(
                                     div()
                                         .text_size(px(10.0))
-                                        .font_family("Consolas")
+                                        .font_family("JetBrains Mono")
                                         .text_color(if self.sync_status.signed_in {
                                             t.success
                                         } else {
                                             t.text_muted
                                         })
-                                        .child(if self.sync_status.signed_in { "ON" } else { "OFF" }),
+                                        .child(if self.sync_status.signed_in {
+                                            "ON"
+                                        } else {
+                                            "OFF"
+                                        }),
                                 )
                             }),
                     )
@@ -8270,11 +8662,15 @@ impl Render for StermAdminApp {
                             .gap_2p5()
                             .cursor_pointer()
                             .bg(if active {
-                                t.accent_soft
+                                t.accent_solid
                             } else {
                                 gpui::transparent_black()
                             })
-                            .text_color(if active { t.accent } else { t.text_muted })
+                            .text_color(if active {
+                                gpui::white()
+                            } else {
+                                t.text_secondary
+                            })
                             .hover(|s| {
                                 if active {
                                     s
@@ -8282,14 +8678,16 @@ impl Render for StermAdminApp {
                                     s.bg(t.bg_subtle).text_color(t.text_primary)
                                 }
                             })
-                            .when(collapsed, |el| el.tooltip(StermTooltip::text("Settings", t)))
+                            .when(collapsed, |el| {
+                                el.tooltip(StermTooltip::text("Settings", t))
+                            })
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.navigate_to(AdminPage::Settings, cx);
                             }))
                             .child(icon_svg(
                                 Icon::Settings,
                                 14.0,
-                                if active { t.accent } else { t.text_muted },
+                                if active { gpui::white() } else { t.text_muted },
                             ))
                             .when(!collapsed, |el| {
                                 el.child(
@@ -8339,7 +8737,11 @@ impl Render for StermAdminApp {
                 .w(if collapsed { px(58.0) } else { px(208.0) })
                 .into_any_element()
         } else {
-            let (from_w, to_w) = if collapsed { (208.0, 58.0) } else { (58.0, 208.0) };
+            let (from_w, to_w) = if collapsed {
+                (208.0, 58.0)
+            } else {
+                (58.0, 208.0)
+            };
             sidebar_inner
                 .with_animation(
                     ("sidebar-slide", sidebar_epoch),
@@ -8354,216 +8756,77 @@ impl Render for StermAdminApp {
             .h(px(44.0))
             .w_full()
             .flex_shrink_0()
-            .bg(t.bg_sidebar)
+            .bg(t.bg_card)
             .border_b_1()
             .border_color(t.border)
-            .px_2p5()
+            .px_4()
             .flex()
             .items_center()
             .justify_between()
             .gap_2()
-            // Left: [Vault] + Live Terminal Workspace Tabs + [+]
             .child(
                 div()
                     .flex()
                     .items_center()
-                    .gap_1()
-                    .min_w_0()
-                    .flex_1()
-                    .overflow_hidden()
-                    .child(
-                        div()
-                            .id("top-tab-vault")
-                            .px_3()
-                            .py_1()
-                            .rounded_lg()
-                            .flex()
-                            .items_center()
-                            .gap_1p5()
-                            .text_xs()
-                            .font_weight(gpui::FontWeight::MEDIUM)
-                            .cursor_pointer()
-                            .bg(if in_vault {
-                                t.accent_soft
-                            } else {
-                                gpui::transparent_black()
-                            })
-                            .text_color(if in_vault {
-                                t.accent
-                            } else {
-                                t.text_secondary
-                            })
-                            .hover(|s| {
-                                if in_vault {
-                                    s
-                                } else {
-                                    s.bg(t.bg_subtle).text_color(t.text_primary)
-                                }
-                            })
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.select_workspace_tab(None, window, cx);
-                            }))
-                            .child("▤")
-                            .child("Vault"),
-                    )
-                    .children(self.workspace_tabs.iter().enumerate().map(|(ix, ws)| {
-                        let is_selected =
-                            self.active_workspace_tab_id.as_deref() == Some(ws.id.as_str());
-                        let pane_ids = collect_pane_ids(&ws.root);
-                        let pane_count = pane_ids.len();
-                        let any_connected = pane_ids.iter().any(|pid| {
-                            self.terminal_tabs
-                                .iter()
-                                .any(|p| &p.tab_id == pid && p.connected)
-                        });
-                        let any_connecting = pane_ids.iter().any(|pid| {
-                            self.terminal_tabs.iter().any(|p| {
-                                &p.tab_id == pid
-                                    && !p.connected
-                                    && p.status_line == "Connecting..."
-                            })
-                        });
-                        let wid_sel = ws.id.clone();
-                        let wid_drag = ws.id.clone();
-                        let wid_drop = ws.id.clone();
-                        let wid_close = ws.id.clone();
-                        let title_drag = ws.title.clone();
-                        let theme_mode_drag = self.settings.theme_mode;
-                        let accent_drop = t.accent;
-                        let close_sc = self.settings.keybindings.display(ShortcutAction::CloseTab);
-
-                        div()
-                            .id(("ws-tab", ix))
-                            .max_w(px(210.0))
-                            .px_2p5()
-                            .py_1()
-                            .rounded_lg()
-                            .border_1()
-                            .border_color(if is_selected {
-                                t.border_strong
-                            } else {
-                                gpui::transparent_black()
-                            })
-                            .bg(if is_selected {
-                                t.bg_card
-                            } else {
-                                gpui::transparent_black()
-                            })
-                            .text_color(if is_selected {
-                                t.text_primary
-                            } else {
-                                t.text_secondary
-                            })
-                            .flex()
-                            .items_center()
-                            .gap_1p5()
-                            .text_xs()
-                            .font_weight(gpui::FontWeight::MEDIUM)
-                            .cursor_pointer()
-                            .hover(|s| {
-                                if is_selected {
-                                    s
-                                } else {
-                                    s.bg(t.bg_subtle).text_color(t.text_primary)
-                                }
-                            })
-                            .on_drag(
-                                DraggedWorkspaceTab {
-                                    tab_id: wid_drag,
-                                    label: title_drag,
-                                },
-                                move |dragged, pos, _, cx| {
-                                    cx.new(|_| {
-                                        DragTabPill::new(
-                                            dragged.label.clone(),
-                                            pos,
-                                            theme_mode_drag,
-                                        )
-                                    })
-                                },
-                            )
-                            .drag_over::<DraggedWorkspaceTab>(move |s, _, _, _| {
-                                s.border_color(accent_drop)
-                            })
-                            .on_drop(cx.listener(
-                                move |this, dragged: &DraggedWorkspaceTab, _, cx| {
-                                    this.reorder_workspace_tabs(&dragged.tab_id, &wid_drop, cx);
-                                },
-                            ))
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                this.select_workspace_tab(Some(wid_sel.clone()), window, cx);
-                            }))
-                            .child(div().w(px(6.0)).h(px(6.0)).rounded_full().bg(
-                                if any_connected {
-                                    t.success
-                                } else if any_connecting {
-                                    t.warning
-                                } else {
-                                    t.danger
-                                },
-                            ))
-                            .child(div().truncate().child(ws.title.clone()))
-                            .when(pane_count > 1, |el| {
-                                el.child(
-                                    div()
-                                        .px_1()
-                                        .rounded_sm()
-                                        .bg(t.bg_subtle)
-                                        .text_size(px(9.0))
-                                        .font_family("Consolas")
-                                        .text_color(t.text_muted)
-                                        .child(format!("{pane_count}p")),
-                                )
-                            })
-                            .child(
-                                div()
-                                    .id(("ws-tab-close", ix))
-                                    .ml_0p5()
-                                    .px_1()
-                                    .rounded_sm()
-                                    .text_size(px(10.0))
-                                    .text_color(t.text_muted)
-                                    .hover(|s| s.bg(t.danger_soft).text_color(t.danger))
-                                    .tooltip(StermTooltip::with_shortcut(
-                                        "Close Tab",
-                                        close_sc,
-                                        t,
-                                    ))
-                                    .on_mouse_down(MouseButton::Left, |_, _, cx| {
-                                        cx.stop_propagation();
-                                    })
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        cx.stop_propagation();
-                                        this.close_workspace_tab(wid_close.clone(), cx);
-                                    }))
-                                    .child("✕"),
-                            )
-                    }))
-                    .child(
-                        div()
-                            .id("top-tab-new-qc")
-                            .px_2()
-                            .py_1()
-                            .rounded_lg()
-                            .text_xs()
-                            .text_color(t.text_muted)
-                            .cursor_pointer()
-                            .hover(|s| s.bg(t.bg_subtle).text_color(t.text_primary))
-                            .tooltip(StermTooltip::text("Quick SSH Connect", t))
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.open_quick_connect_modal(cx);
-                            }))
-                            .child("+"),
-                    ),
+                    .gap_2()
+                    .child(icon_svg(Icon::Terminal, 18.0, t.accent))
+                    .when(!narrow, |el| {
+                        el.child(
+                            div()
+                                .text_sm()
+                                .font_weight(gpui::FontWeight::SEMIBOLD)
+                                .child("SSH Admin Studio"),
+                        )
+                    }),
             )
-            // Right: Active-only Dynamic Transfer Island + Quick Connect CTA
+            .child(
+                div()
+                    .id("header-command-search")
+                    .flex_1()
+                    .max_w(px(400.0))
+                    .min_w_0()
+                    .overflow_hidden()
+                    .h(px(30.0))
+                    .px_3()
+                    .rounded_lg()
+                    .bg(t.bg_subtle)
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .cursor_pointer()
+                    .hover(|s| s.bg(t.bg_hover))
+                    .on_click(
+                        cx.listener(|this, _, window, cx| this.open_command_palette(window, cx)),
+                    )
+                    .child(icon_svg(Icon::Search, 14.0, t.text_muted))
+                    .child(
+                        div()
+                            .flex_1()
+                            .truncate()
+                            .text_xs()
+                            .text_color(t.text_secondary)
+                            .child("Search hosts, workspaces, or actions…"),
+                    )
+                    .when(!narrow, |el| {
+                        el.child(
+                            div().text_size(px(10.0)).text_color(t.text_muted).child(
+                                self.settings
+                                    .keybindings
+                                    .display(ShortcutAction::CommandPalette),
+                            ),
+                        )
+                    }),
+            )
+            // Workspace actions
             .child(
                 div()
                     .flex()
                     .items_center()
                     .gap_2()
                     .flex_shrink_0()
-                    .when(is_loading, |el| el.child(loading_dots("hdr-load", t.accent)))
+                    .when(is_loading, |el| {
+                        el.child(loading_dots("hdr-load", t.accent))
+                    })
                     .when(has_transfers, |el| {
                         let (island_dot, island_text) =
                             if let Some(tr) = self.sftp_state.active_transfer() {
@@ -8641,7 +8904,7 @@ impl Render for StermAdminApp {
                                 this.open_local_shell(None, None, Some(window), cx);
                             }))
                             .child(icon_svg(Icon::Terminal, 13.0, t.text_secondary))
-                            .child("Local"),
+                            .when(!narrow, |el| el.child("Local")),
                     )
                     .child(
                         div()
@@ -8658,8 +8921,197 @@ impl Render for StermAdminApp {
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.open_quick_connect_modal(cx);
                             }))
-                            .child("+ Connect"),
+                            .child("Quick Connect"),
                     ),
+            );
+
+        let session_strip = div()
+            .id("session-strip")
+            .h(px(40.0))
+            .w_full()
+            .flex_shrink_0()
+            .px_4()
+            .flex()
+            .items_center()
+            .gap_1()
+            .overflow_x_scroll()
+            .bg(t.bg_sidebar)
+            .border_b_1()
+            .border_color(t.border)
+            .child(
+                div()
+                    .id("top-tab-vault")
+                    .px_3()
+                    .py_1()
+                    .rounded_lg()
+                    .flex()
+                    .items_center()
+                    .gap_1p5()
+                    .text_xs()
+                    .font_weight(gpui::FontWeight::MEDIUM)
+                    .cursor_pointer()
+                    .bg(if in_vault {
+                        t.accent_soft
+                    } else {
+                        gpui::transparent_black()
+                    })
+                    .text_color(if in_vault { t.accent } else { t.text_secondary })
+                    .hover(|s| {
+                        if in_vault {
+                            s
+                        } else {
+                            s.bg(t.bg_subtle).text_color(t.text_primary)
+                        }
+                    })
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.select_workspace_tab(None, window, cx);
+                    }))
+                    .child(icon_svg(
+                        Icon::Shield,
+                        13.0,
+                        if in_vault { t.accent } else { t.text_secondary },
+                    ))
+                    .child("Vault"),
+            )
+            .children(self.workspace_tabs.iter().enumerate().map(|(ix, ws)| {
+                let is_selected = self.active_workspace_tab_id.as_deref() == Some(ws.id.as_str());
+                let pane_ids = collect_pane_ids(&ws.root);
+                let pane_count = pane_ids.len();
+                let any_connected = pane_ids.iter().any(|pid| {
+                    self.terminal_tabs
+                        .iter()
+                        .any(|p| &p.tab_id == pid && p.connected)
+                });
+                let any_connecting = pane_ids.iter().any(|pid| {
+                    self.terminal_tabs.iter().any(|p| {
+                        &p.tab_id == pid && !p.connected && p.status_line == "Connecting..."
+                    })
+                });
+                let wid_sel = ws.id.clone();
+                let wid_drag = ws.id.clone();
+                let wid_drop = ws.id.clone();
+                let wid_close = ws.id.clone();
+                let title_drag = ws.title.clone();
+                let theme_mode_drag = self.settings.theme_mode;
+                let accent_drop = t.accent;
+                let close_sc = self.settings.keybindings.display(ShortcutAction::CloseTab);
+
+                div()
+                    .id(("ws-tab", ix))
+                    .max_w(px(210.0))
+                    .px_2p5()
+                    .py_1()
+                    .rounded_lg()
+                    .border_1()
+                    .border_color(if is_selected {
+                        t.border_strong
+                    } else {
+                        gpui::transparent_black()
+                    })
+                    .bg(if is_selected {
+                        t.bg_card
+                    } else {
+                        gpui::transparent_black()
+                    })
+                    .text_color(if is_selected {
+                        t.text_primary
+                    } else {
+                        t.text_secondary
+                    })
+                    .flex()
+                    .items_center()
+                    .gap_1p5()
+                    .text_xs()
+                    .font_weight(gpui::FontWeight::MEDIUM)
+                    .cursor_pointer()
+                    .hover(|s| {
+                        if is_selected {
+                            s
+                        } else {
+                            s.bg(t.bg_subtle).text_color(t.text_primary)
+                        }
+                    })
+                    .on_drag(
+                        DraggedWorkspaceTab {
+                            tab_id: wid_drag,
+                            label: title_drag,
+                        },
+                        move |dragged, pos, _, cx| {
+                            cx.new(|_| {
+                                DragTabPill::new(dragged.label.clone(), pos, theme_mode_drag)
+                            })
+                        },
+                    )
+                    .drag_over::<DraggedWorkspaceTab>(move |s, _, _, _| s.border_color(accent_drop))
+                    .on_drop(
+                        cx.listener(move |this, dragged: &DraggedWorkspaceTab, _, cx| {
+                            this.reorder_workspace_tabs(&dragged.tab_id, &wid_drop, cx);
+                        }),
+                    )
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.select_workspace_tab(Some(wid_sel.clone()), window, cx);
+                    }))
+                    .child(
+                        div()
+                            .w(px(6.0))
+                            .h(px(6.0))
+                            .rounded_full()
+                            .bg(if any_connected {
+                                t.success
+                            } else if any_connecting {
+                                t.warning
+                            } else {
+                                t.danger
+                            }),
+                    )
+                    .child(div().truncate().child(ws.title.clone()))
+                    .when(pane_count > 1, |el| {
+                        el.child(
+                            div()
+                                .px_1()
+                                .rounded_sm()
+                                .bg(t.bg_subtle)
+                                .text_size(px(9.0))
+                                .font_family("JetBrains Mono")
+                                .text_color(t.text_muted)
+                                .child(format!("{pane_count}p")),
+                        )
+                    })
+                    .child(
+                        div()
+                            .id(("ws-tab-close", ix))
+                            .ml_0p5()
+                            .px_1()
+                            .rounded_sm()
+                            .text_size(px(10.0))
+                            .text_color(t.text_muted)
+                            .hover(|s| s.bg(t.danger_soft).text_color(t.danger))
+                            .tooltip(StermTooltip::with_shortcut("Close Tab", close_sc, t))
+                            .on_mouse_down(MouseButton::Left, |_, _, cx| {
+                                cx.stop_propagation();
+                            })
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                cx.stop_propagation();
+                                this.close_workspace_tab(wid_close.clone(), cx);
+                            }))
+                            .child("✕"),
+                    )
+            }))
+            .child(
+                div()
+                    .id("top-tab-new-qc")
+                    .px_2()
+                    .py_1()
+                    .rounded_lg()
+                    .text_xs()
+                    .text_color(t.text_muted)
+                    .cursor_pointer()
+                    .hover(|s| s.bg(t.bg_subtle).text_color(t.text_primary))
+                    .tooltip(StermTooltip::text("Quick SSH Connect", t))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.open_quick_connect_modal(cx);
+                    }))
+                    .child("+"),
             );
 
         let page_body = if let Some(ws_id) = self.active_workspace_tab_id.clone() {
@@ -8667,12 +9119,16 @@ impl Render for StermAdminApp {
                 .into_any_element()
         } else {
             match self.page {
+                AdminPage::Dashboard => self.render_dashboard(&t, narrow, cx).into_any_element(),
+                AdminPage::Terminal => self.render_terminal_landing(&t, cx).into_any_element(),
                 AdminPage::Hosts => self.render_servers_page(&t, cx).into_any_element(),
                 AdminPage::Sftp => self.render_sftp_page(&t, cx).into_any_element(),
                 AdminPage::Snippets => self.render_snippets_page(&t, cx).into_any_element(),
-                AdminPage::Tunnels => self.render_tunnels_page(&t, cx).into_any_element(),
+                AdminPage::Tunnels => self.render_tunnels_page(&t, window.viewport_size().width >= px(1180.0), cx).into_any_element(),
                 AdminPage::Keychain => self.render_keychain_page(&t, cx).into_any_element(),
-                AdminPage::Settings => self.render_settings_page(&t, cx).into_any_element(),
+                AdminPage::Settings => self
+                    .render_settings_page(&t, window.viewport_size().width < px(800.0), cx)
+                    .into_any_element(),
             }
         };
 
@@ -8685,6 +9141,7 @@ impl Render for StermAdminApp {
         let mut root = div()
             .size_full()
             .relative()
+            .font_family("Inter")
             .track_focus(&self.app_focus)
             .on_key_down(cx.listener(Self::handle_global_key_down))
             .flex()
@@ -8699,8 +9156,15 @@ impl Render for StermAdminApp {
                     .flex()
                     .flex_col()
                     .child(top_tab_bar)
+                    .when(!self.workspace_tabs.is_empty(), |el| {
+                        el.child(session_strip)
+                    })
                     .when(is_loading, |el| {
-                        el.child(indeterminate_bar("global-top-loader", t.bg_subtle, t.accent))
+                        el.child(indeterminate_bar(
+                            "global-top-loader",
+                            t.bg_subtle,
+                            t.accent,
+                        ))
                     })
                     .when_some(self.toast.clone(), |el, (msg, is_err)| {
                         let toast_epoch = self.toast_epoch;
@@ -8712,7 +9176,11 @@ impl Render for StermAdminApp {
                                 .py_1p5()
                                 .rounded_lg()
                                 .border_1()
-                                .bg(if is_err { t.danger_soft } else { t.success_soft })
+                                .bg(if is_err {
+                                    t.danger_soft
+                                } else {
+                                    t.success_soft
+                                })
                                 .border_color(if is_err { t.danger } else { t.success })
                                 .text_xs()
                                 .text_color(if is_err { t.danger } else { t.success })
@@ -8745,7 +9213,13 @@ impl Render for StermAdminApp {
                             .flex_1()
                             .min_h_0()
                             .min_w_0()
-                            .p(if in_vault { px(16.0) } else { px(6.0) })
+                            .p(if !in_vault {
+                                px(10.0)
+                            } else if narrow {
+                                px(14.0)
+                            } else {
+                                px(22.0)
+                            })
                             .child(animated_page),
                     ),
             );
@@ -8755,7 +9229,7 @@ impl Render for StermAdminApp {
         }
 
         if let Some(modal) = self.modal.clone() {
-            root = root.child(self.render_modal(&t, modal, cx));
+            root = root.child(self.render_modal(&t, modal, window, cx));
         }
 
         root.into_any_element()

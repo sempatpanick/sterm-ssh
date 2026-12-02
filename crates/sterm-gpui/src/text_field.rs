@@ -2003,7 +2003,7 @@ impl Render for TextField {
             .relative()
             .w_full()
             .border_1()
-            .bg(t.bg_card)
+            .bg(if focused { t.bg_card } else { t.bg_subtle })
             .border_color(if focused { t.accent } else { t.border_strong })
             .when(focused, |el| el.shadow_sm())
             .text_color(t.text_primary)
@@ -2033,7 +2033,7 @@ impl Render for TextField {
                 .max_h(px(280.0))
                 .flex()
                 .flex_col()
-                .font_family("Consolas")
+                .font_family("JetBrains Mono")
                 .overflow_hidden()
                 .on_scroll_wheel(cx.listener(Self::handle_scroll_wheel));
         } else if self.compact {
@@ -2059,7 +2059,7 @@ impl Render for TextField {
         }
 
         if self.monospace && !self.multiline {
-            base = base.font_family("Consolas");
+            base = base.font_family("JetBrains Mono");
         }
 
         base.child(text_el).children(focus_bar)

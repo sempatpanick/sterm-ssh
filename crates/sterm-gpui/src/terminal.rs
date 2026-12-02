@@ -190,6 +190,7 @@ struct CommandLearning {
 /// Tracks hyperlinks, working-directory notifications, and shell prompt markers.
 #[derive(Debug, Default)]
 pub struct Osc8Tracker {
+    cursor_report: Option<(u16, u16)>,
     active: Option<(bool, usize, u16, String)>,
     links: Vec<Osc8LinkEntry>,
     discarded_rows: usize,
@@ -369,6 +370,19 @@ impl Osc8Tracker {
 }
 
 impl vt100::Callbacks for Osc8Tracker {
+    fn unhandled_csi(
+        &mut self,
+        screen: &mut vt100::Screen,
+        first: Option<u8>,
+        second: Option<u8>,
+        params: &[&[u16]],
+        command: char,
+    ) {
+        if command == 'n' && first.is_none() && second.is_none() && params == [&[6][..]] {
+            self.cursor_report = Some(screen.cursor_position());
+        }
+    }
+
     fn unhandled_osc(&mut self, screen: &mut vt100::Screen, params: &[&[u8]]) {
         if params.first().copied() == Some(b"133") {
             if !screen.alternate_screen() {
@@ -481,6 +495,7 @@ pub struct TerminalTab {
     pub username: String,
     pub theme_id: Option<String>,
     pub connected: bool,
+    pub connected_since: Option<std::time::Instant>,
     pub is_auth_error: bool,
     pub last_error: Option<String>,
     pub status_line: String,
@@ -548,6 +563,7 @@ impl TerminalTab {
             username,
             theme_id: None,
             connected: false,
+            connected_since: None,
             is_auth_error: false,
             last_error: None,
             status_line: "Connecting...".to_string(),
@@ -600,6 +616,7 @@ impl TerminalTab {
             username: "local".into(),
             theme_id: None,
             connected: true,
+            connected_since: None,
             is_auth_error: false,
             last_error: None,
             status_line: "Live · Local PTY".to_string(),
@@ -969,6 +986,11 @@ impl TerminalTab {
             (self.active_match_idx + self.search_matches.len() - 1) % self.search_matches.len();
         let abs_r = self.search_matches[self.active_match_idx].0;
         self.scroll_to_abs_row(abs_r);
+    }
+
+    pub fn take_cursor_report(&mut self) -> Option<String> {
+        let (row, col) = self.parser.callbacks_mut().cursor_report.take()?;
+        Some(format!("\x1b[{};{}R", u32::from(row) + 1, u32::from(col) + 1))
     }
 
     pub fn feed_bytes(&mut self, bytes: &[u8]) {
@@ -2559,6 +2581,21 @@ pub fn strip_ansi_for_log(bytes: &[u8]) -> String {
 mod tests {
     use super::*;
     use gpui::Modifiers;
+
+    #[test]
+    fn local_pty_cursor_query_can_cross_output_chunks() {
+        let mut tab = TerminalTab::local_shell(
+            "pane".into(),
+            "Shell".into(),
+            "session".into(),
+            "cmd.exe".into(),
+        );
+        tab.feed_bytes(b"abc\x1b[");
+        assert!(tab.take_cursor_report().is_none());
+        tab.feed_bytes(b"6nxyz");
+        assert_eq!(tab.take_cursor_report().as_deref(), Some("\x1b[1;4R"));
+        assert!(tab.take_cursor_report().is_none());
+    }
 
     #[test]
     fn encodes_ctrl_c_and_arrows() {

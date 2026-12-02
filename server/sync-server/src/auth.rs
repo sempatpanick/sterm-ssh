@@ -20,13 +20,21 @@ use crate::AppState;
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Claims {
     pub sub: String,
+    #[serde(default)]
+    pub device: String,
     pub email: String,
     pub exp: usize,
 }
 
-fn issue_token(account_id: &str, email: &str, secret: &str) -> Result<String, StatusCode> {
+fn issue_token(
+    account_id: &str,
+    email: &str,
+    device: String,
+    secret: &str,
+) -> Result<String, StatusCode> {
     let exp = (Utc::now().timestamp() + 60 * 60 * 24 * 30) as usize; // 30 days
     let claims = Claims {
+        device,
         sub: account_id.to_string(),
         email: email.to_string(),
         exp,
@@ -36,7 +44,33 @@ fn issue_token(account_id: &str, email: &str, secret: &str) -> Result<String, St
     encode(&Header::default(), &claims, &key).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
 }
 
-pub fn verify_bearer(headers: &axum::http::HeaderMap, secret: &str) -> Result<Claims, StatusCode> {
+fn new_session(
+    account: &str,
+    email: &str,
+    headers: &axum::http::HeaderMap,
+    state: &AppState,
+) -> Result<String, StatusCode> {
+    let id = Uuid::now_v7().to_string();
+    let name = headers
+        .get("x-sterm-device")
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && s.len() <= 80)
+        .unwrap_or("STerm client");
+    let expires = Utc::now().timestamp() + 30 * 86400;
+    state
+        .db
+        .lock()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+        .register_device(account, &id, name, expires)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    issue_token(account, email, id, &state.jwt_secret)
+}
+
+pub fn verify_bearer(
+    headers: &axum::http::HeaderMap,
+    state: &AppState,
+) -> Result<Claims, StatusCode> {
     let auth_header = headers
         .get(axum::http::header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
@@ -46,12 +80,38 @@ pub fn verify_bearer(headers: &axum::http::HeaderMap, secret: &str) -> Result<Cl
         .strip_prefix("Bearer ")
         .ok_or(StatusCode::UNAUTHORIZED)?;
 
-    let key = DecodingKey::from_secret(secret.as_bytes())
+    let key = DecodingKey::from_secret(state.jwt_secret.as_bytes())
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let data = decode::<Claims>(token, &key, &Validation::default())
         .map_err(|_| StatusCode::UNAUTHORIZED)?;
 
-    Ok(data.claims)
+    let mut claims = data.claims;
+    let db = state
+        .db
+        .lock()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    if claims.device.is_empty() {
+        // Give previously issued tokens a stable, revocable session without storing the bearer.
+        claims.device = format!(
+            "legacy-{}",
+            base64::engine::general_purpose::URL_SAFE_NO_PAD
+                .encode(Sha256::digest(token.as_bytes()))
+        );
+        db.register_device(
+            &claims.sub,
+            &claims.device,
+            "STerm client (legacy)",
+            claims.exp as i64,
+        )
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    }
+    if !db
+        .touch_device(&claims.sub, &claims.device, claims.exp as i64)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+    {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
+    Ok(claims)
 }
 
 /// Returns the account's KDF salt & params, or a deterministic dummy salt on unknown email
@@ -82,6 +142,7 @@ pub async fn get_salt(
 
 pub async fn register(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Json(req): Json<RegisterRequest>,
 ) -> Result<(StatusCode, Json<AuthResponse>), (StatusCode, String)> {
     let email = req.email.trim().to_lowercase();
@@ -121,7 +182,7 @@ pub async fn register(
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     }
 
-    let token = issue_token(&account_id, &email, &state.jwt_secret)
+    let token = new_session(&account_id, &email, &headers, &state)
         .map_err(|s| (s, "token error".into()))?;
 
     Ok((
@@ -139,6 +200,7 @@ pub async fn register(
 
 pub async fn login(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Json(req): Json<LoginRequest>,
 ) -> Result<Json<AuthResponse>, (StatusCode, String)> {
     let email = req.email.trim().to_lowercase();
@@ -159,7 +221,7 @@ pub async fn login(
         .verify_password(req.auth_key_b64.as_bytes(), &parsed_hash)
         .map_err(|_| (StatusCode::UNAUTHORIZED, "invalid credentials".into()))?;
 
-    let token = issue_token(&acc.id, &acc.email, &state.jwt_secret)
+    let token = new_session(&acc.id, &acc.email, &headers, &state)
         .map_err(|s| (s, "token error".into()))?;
 
     Ok(Json(AuthResponse {
@@ -176,7 +238,7 @@ pub async fn get_me(
     State(state): State<AppState>,
     headers: axum::http::HeaderMap,
 ) -> Result<Json<AccountProfile>, StatusCode> {
-    let claims = verify_bearer(&headers, &state.jwt_secret)?;
+    let claims = verify_bearer(&headers, &state)?;
     let db = state.db.lock().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let (acc, created_at) = db
         .find_account_by_id(&claims.sub)
@@ -199,8 +261,7 @@ pub async fn change_password(
     headers: axum::http::HeaderMap,
     Json(req): Json<ChangePasswordRequest>,
 ) -> Result<Json<AuthResponse>, (StatusCode, String)> {
-    let claims = verify_bearer(&headers, &state.jwt_secret)
-        .map_err(|s| (s, "unauthorized".into()))?;
+    let claims = verify_bearer(&headers, &state).map_err(|s| (s, "unauthorized".into()))?;
 
     let acc = {
         let db = state
@@ -239,7 +300,7 @@ pub async fn change_password(
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     }
 
-    let token = issue_token(&acc.id, &acc.email, &state.jwt_secret)
+    let token = issue_token(&acc.id, &acc.email, claims.device, &state.jwt_secret)
         .map_err(|s| (s, "token error".into()))?;
 
     Ok(Json(AuthResponse {
@@ -257,8 +318,7 @@ pub async fn delete_account(
     headers: axum::http::HeaderMap,
     Json(req): Json<DeleteAccountRequest>,
 ) -> Result<StatusCode, (StatusCode, String)> {
-    let claims = verify_bearer(&headers, &state.jwt_secret)
-        .map_err(|s| (s, "unauthorized".into()))?;
+    let claims = verify_bearer(&headers, &state).map_err(|s| (s, "unauthorized".into()))?;
 
     let acc = {
         let db = state
@@ -284,5 +344,41 @@ pub async fn delete_account(
     db.delete_account(&acc.id)
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn devices(
+    State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
+) -> Result<Json<Vec<core_sync::protocol::PeerDevice>>, StatusCode> {
+    let claims = verify_bearer(&headers, &state)?;
+    let db = state
+        .db
+        .lock()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    db.devices(&claims.sub, &claims.device)
+        .map(Json)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+}
+
+pub async fn revoke_device(
+    State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
+    axum::extract::Path(id): axum::extract::Path<String>,
+) -> Result<StatusCode, StatusCode> {
+    let claims = verify_bearer(&headers, &state)?;
+    if claims.device == id {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    let mut db = state
+        .db
+        .lock()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let count = db
+        .revoke_devices(&claims.sub, &claims.device, &id)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    if count == 0 && id != "others" {
+        return Err(StatusCode::NOT_FOUND);
+    }
     Ok(StatusCode::NO_CONTENT)
 }

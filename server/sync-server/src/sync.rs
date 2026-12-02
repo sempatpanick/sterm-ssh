@@ -19,7 +19,7 @@ pub async fn pull_changes(
     headers: HeaderMap,
     Query(q): Query<PullQuery>,
 ) -> Result<Json<SyncPullResponse>, StatusCode> {
-    let claims = verify_bearer(&headers, &state.jwt_secret)?;
+    let claims = verify_bearer(&headers, &state)?;
     let db = state.db.lock().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let (items, server_seq) = db
         .pull_changes(&claims.sub, q.since)
@@ -32,11 +32,12 @@ pub async fn push_changes(
     headers: HeaderMap,
     Json(req): Json<SyncPushRequest>,
 ) -> Result<Json<SyncPushResponse>, StatusCode> {
-    let claims = verify_bearer(&headers, &state.jwt_secret)?;
+    let claims = verify_bearer(&headers, &state)?;
     let mut db = state.db.lock().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let (acks, server_seq) = db
         .push_items(&claims.sub, &req.items)
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    if acks.len()!=req.items.len(){return Err(StatusCode::CONFLICT);}
     let synced = acks
         .into_iter()
         .map(|(id, sync_revision)| SyncedAck { id, sync_revision })

@@ -1,3 +1,4 @@
+use crate::ConnectionEndpoint;
 use std::net::{Ipv4Addr, Ipv6Addr};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -38,6 +39,12 @@ use crate::{SshError, SshResult};
 /// Callback bridge between the pure-Rust SSH engine and the Vault + UI prompts.
 #[async_trait]
 pub trait HostKeyVerifier: Send + Sync {
+    fn connection_stage(&self, _stage: &'static str) {}
+
+    fn connection_stage_at(&self, _endpoint: ConnectionEndpoint, stage: &'static str) {
+        self.connection_stage(stage);
+    }
+
     /// Returns the stored SHA-256 fingerprint for `(hostname, port)` if previously trusted.
     async fn lookup_known_host(&self, hostname: &str, port: u16) -> Option<String>;
 
@@ -649,6 +656,7 @@ impl SshSessionManager {
 
     async fn connect_single(
         target: &SshTarget,
+        endpoint: ConnectionEndpoint,
         verifier: Arc<dyn HostKeyVerifier>,
         tunnel: Option<&Handle<StermClientHandler>>,
     ) -> SshResult<(
@@ -687,12 +695,14 @@ impl SshSessionManager {
         let mut handle = match tunnel {
             None => {
                 let addr = format!("{}:{}", target.hostname, target.port);
+                verifier.connection_stage_at(endpoint, "Opening transport");
                 let stream = Self::dial_tcp_or_proxy(
                     &target.hostname,
                     target.port,
                     target.proxy_url.as_deref(),
                 )
                 .await?;
+                verifier.connection_stage_at(endpoint, "Starting SSH handshake");
                 client::connect_stream(config, stream, handler)
                     .await
                     .map_err(|e| match e {
@@ -704,6 +714,7 @@ impl SshSessionManager {
                     })?
             }
             Some(parent_handle) => {
+                verifier.connection_stage_at(endpoint, "Opening bastion channel");
                 let channel = parent_handle
                     .channel_open_direct_tcpip(
                         target.hostname.clone(),
@@ -713,6 +724,7 @@ impl SshSessionManager {
                     )
                     .await
                     .map_err(|e| SshError::ProxyJump(e.to_string()))?;
+                verifier.connection_stage_at(endpoint, "Starting tunneled SSH handshake");
                 client::connect_stream(config, channel.into_stream(), handler)
                     .await
                     .map_err(|e| match e {
@@ -725,7 +737,9 @@ impl SshSessionManager {
             }
         };
 
+        verifier.connection_stage_at(endpoint, "Authenticating");
         Self::authenticate(&mut handle, target, verifier.as_ref()).await?;
+        verifier.connection_stage_at(endpoint, "Authenticated");
         let peer = SshPeer {
             hostname: target.hostname.clone(),
             port: target.port,
@@ -1202,18 +1216,22 @@ impl SshSessionManager {
         let mut jump_handles: Vec<Handle<StermClientHandler>> = Vec::new();
 
         for (index, hop) in req.jump_chain.iter().enumerate() {
+            let endpoint = ConnectionEndpoint::Bastion(index + 1);
             let (h, _, _, _) =
-                Self::connect_single(hop, Arc::clone(&verifier), jump_handles.last())
+                Self::connect_single(hop, endpoint, Arc::clone(&verifier), jump_handles.last())
                     .await
-                    .map_err(|source| SshError::Bastion {
-                        number: index + 1,
-                        source: Box::new(source),
-                    })?;
+                    .map_err(|error| error.at_endpoint(endpoint, index))?;
             jump_handles.push(h);
         }
 
-        let (target_handle, disconnect_reason, remote_forwards, peer) =
-            Self::connect_single(&req.target, verifier, jump_handles.last()).await?;
+        let (target_handle, disconnect_reason, remote_forwards, peer) = Self::connect_single(
+            &req.target,
+            ConnectionEndpoint::Destination,
+            verifier,
+            jump_handles.last(),
+        )
+        .await
+        .map_err(|error| error.at_endpoint(ConnectionEndpoint::Destination, jump_handles.len()))?;
         Ok((
             target_handle,
             jump_handles,
@@ -1275,6 +1293,46 @@ impl SshSessionManager {
         tx.send(ShellControl::Resize { cols, rows })
             .await
             .map_err(|_| SshError::Channel("shell stream closed".into()))
+    }
+
+    pub async fn host_counters(
+        &self,
+        session_id: &str,
+    ) -> SshResult<crate::telemetry::HostCounters> {
+        let handle = self
+            .sessions
+            .get(session_id)
+            .map(|s| Arc::clone(&s.handle))
+            .ok_or_else(|| SshError::SessionNotFound(session_id.into()))?;
+        tokio::time::timeout(std::time::Duration::from_secs(4), async {
+            let mut channel = handle
+                .channel_open_session()
+                .await
+                .map_err(|e| SshError::Channel(e.to_string()))?;
+            channel
+                .exec(true, crate::telemetry::READ_COUNTERS)
+                .await
+                .map_err(|e| SshError::Channel(e.to_string()))?;
+            let mut output = Vec::new();
+            while let Some(msg) = channel.wait().await {
+                match msg {
+                    ChannelMsg::Data { data } if output.len() + data.len() <= 512 => {
+                        output.extend_from_slice(&data)
+                    }
+                    ChannelMsg::Data { .. } | ChannelMsg::Failure => {
+                        return Err(SshError::Channel("Invalid telemetry response".into()));
+                    }
+                    ChannelMsg::ExitStatus { exit_status } if exit_status != 0 => {
+                        return Err(SshError::Channel("Host counters unavailable".into()));
+                    }
+                    ChannelMsg::Close => break,
+                    _ => {}
+                }
+            }
+            crate::telemetry::HostCounters::parse(&output)
+        })
+        .await
+        .map_err(|_| SshError::Channel("Host telemetry timed out".into()))?
     }
 
     /// Opens a multiplexed SFTP subsystem stream over an active SSH session.

@@ -258,6 +258,7 @@ mod tests {
             .as_millis() as i64;
         let sample = vec![
             CommandRecord {
+                group: None,
                 id: "c1".into(),
                 command: "docker compose up -d".into(),
                 label: Some("Start stack".into()),
@@ -268,6 +269,7 @@ mod tests {
                 updated_at: now,
             },
             CommandRecord {
+                group: None,
                 id: "c2".into(),
                 command: "docker ps --format 'table {{.Names}}\\t{{.Status}}'".into(),
                 label: None,

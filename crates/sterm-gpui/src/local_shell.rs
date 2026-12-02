@@ -6,6 +6,16 @@ use core_ssh::types::TerminalEvent;
 use portable_pty::{native_pty_system, CommandBuilder, MasterPty, PtySize};
 use uuid::Uuid;
 
+#[cfg(windows)]
+fn shell_on_path(program: &str) -> Option<std::path::PathBuf> {
+    // ConPTY rebuilds PATH from the registry and can miss a portable shell in the process PATH.
+    let paths = std::env::var_os("PATH")?;
+    std::env::split_paths(&paths)
+        .filter(|dir| dir.is_absolute())
+        .map(|dir| dir.join(program))
+        .find(|candidate| candidate.is_file())
+}
+
 #[derive(Debug, Clone)]
 pub struct LocalShellSpec {
     pub label: String,
@@ -34,11 +44,7 @@ impl LocalShellManager {
         #[cfg(windows)]
         {
             let mut shells = Vec::new();
-            let has_pwsh = std::process::Command::new("pwsh.exe")
-                .arg("--version")
-                .output()
-                .is_ok();
-            if has_pwsh {
+            if shell_on_path("pwsh.exe").is_some() {
                 shells.push(LocalShellSpec {
                     label: "PowerShell 7".into(),
                     program: "pwsh.exe".into(),
@@ -138,7 +144,11 @@ impl LocalShellManager {
             })
             .map_err(|e| format!("openpty failed: {e}"))?;
 
-        let mut cmd = CommandBuilder::new(&spec.program);
+        #[cfg(windows)]
+        let program = shell_on_path(&spec.program).unwrap_or_else(|| spec.program.clone().into());
+        #[cfg(not(windows))]
+        let program = &spec.program;
+        let mut cmd = CommandBuilder::new(program);
         for arg in &spec.args {
             cmd.arg(arg);
         }

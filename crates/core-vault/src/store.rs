@@ -185,6 +185,15 @@ impl VaultStore {
         Ok(())
     }
 
+    /// Detaches an encrypted vault from a deleted account so it can work offline or join another relay.
+    pub fn detach_sync_account(&self) -> VaultResult<()> {
+        let tx = self.conn.unchecked_transaction()?;
+        tx.execute("DELETE FROM vault_meta WHERE key IN ('account_id','account_email','server_url','sync_cursor')",[])?;
+        tx.execute("UPDATE vault_items SET sync_revision=0,dirty=1", [])?;
+        tx.commit()?;
+        Ok(())
+    }
+
     pub fn get_meta_string(&self, key: &str) -> VaultResult<Option<String>> {
         Ok(self
             .get_meta(key)?
@@ -253,9 +262,43 @@ impl VaultStore {
         enable_os_keychain: bool,
     ) -> VaultResult<VaultStatus> {
         let derived = derive_keys(master_password, salt, kdf_params)?;
-        let dek = unwrap_dek(&derived.vault_key, wrapped_dek)
-            .map_err(|_| VaultError::InvalidPassword)?;
+        let dek =
+            unwrap_dek(&derived.vault_key, wrapped_dek).map_err(|_| VaultError::InvalidPassword)?;
 
+        let tx = self.conn.unchecked_transaction()?;
+        if let Some(previous) = self
+            .dek
+            .as_ref()
+            .filter(|key| key.as_bytes() != dek.as_bytes())
+        {
+            // Re-encrypt offline records under the account key before publishing the new envelope.
+            let mut records=tx.prepare("SELECT id,entity_type,schema_version,nonce,ciphertext FROM vault_items ORDER BY id")?;
+            let mut rows = records.query([])?;
+            while let Some(row) = rows.next()? {
+                let id: String = row.get(0)?;
+                let aad = build_record_aad(&id, &row.get::<_, String>(1)?, row.get(2)?);
+                let plain = decrypt_aead(
+                    previous,
+                    &row.get::<_, Vec<u8>>(3)?,
+                    &row.get::<_, Vec<u8>>(4)?,
+                    &aad,
+                )?;
+                let blob = encrypt_aead(&dek, &plain, &aad)?;
+                tx.execute("UPDATE vault_items SET nonce=?2,ciphertext=?3,sync_revision=0,dirty=1 WHERE id=?1",params![id,blob.nonce.as_slice(),blob.ciphertext])?;
+            }
+            let mut settings = tx.prepare(
+                "SELECT key,value FROM vault_meta WHERE key GLOB 'local_setting:*' ORDER BY key",
+            )?;
+            let mut rows = settings.query([])?;
+            while let Some(row) = rows.next()? {
+                let key: String = row.get(0)?;
+                let data: Vec<u8> = row.get(1)?;
+                let (nonce, ciphertext) = data.split_at(data.len().min(NONCE_LEN));
+                let plain = decrypt_aead(previous, nonce, ciphertext, key.as_bytes())?;
+                let blob = encrypt_aead(&dek, &plain, key.as_bytes())?;
+                self.set_meta(&key, &[blob.nonce.as_slice(), &blob.ciphertext].concat())?;
+            }
+        }
         if self.get_meta("vault_id")?.is_none() {
             let vault_id = Uuid::now_v7().to_string();
             self.set_meta("vault_id", vault_id.as_bytes())?;
@@ -265,10 +308,14 @@ impl VaultStore {
         self.set_meta("wrapped_dek", wrapped_dek)?;
         self.set_meta("sync_cursor", b"0")?;
 
+        self.set_meta(
+            "keychain_enabled",
+            if enable_os_keychain { b"1" } else { b"0" },
+        )?;
         if enable_os_keychain {
-            let _ = keychain::store_vault_key_in_os_keychain(&derived.vault_key);
-            self.set_meta("keychain_enabled", b"1")?;
+            keychain::store_vault_key_in_os_keychain(&derived.vault_key)?;
         }
+        tx.commit()?;
 
         self.dek = Some(dek);
         self.vault_key = Some(derived.vault_key);
@@ -604,6 +651,24 @@ impl VaultStore {
         Ok(cmd)
     }
 
+    pub fn rename_snippet_group(&self, from: Option<&str>, to: Option<&str>) -> VaultResult<()> {
+        let tx = self.conn.unchecked_transaction()?;
+        for mut command in self.list_commands()? {
+            if command.group.as_deref() == from && (command.pinned || from.is_some()) {
+                command.group = to.map(str::to_owned);
+                self.upsert_command(command)?;
+            }
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    pub fn vacuum_and_reindex(&self) -> VaultResult<()> {
+        self.require_dek()?;
+        self.conn.execute_batch("REINDEX; VACUUM;")?;
+        Ok(())
+    }
+
     pub fn list_commands(&self) -> VaultResult<Vec<CommandRecord>> {
         self.list_items(EntityType::Snippet)
     }
@@ -631,6 +696,7 @@ impl VaultStore {
         }
 
         self.upsert_command(CommandRecord {
+            group: None,
             id: String::new(),
             command: trimmed.to_string(),
             label: None,
@@ -713,6 +779,26 @@ impl VaultStore {
         Ok(out)
     }
 
+    pub fn acknowledge_push(
+        &self,
+        sent: &[EncryptedItemEnvelope],
+        acks: &[(String, i64)],
+    ) -> VaultResult<()> {
+        let envelopes: std::collections::HashMap<_, _> =
+            sent.iter().map(|e| (e.id.as_str(), e)).collect();
+        for (id, rev) in acks {
+            if let Some(e) = envelopes.get(id.as_str()) {
+                let nonce = B64
+                    .decode(&e.nonce_b64)
+                    .map_err(|e| VaultError::InvalidBackup(e.to_string()))?;
+                self.conn.execute("UPDATE vault_items SET sync_revision=MAX(sync_revision,?2),
+                    dirty=CASE WHEN nonce=?3 AND updated_at=?4 AND deleted_at IS ?5 THEN 0 ELSE dirty END WHERE id=?1",
+                    params![id,rev,nonce,e.updated_at,e.deleted_at])?;
+            }
+        }
+        Ok(())
+    }
+
     pub fn mark_envelopes_synced(&self, items: &[(String, i64)]) -> VaultResult<()> {
         for (id, rev) in items {
             self.conn.execute(
@@ -723,12 +809,55 @@ impl VaultStore {
         Ok(())
     }
 
+    /// Reports changed field names without including password, key or other field values.
+    pub fn changed_fields(
+        &self,
+        local: &EncryptedItemEnvelope,
+        remote: &EncryptedItemEnvelope,
+    ) -> VaultResult<Vec<String>> {
+        let decode =
+            |e: &EncryptedItemEnvelope| -> VaultResult<serde_json::Map<String, serde_json::Value>> {
+                let bytes = |s: &str| {
+                    B64.decode(s)
+                        .map_err(|e| VaultError::InvalidBackup(e.to_string()))
+                };
+                let plain = decrypt_aead(
+                    self.require_dek()?,
+                    &bytes(&e.nonce_b64)?,
+                    &bytes(&e.ciphertext_b64)?,
+                    &build_record_aad(&e.id, &e.entity_type, e.schema_version),
+                )?;
+                Ok(serde_json::from_slice(&plain)?)
+            };
+        let left = decode(local)?;
+        let right = decode(remote)?;
+        let mut fields: std::collections::BTreeSet<_> = left
+            .keys()
+            .chain(right.keys())
+            .filter(|k| k.as_str() != "updated_at" && left.get(*k) != right.get(*k))
+            .cloned()
+            .collect();
+        if local.deleted_at != remote.deleted_at {
+            fields.insert("deletion".into());
+        }
+        Ok(fields.into_iter().collect())
+    }
+
     /// Applies encrypted envelopes pulled from the sync server.
     /// If a local item is also dirty and has a newer/divergent edit, records a conflict id
     /// while resolving deterministically by `updated_at` (last-write-wins).
     pub fn apply_remote_envelopes(
         &self,
         envelopes: &[EncryptedItemEnvelope],
+    ) -> VaultResult<SyncApplyResult> {
+        self.apply_remote_with(envelopes,|_,local,remote|local>remote)
+    }
+
+    /// Selects the winning version only when both sides have edited the same record.
+    pub fn apply_remote_with(
+        &self,
+        envelopes: &[EncryptedItemEnvelope],
+        keep_local: impl Fn(&str, i64, i64) -> bool,
     ) -> VaultResult<SyncApplyResult> {
         let mut applied = 0usize;
         let mut conflicts = Vec::new();
@@ -746,14 +875,23 @@ impl VaultStore {
                 .query_row(
                     "SELECT updated_at, dirty, sync_revision FROM vault_items WHERE id = ?1",
                     params![&env.id],
-                    |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?, row.get::<_, i64>(2)?)),
+                    |row| {
+                        Ok((
+                            row.get::<_, i64>(0)?,
+                            row.get::<_, i64>(1)?,
+                            row.get::<_, i64>(2)?,
+                        ))
+                    },
                 )
                 .optional()?;
 
-            if let Some((local_updated, local_dirty, _local_rev)) = existing {
+            if let Some((local_updated, local_dirty, local_rev)) = existing {
+                if local_rev >= env.sync_revision && env.sync_revision > 0 {
+                    continue;
+                }
                 if local_dirty == 1 {
                     conflicts.push(env.id.clone());
-                    if local_updated > env.updated_at {
+                    if keep_local(&env.id, local_updated, env.updated_at) {
                         // Local edit wins; keep dirty = 1 so it pushes on next cycle with updated revision
                         self.conn.execute(
                             "UPDATE vault_items SET sync_revision = ?2 WHERE id = ?1",
@@ -826,6 +964,99 @@ mod tests {
         ));
         store.unlock_with_password(&password, None).unwrap();
         assert_eq!(store.get_local_setting::<Vec<String>>(key).unwrap().unwrap(), paths);
+    }
+
+    #[test]
+    fn legacy_snippets_can_be_grouped_and_compacted_without_changing_sync_state() {
+        let mut vault = VaultStore::open_in_memory().unwrap();
+        vault.initialize_vault("test passphrase", false).unwrap();
+        for (id, pinned) in [("one", true), ("two", true), ("history", false)] {
+            let legacy = serde_json::json!({
+                "id": id, "command": id, "pinned": pinned,
+                "use_count": 1, "last_used_at": 1, "updated_at": 1
+            });
+            vault.upsert_command(serde_json::from_value(legacy).unwrap()).unwrap();
+        }
+        vault.rename_snippet_group(None, Some("Maintenance")).unwrap();
+        vault.rename_snippet_group(Some("Maintenance"), Some("Ops")).unwrap();
+        let before = vault.list_commands().unwrap();
+        for command in &before {
+            assert_eq!(command.group.as_deref(), command.pinned.then_some("Ops"));
+        }
+        let envelopes = serde_json::to_value(vault.list_dirty_envelopes().unwrap()).unwrap();
+        vault.vacuum_and_reindex().unwrap();
+        assert_eq!(before, vault.list_commands().unwrap());
+        assert_eq!(envelopes, serde_json::to_value(vault.list_dirty_envelopes().unwrap()).unwrap());
+        vault.rename_snippet_group(Some("Ops"), None).unwrap();
+        assert!(vault.list_commands().unwrap().iter().all(|c| c.group.is_none()));
+    }
+
+    #[test]
+    fn joining_sync_preserves_offline_tunnels_and_local_audit() {
+        let mut offline = VaultStore::open_in_memory().unwrap();
+        let mut remote = VaultStore::open_in_memory().unwrap();
+        let password = Uuid::new_v4().to_string();
+        offline.initialize_vault(&password, false).unwrap();
+        remote.initialize_vault(&password, false).unwrap();
+        let tunnel=offline.upsert_port_forward(serde_json::from_value(serde_json::json!({
+            "id":"route","label":"Local service","host_id":"host","kind":"local",
+            "bind_address":"127.0.0.1","bind_port":1234,"target_host":"localhost","target_port":2222,"updated_at":0
+        })).unwrap()).unwrap();
+        offline
+            .set_local_setting("ssh_audit", &["Connected"])
+            .unwrap();
+        let (salt, params, wrapped) = remote.get_crypto_envelope().unwrap();
+        offline
+            .adopt_remote_vault_envelope(&salt, &params, &wrapped, &password, false)
+            .unwrap();
+        offline.lock();
+        offline.unlock_with_password(&password, None).unwrap();
+        assert_eq!(offline.get_port_forward("route").unwrap(), tunnel);
+        assert_eq!(
+            offline
+                .get_local_setting::<Vec<String>>("ssh_audit")
+                .unwrap()
+                .unwrap(),
+            ["Connected"]
+        );
+        assert_eq!(offline.list_dirty_envelopes().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn push_ack_preserves_edits_made_during_the_request() {
+        let mut store = VaultStore::open_in_memory().unwrap();
+        store
+            .initialize_vault(&Uuid::new_v4().to_string(), false)
+            .unwrap();
+        let mut group = store
+            .upsert_group(GroupRecord {
+                id: "group".into(),
+                name: "First".into(),
+                parent_id: None,
+                color: None,
+                default_username: None,
+                default_credential_id: None,
+                defaults: Default::default(),
+                updated_at: 0,
+            })
+            .unwrap();
+        let sent = store.list_dirty_envelopes().unwrap();
+        group.name = "New edit".into();
+        store.upsert_group(group).unwrap();
+        store
+            .acknowledge_push(&sent, &[("group".into(), 5)])
+            .unwrap();
+        let pending = store.list_dirty_envelopes().unwrap();
+        assert_eq!(pending.len(), 1);
+        assert_eq!(pending[0].sync_revision, 5);
+        let mut echoed = sent[0].clone();
+        echoed.sync_revision = 5;
+        assert_eq!(store.apply_remote_envelopes(&[echoed]).unwrap().applied, 0);
+        assert_eq!(store.list_groups().unwrap()[0].name, "New edit");
+        store
+            .acknowledge_push(&pending, &[("group".into(), 6)])
+            .unwrap();
+        assert!(store.list_dirty_envelopes().unwrap().is_empty());
     }
 
     #[test]

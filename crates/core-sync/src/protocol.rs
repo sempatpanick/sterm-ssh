@@ -100,3 +100,29 @@ pub struct ChangePasswordRequest {
 pub struct DeleteAccountRequest {
     pub current_auth_key_b64: String,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PeerDevice {
+    pub id: String,
+    pub name: String,
+    pub last_seen: i64,
+    pub current: bool,
+}
+
+/// A human-readable label attached to this sign-in on the account's sync relay.
+pub fn device_label() -> String {
+    let platform = std::env::consts::OS;
+    let hostname = std::env::var("COMPUTERNAME")
+        .or_else(|_| std::env::var("HOSTNAME"))
+        .unwrap_or_default();
+    let hostname: String = hostname
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+        .take(48)
+        .collect();
+    if hostname.is_empty() {
+        platform.to_owned()
+    } else {
+        format!("{hostname} ({platform})")
+    }
+}

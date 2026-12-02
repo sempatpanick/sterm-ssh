@@ -26,7 +26,7 @@ struct ComparisonRow {
     remote: Option<FileEntry>,
     description: &'static str,
     selectable: bool,
-    selected: bool,
+    direction: Option<core_sftp::types::TransferDirection>,
 }
 
 fn same_entry(a: Option<&FileEntry>, b: Option<&FileEntry>) -> bool {
@@ -107,7 +107,7 @@ fn compare_entries(local: Vec<FileEntry>, remote: Vec<FileEntry>) -> Vec<Compari
                 remote,
                 description,
                 selectable,
-                selected: false,
+                direction: None,
             }
         })
         .collect()
@@ -191,7 +191,7 @@ impl StermAdminApp {
         .detach();
     }
 
-    fn copy_compared_files(&mut self, upload: bool, cx: &mut Context<Self>) {
+    fn copy_compared_files(&mut self, cx: &mut Context<Self>) {
         let Some(ActiveModal::SftpCompare(plan)) = &self.modal else {
             return;
         };
@@ -224,8 +224,12 @@ impl StermAdminApp {
                 for entry in plan
                     .rows
                     .iter()
-                    .filter(|row| row.selected && row.selectable)
+                    .filter(|row| row.selectable && row.direction.is_some())
                 {
+                    let upload = matches!(
+                        entry.direction,
+                        Some(core_sftp::types::TransferDirection::Upload)
+                    );
                     let source = if upload { &entry.local } else { &entry.remote };
                     let Some(source) = source else { continue };
                     if !fresh.iter().any(|row| {
@@ -281,18 +285,16 @@ impl StermAdminApp {
         &self,
         t: &ThemePalette,
         plan: Comparison,
+        dialog: gpui::Size<gpui::Pixels>,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let upload = plan
-            .rows
-            .iter()
-            .any(|row| row.selected && row.local.is_some());
-        let download = plan
-            .rows
-            .iter()
-            .any(|row| row.selected && row.remote.is_some());
+        use core_sftp::types::TransferDirection::{Download, Upload};
+        let selected = plan.rows.iter().filter(|r| r.direction.is_some()).count();
+        let total = plan.rows.len();
+        let local_only = plan.rows.iter().filter(|r| r.remote.is_none()).count();
+        let remote_only = plan.rows.iter().filter(|r| r.local.is_none()).count();
         div()
-            .w(px(620.0))
+            .w(dialog.width.min(px(850.0)))
             .max_w_full()
             .rounded_2xl()
             .border_1()
@@ -304,10 +306,41 @@ impl StermAdminApp {
             .gap_2()
             .child(self.modal_header(
                 t,
-                "Compare SFTP Folders",
+                "Folder Compare & Synchronization",
                 "Compare files in these two folders by size and modification time.",
                 cx,
             ))
+            .child(
+                div().grid().grid_cols(3).gap_2().children(
+                    [
+                        ("TOTAL ENTRIES", total),
+                        ("LOCAL ONLY", local_only),
+                        ("REMOTE ONLY", remote_only),
+                    ]
+                    .into_iter()
+                    .map(|(label, count)| {
+                        div()
+                            .bg(t.bg_subtle)
+                            .rounded_lg()
+                            .p_2()
+                            .flex()
+                            .flex_col()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .text_size(px(10.0))
+                                    .text_color(t.text_secondary)
+                                    .child(label),
+                            )
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                                    .child(count.to_string()),
+                            )
+                    }),
+                ),
+            )
             .child(
                 div()
                     .text_xs()
@@ -318,7 +351,7 @@ impl StermAdminApp {
                     .text_xs()
                     .child(format!("Remote  {}", plan.pair.remote_path)),
             )
-            .when(upload || download, |el| {
+            .when(selected > 0, |el| {
                 el.child(
                     div()
                         .text_xs()
@@ -331,8 +364,23 @@ impl StermAdminApp {
             })
             .child(
                 div()
+                    .px_2()
+                    .py_1()
+                    .bg(t.bg_subtle)
+                    .flex()
+                    .gap_2()
+                    .text_size(px(10.0))
+                    .text_color(t.text_secondary)
+                    .child(div().flex_1().child("ENTRY"))
+                    .child(div().w(px(68.0)).child("LOCAL"))
+                    .child(div().w(px(68.0)).child("REMOTE"))
+                    .child(div().w(px(125.0)).child("COMPARISON"))
+                    .child(div().w(px(160.0)).child("ACTION")),
+            )
+            .child(
+                div()
                     .id("sftp-comparison-rows")
-                    .max_h(px(280.0))
+                    .max_h((dialog.height - px(250.0)).clamp(px(55.0), px(320.0)))
                     .overflow_y_scroll()
                     .children(plan.rows.into_iter().enumerate().map(|(index, row)| {
                         div()
@@ -341,33 +389,95 @@ impl StermAdminApp {
                             .py_1()
                             .flex()
                             .gap_2()
-                            .bg(if row.selected {
-                                t.accent_soft
-                            } else {
-                                t.bg_subtle
-                            })
+                            .items_center()
+                            .bg(t.bg_subtle)
                             .text_xs()
-                            .when(row.selectable, |el| {
-                                el.cursor_pointer()
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        if let Some(ActiveModal::SftpCompare(plan)) =
-                                            &mut this.modal
-                                            && let Some(row) = plan.rows.get_mut(index)
-                                        {
-                                            row.selected = !row.selected;
-                                            cx.notify();
-                                        }
-                                    }))
-                            })
-                            .child(if row.selected {
-                                "[✓]"
-                            } else if row.selectable {
-                                "[ ]"
-                            } else {
-                                "—"
-                            })
-                            .child(div().flex_1().truncate().child(row.name))
-                            .child(div().text_color(t.text_muted).child(row.description))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .truncate()
+                                    .font_family("JetBrains Mono")
+                                    .child(row.name),
+                            )
+                            .children([row.local.as_ref(), row.remote.as_ref()].into_iter().map(
+                                |entry| {
+                                    div()
+                                        .w(px(68.0))
+                                        .truncate()
+                                        .text_color(t.text_secondary)
+                                        .child(entry.map_or_else(
+                                            || "—".into(),
+                                            |e| {
+                                                if e.is_dir {
+                                                    "Folder".into()
+                                                } else {
+                                                    crate::theme::format_bytes(e.size)
+                                                }
+                                            },
+                                        ))
+                                },
+                            ))
+                            .child(
+                                div()
+                                    .w(px(125.0))
+                                    .text_color(if row.selectable {
+                                        t.accent
+                                    } else {
+                                        t.text_muted
+                                    })
+                                    .child(row.description),
+                            )
+                            .child(div().w(px(160.0)).flex().justify_end().gap_1().when(
+                                row.selectable,
+                                |el| {
+                                    el.children(
+                                        [
+                                            (Some(Upload), "Upload", row.local.is_some()),
+                                            (None, "Skip", true),
+                                            (Some(Download), "Down", row.remote.is_some()),
+                                        ]
+                                        .into_iter()
+                                        .filter(|(_, _, enabled)| *enabled)
+                                        .map(
+                                            |(choice, label, _)| {
+                                                let active = row.direction == choice;
+                                                div()
+                                                    .id((label, index))
+                                                    .tab_index(0)
+                                                    .px_1()
+                                                    .py_1()
+                                                    .rounded_sm()
+                                                    .bg(if active {
+                                                        t.accent_soft
+                                                    } else {
+                                                        t.bg_card
+                                                    })
+                                                    .text_color(if active {
+                                                        t.accent
+                                                    } else {
+                                                        t.text_secondary
+                                                    })
+                                                    .focus(|s| s.border_1().border_color(t.accent))
+                                                    .cursor_pointer()
+                                                    .on_click(
+                                                        cx.listener(move |this, _, _, cx| {
+                                                            if let Some(ActiveModal::SftpCompare(
+                                                                plan,
+                                                            )) = &mut this.modal
+                                                                && let Some(row) =
+                                                                    plan.rows.get_mut(index)
+                                                            {
+                                                                row.direction = choice;
+                                                                cx.notify();
+                                                            }
+                                                        }),
+                                                    )
+                                                    .child(label)
+                                            },
+                                        ),
+                                    )
+                                },
+                            ))
                     })),
             )
             .child(
@@ -376,29 +486,14 @@ impl StermAdminApp {
                     .justify_end()
                     .gap_2()
                     .child(self.cancel_modal_btn(t, cx))
-                    .children(
-                        [
-                            (upload, true, "Upload selected"),
-                            (download, false, "Download selected"),
-                        ]
-                        .into_iter()
-                        .filter(|(enabled, _, _)| *enabled)
-                        .map(|(_, upload, label)| {
-                            div()
-                                .id(label)
-                                .px_3()
-                                .py_2()
-                                .rounded_md()
-                                .bg(t.accent_soft)
-                                .text_xs()
-                                .text_color(t.accent)
-                                .cursor_pointer()
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.copy_compared_files(upload, cx)
-                                }))
-                                .child(label)
-                        }),
-                    ),
+                    .when(selected > 0, |el| {
+                        el.child(
+                            crate::studio::action_button("apply-compare", "Apply changes", t)
+                                .on_click(
+                                    cx.listener(|this, _, _, cx| this.copy_compared_files(cx)),
+                                ),
+                        )
+                    }),
             )
     }
 }
@@ -442,6 +537,6 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["changed", "local", "remote"]
         );
-        assert!(rows.iter().all(|row| !row.selected));
+        assert!(rows.iter().all(|row| row.direction.is_none()));
     }
 }

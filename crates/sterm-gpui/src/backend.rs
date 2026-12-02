@@ -42,6 +42,8 @@ use crate::local_shell::LocalShellManager;
 #[derive(Debug, Clone)]
 #[allow(dead_code)]
 pub enum UiEvent {
+    DashboardTick,
+    HostCounters(String,Option<core_ssh::telemetry::HostCounters>),
     SshConnected {
         tab_id: String,
         session_id: String,
@@ -51,6 +53,7 @@ pub enum UiEvent {
         username: String,
     },
     SshConnectFailed {
+        verbose: bool,
         tab_id: String,
         report: String,
         error: String,
@@ -96,7 +99,8 @@ pub enum UiEvent {
         content: String,
     },
     SftpError(String),
-    SftpConnectionReport(String),
+    SftpConnectionReport(String, crate::diagnostics::ReportTarget),
+    DiagnosticComplete(String, crate::diagnostics::ReportTarget),
     SftpNotice(String),
     SyncCompleted {
         status: PublicSyncStatus,
@@ -104,6 +108,7 @@ pub enum UiEvent {
         message: String,
     },
     SyncFailed(String),
+    ReviewConflicts(Vec<crate::operations::ConflictRow>,crate::operations::ReviewResponse,String),
     VaultUnlocked {
         status: core_vault::models::VaultStatus,
         message: String,
@@ -361,7 +366,15 @@ impl BackendServices {
     }
 
     pub fn verifier(self: &Arc<Self>) -> Arc<dyn HostKeyVerifier> {
+        self.diagnostic_verifier(None)
+    }
+
+    pub fn diagnostic_verifier(
+        self: &Arc<Self>,
+        trace: Option<Arc<crate::diagnostics::DiagnosticTrace>>,
+    ) -> Arc<dyn HostKeyVerifier> {
         Arc::new(GpuiHostKeyVerifier {
+            trace,
             vault: Arc::clone(&self.vault),
             ssh: Arc::clone(&self.ssh),
             ui_tx: self.ui_tx.clone(),
@@ -378,6 +391,7 @@ impl BackendServices {
 }
 
 pub struct GpuiHostKeyVerifier {
+    trace: Option<Arc<crate::diagnostics::DiagnosticTrace>>,
     pub vault: Arc<Mutex<VaultStore>>,
     pub ssh: Arc<SshSessionManager>,
     pub ui_tx: mpsc::UnboundedSender<UiEvent>,
@@ -385,6 +399,12 @@ pub struct GpuiHostKeyVerifier {
 
 #[async_trait]
 impl HostKeyVerifier for GpuiHostKeyVerifier {
+    fn connection_stage_at(&self, endpoint: core_ssh::ConnectionEndpoint, stage: &'static str) {
+        if let Some(trace) = &self.trace {
+            trace.stage(endpoint, stage);
+        }
+    }
+
     async fn lookup_known_host(&self, hostname: &str, port: u16) -> Option<String> {
         let vault = self.vault.lock().ok()?;
         vault
@@ -738,6 +758,7 @@ pub async fn run_sync_register(
     let http = reqwest_client();
     let resp = http
         .post(format!("{base}/v1/auth/register"))
+            .header("x-sterm-device", core_sync::protocol::device_label())
         .json(&req)
         .send()
         .await
@@ -811,6 +832,7 @@ pub async fn run_sync_login(
 
     let login_resp = http
         .post(format!("{base}/v1/auth/login"))
+            .header("x-sterm-device", core_sync::protocol::device_label())
         .json(&LoginRequest {
             email: normalized_email,
             auth_key_b64: B64.encode(derived.auth_key.as_bytes()),
@@ -833,28 +855,21 @@ pub async fn run_sync_login(
     {
         let mut vault = services.vault.lock().map_err(|_| "vault lock".to_string())?;
         let previous_account = vault.get_meta_string("account_id").ok().flatten();
-        // If user created local hosts offline before signing in, preserve and merge them under the new DEK!
-        let preserved_offline = if previous_account.is_none()
-            && vault.is_initialized().unwrap_or(false)
+        if previous_account.is_none()
+            && vault.is_initialized().map_err(|e| e.to_string())?
+            && !vault.is_unlocked()
         {
-            if !vault.is_unlocked() {
-                let _ = vault.unlock_with_password(&master_password, None);
-            }
-            if vault.is_unlocked() {
-                let hosts = vault.list_hosts().unwrap_or_default();
-                let groups = vault.list_groups().unwrap_or_default();
-                let creds = vault.list_credentials_full().unwrap_or_default();
-                let known = vault.list_known_hosts().unwrap_or_default();
-                let cmds = vault.list_commands().unwrap_or_default();
-                Some((hosts, groups, creds, known, cmds))
-            } else {
-                None
-            }
-        } else {
-            None
-        };
-
-        if previous_account.as_deref() != Some(auth.account_id.as_str()) {
+            vault
+                .unlock_with_password(&master_password, None)
+                .map_err(|_| {
+                    "Unlock the offline vault before signing in so its saved items can be merged."
+                        .to_string()
+                })?;
+        }
+        if previous_account
+            .as_ref()
+            .is_some_and(|id| id != &auth.account_id)
+        {
             vault.reset_local_vault().map_err(|e| e.to_string())?;
         }
         vault
@@ -869,24 +884,6 @@ pub async fn run_sync_login(
         let _ = vault.set_meta_string("account_id", &auth.account_id);
         let _ = vault.set_meta_string("account_email", &auth.email);
         let _ = vault.set_meta_string("server_url", &base);
-
-        if let Some((hosts, groups, creds, known, cmds)) = preserved_offline {
-            for g in groups {
-                let _ = vault.upsert_group(g);
-            }
-            for c in creds {
-                let _ = vault.upsert_credential(c);
-            }
-            for kh in known {
-                let _ = vault.upsert_known_host(kh);
-            }
-            for h in hosts {
-                let _ = vault.upsert_host(h);
-            }
-            for cmd in cmds {
-                let _ = vault.upsert_command(cmd);
-            }
-        }
     }
 
     let session = SyncSessionInfo {
@@ -912,7 +909,20 @@ pub async fn run_sync_login(
 
 pub async fn run_sync_now(
     services: Arc<BackendServices>,
+    strategy: crate::operations::ConflictStrategy,
 ) -> Result<(PublicSyncStatus, SyncRunReport), String> {
+    for _ in 0..2 {
+        if let Some(result) = sync_pass(&services, strategy).await? {
+            return Ok(result);
+        }
+    }
+    Err("Another device is editing the same items. Sync again to review its changes.".into())
+}
+
+async fn sync_pass(
+    services: &BackendServices,
+    strategy: crate::operations::ConflictStrategy,
+) -> Result<Option<(PublicSyncStatus, SyncRunReport)>, String> {
     let session = {
         let guard = services
             .sync_session
@@ -922,7 +932,10 @@ pub async fn run_sync_now(
     };
 
     let cursor = {
-        let vault = services.vault.lock().map_err(|_| "vault lock".to_string())?;
+        let vault = services
+            .vault
+            .lock()
+            .map_err(|_| "vault lock".to_string())?;
         vault.get_sync_cursor().map_err(|e| e.to_string())?
     };
 
@@ -940,26 +953,105 @@ pub async fn run_sync_now(
     }
     let pull_data: SyncPullResponse = pull_resp.json().await.map_err(|e| e.to_string())?;
 
+    use crate::operations::{ConflictRow, ConflictStrategy};
+    let lock_vault = || {
+        let vault = services
+            .vault
+            .lock()
+            .map_err(|_| "vault lock".to_string())?;
+        let signed_in = services
+            .sync_session
+            .lock()
+            .map_err(|_| "sync lock".to_string())?;
+        if !vault.is_unlocked()
+            || !signed_in
+                .as_ref()
+                .is_some_and(|s| s.access_token == session.access_token)
+        {
+            return Err("The vault or sync session changed.".to_string());
+        }
+        Ok(vault)
+    };
+    let mut reviewed = None;
+    let mut choices = HashMap::new();
+    if strategy == ConflictStrategy::Review {
+        let (dirty, rows) = {
+            let vault = lock_vault()?;
+            let dirty = vault.list_dirty_envelopes().map_err(|e| e.to_string())?;
+            let lookup: HashMap<_, _> = dirty.iter().map(|e| (&e.id, e)).collect();
+            let mut rows = Vec::new();
+            for remote in &pull_data.items {
+                if let Some(local) = lookup.get(&remote.id)
+                    && local.sync_revision < remote.sync_revision
+                {
+                    rows.push(ConflictRow {
+                        id: remote.id.clone(),
+                        kind: remote.entity_type.clone(),
+                        fields: vault
+                            .changed_fields(local, remote)
+                            .map_err(|e| e.to_string())?,
+                        local_time: local.updated_at,
+                        remote_time: remote.updated_at,
+                        local_deleted: local.deleted_at.is_some(),
+                        remote_deleted: remote.deleted_at.is_some(),
+                        keep_local: None,
+                    });
+                }
+            }
+            (dirty, rows)
+        };
+        if !rows.is_empty() {
+            let (answer, mut receiver) = mpsc::channel(1);
+            services
+                .ui_tx
+                .send(UiEvent::ReviewConflicts(
+                    rows,
+                    answer,
+                    session.account_id.clone(),
+                ))
+                .map_err(|_| "Sync review closed".to_string())?;
+            choices = receiver
+                .recv()
+                .await
+                .ok_or_else(|| "Conflict review deferred. Sync again to review.".to_string())?;
+        }
+        reviewed = Some(dirty);
+    }
     let (apply_res, dirty) = {
-        let vault = services.vault.lock().map_err(|_| "vault lock".to_string())?;
+        let vault = lock_vault()?;
+        if let Some(reviewed) = reviewed
+            && reviewed != vault.list_dirty_envelopes().map_err(|e| e.to_string())?
+        {
+            return Err("Local items changed during conflict review. Sync again to review the current versions.".into());
+        }
         let apply = vault
-            .apply_remote_envelopes(&pull_data.items)
+            .apply_remote_with(&pull_data.items, |id, local, remote| match strategy {
+                ConflictStrategy::Latest => local > remote,
+                ConflictStrategy::Local => true,
+                ConflictStrategy::Remote => false,
+                ConflictStrategy::Review => choices.get(id).copied().unwrap_or(local > remote),
+            })
             .map_err(|e| e.to_string())?;
         let dirty = vault.list_dirty_envelopes().map_err(|e| e.to_string())?;
         (apply, dirty)
     };
 
-    let mut latest_seq = pull_data.server_seq.max(cursor);
+    let latest_seq = pull_data.server_seq.max(cursor);
     let mut pushed = 0usize;
 
     if !dirty.is_empty() {
         let push_resp = http
             .post(format!("{base}/v1/sync/push"))
             .bearer_auth(&session.access_token)
-            .json(&SyncPushRequest { items: dirty })
+            .json(&SyncPushRequest {
+                items: dirty.clone(),
+            })
             .send()
             .await
             .map_err(|e| e.to_string())?;
+        if push_resp.status() == reqwest::StatusCode::CONFLICT {
+            return Ok(None);
+        }
         if !push_resp.status().is_success() {
             return Err(format!("sync push failed ({})", push_resp.status()));
         }
@@ -971,15 +1063,15 @@ pub async fn run_sync_now(
             .collect();
         pushed = acks.len();
 
-        let vault = services.vault.lock().map_err(|_| "vault lock".to_string())?;
+        let vault = lock_vault()?;
         vault
-            .mark_envelopes_synced(&acks)
+            .acknowledge_push(&dirty, &acks)
             .map_err(|e| e.to_string())?;
-        latest_seq = latest_seq.max(push_data.server_seq);
+        // A concurrent peer may have pushed since the pull. Only advance past changes we read.
     }
 
     {
-        let vault = services.vault.lock().map_err(|_| "vault lock".to_string())?;
+        let vault = lock_vault()?;
         vault
             .set_sync_cursor(latest_seq)
             .map_err(|e| e.to_string())?;
@@ -991,16 +1083,16 @@ pub async fn run_sync_now(
             .sync_session
             .lock()
             .map_err(|_| "sync lock".to_string())?;
-        if let Some(ref mut info) = *guard {
+        if let Some(ref mut info) = *guard
+            && info.access_token == session.access_token
+        {
             info.last_synced_at = Some(synced_at);
-            if let Ok(serialized) = serde_json::to_string(info) {
-                let _ = keychain::store_sync_secret(&serialized);
-            }
+            refresh_remembered_session(&session.access_token, info);
         }
         PublicSyncStatus::from_session(&guard)
     };
 
-    Ok((
+    Ok(Some((
         status,
         SyncRunReport {
             pulled: apply_res.applied,
@@ -1009,7 +1101,18 @@ pub async fn run_sync_now(
             server_seq: latest_seq,
             synced_at,
         },
-    ))
+    )))
+}
+
+/// Refresh only a session the user previously chose to save in the OS keychain.
+fn refresh_remembered_session(previous_token: &str, updated: &SyncSessionInfo) {
+    let remembered = keychain::load_sync_secret().ok().flatten()
+        .and_then(|value| serde_json::from_str::<SyncSessionInfo>(&value).ok());
+    if remembered.is_some_and(|session| session.access_token == previous_token)
+        && let Ok(serialized) = serde_json::to_string(updated)
+    {
+        let _ = keychain::store_sync_secret(&serialized);
+    }
 }
 
 pub async fn run_sync_change_password(
@@ -1085,9 +1188,7 @@ pub async fn run_sync_change_password(
         last_synced_at: session.last_synced_at,
     };
 
-    if let Ok(serialized) = serde_json::to_string(&updated) {
-        let _ = keychain::store_sync_secret(&serialized);
-    }
+    refresh_remembered_session(&session.access_token, &updated);
 
     let mut guard = services
         .sync_session
@@ -1135,10 +1236,9 @@ pub async fn run_sync_delete_account(
     }
 
     let _ = keychain::clear_sync_secret();
-    let _ = keychain::clear_vault_key_from_os_keychain();
     {
-        let mut vault = services.vault.lock().map_err(|_| "vault lock".to_string())?;
-        vault.reset_local_vault().map_err(|e| e.to_string())?;
+        let vault = services.vault.lock().map_err(|_| "vault lock".to_string())?;
+        vault.detach_sync_account().map_err(|e| e.to_string())?;
     }
     let mut guard = services
         .sync_session

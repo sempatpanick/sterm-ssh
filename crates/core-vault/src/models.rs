@@ -177,6 +177,8 @@ pub struct KnownHostRecord {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct CommandRecord {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
     pub id: String,
     pub command: String,
     pub label: Option<String>,

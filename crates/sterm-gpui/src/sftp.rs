@@ -220,7 +220,7 @@ pub struct SftpWorkspaceState {
     pub selected_local_paths: HashSet<String>,
     pub selected_remote_paths: HashSet<String>,
     pub connecting: bool,
-    pub connection_report: Option<String>,
+    pub connection_report: Option<(String, crate::diagnostics::ReportTarget)>,
     pub loading_local: bool,
     pub loading_remote: bool,
     pub transfers: Vec<TransferProgress>,

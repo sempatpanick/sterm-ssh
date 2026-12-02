@@ -25,6 +25,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/v1/auth/salt", post(auth::get_salt))
         .route("/v1/auth/register", post(auth::register))
         .route("/v1/auth/login", post(auth::login))
+        .route("/v1/account/devices", get(auth::devices))
+        .route("/v1/account/devices/{id}", delete(auth::revoke_device))
         .route("/v1/account/me", get(auth::get_me))
         .route("/v1/account/change-password", post(auth::change_password))
         .route("/v1/account", delete(auth::delete_account))
@@ -124,6 +126,17 @@ mod tests {
         let push_report = client.sync_now(&win_session, &windows_vault).await.expect("push");
         assert_eq!(push_report.pushed, 2);
 
+        {
+            let mut db=state.db.lock().unwrap();
+            let (mut changes,head)=db.pull_changes(&win_session.account_id,0).unwrap();
+            let mut stale=changes.pop().unwrap();
+            stale.sync_revision=0;
+            stale.updated_at-=1;
+            let (ack,after)=db.push_items(&win_session.account_id,&[stale]).unwrap();
+            assert!(ack.is_empty());
+            assert_eq!(after,head);
+        }
+
         // Zero-knowledge assertion: server SQLite contains ZERO plaintext strings
         {
             let guard = state.db.lock().unwrap();
@@ -209,11 +222,42 @@ mod tests {
         client.sync_now(&fresh_session, &fresh_macos).await.unwrap();
         assert_eq!(fresh_macos.list_credentials_summary().unwrap().len(), 1);
 
+        let peers = client.devices(&updated_win_session).await.unwrap();
+        assert_eq!(peers.len(), 3);
+        let mac_id = client
+            .devices(&mac_session)
+            .await
+            .unwrap()
+            .into_iter()
+            .find(|p| p.current)
+            .unwrap()
+            .id;
+        client
+            .revoke_device(&updated_win_session, &mac_id)
+            .await
+            .unwrap();
+        assert!(client.sync_now(&mac_session, &macos_vault).await.is_err());
+        client
+            .revoke_device(&updated_win_session, "others")
+            .await
+            .unwrap();
+        assert!(client.get_profile(&fresh_session).await.is_err());
+        assert_eq!(client.devices(&updated_win_session).await.unwrap().len(), 1);
+
+        let mut signed_out=VaultStore::open_in_memory().unwrap();
+        let signed_out_session=client.login(&server_url,"dev@example.com",&rotated_pw,&mut signed_out,false).await.unwrap();
+        client.revoke_device(&signed_out_session,"current").await.unwrap();
+        assert!(client.devices(&signed_out_session).await.is_err());
+
         // Delete account -> subsequent login fails
         client
             .delete_account(&updated_win_session, &rotated_pw, &mut windows_vault)
             .await
             .expect("delete account");
+        assert!(windows_vault.list_hosts().unwrap().is_empty());
+        assert_eq!(windows_vault.get_credential(&cred.id).unwrap().private_key_pem,synced_cred.private_key_pem);
+        assert!(!windows_vault.list_dirty_envelopes().unwrap().is_empty());
+        assert_eq!(windows_vault.get_sync_cursor().unwrap(),0);
         let mut after_del = VaultStore::open_in_memory().unwrap();
         assert!(client
             .login(

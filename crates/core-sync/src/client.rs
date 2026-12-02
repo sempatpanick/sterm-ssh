@@ -61,6 +61,7 @@ impl SyncClient {
         let resp = self
             .http
             .post(Self::endpoint(server_url, "/v1/auth/register"))
+            .header("x-sterm-device", crate::protocol::device_label())
             .json(&req)
             .send()
             .await
@@ -78,6 +79,7 @@ impl SyncClient {
             .await
             .map_err(|e| SyncError::Http(e.to_string()))?;
 
+        vault.set_meta_string("account_id",&auth.account_id)?;
         Ok(SyncSessionInfo {
             server_url: server_url.trim_end_matches('/').to_string(),
             account_id: auth.account_id,
@@ -128,6 +130,7 @@ impl SyncClient {
         let login_resp = self
             .http
             .post(Self::endpoint(server_url, "/v1/auth/login"))
+            .header("x-sterm-device", crate::protocol::device_label())
             .json(&LoginRequest {
                 email: normalized_email,
                 auth_key_b64: B64.encode(derived.auth_key.as_bytes()),
@@ -152,6 +155,12 @@ impl SyncClient {
             .decode(&auth.wrapped_dek_b64)
             .map_err(|e| SyncError::Auth(e.to_string()))?;
 
+        if vault.get_meta_string("account_id")?.is_some_and(|id|id!=auth.account_id) {
+            return Err(SyncError::Auth("This vault belongs to another account.".into()));
+        }
+        if vault.get_meta_string("account_id")?.is_none() && vault.is_initialized()? && !vault.is_unlocked() {
+            vault.unlock_with_password(master_password,None)?;
+        }
         vault.adopt_remote_vault_envelope(
             &salt,
             &auth.kdf_params,
@@ -160,6 +169,7 @@ impl SyncClient {
             enable_os_keychain,
         )?;
 
+        vault.set_meta_string("account_id",&auth.account_id)?;
         Ok(SyncSessionInfo {
             server_url: server_url.trim_end_matches('/').to_string(),
             account_id: auth.account_id,
@@ -175,6 +185,13 @@ impl SyncClient {
         session: &SyncSessionInfo,
         vault: &VaultStore,
     ) -> SyncResult<SyncRunReport> {
+        match self.sync_pass(session,vault).await {
+            Err(SyncError::Server{status:409,..})=>self.sync_pass(session,vault).await,
+            result=>result,
+        }
+    }
+
+    async fn sync_pass(&self,session:&SyncSessionInfo,vault:&VaultStore)->SyncResult<SyncRunReport>{
         let cursor = vault.get_sync_cursor()?;
 
         // 1. Pull remote deltas
@@ -203,7 +220,7 @@ impl SyncClient {
             .map_err(|e| SyncError::Http(e.to_string()))?;
 
         let apply_res = vault.apply_remote_envelopes(&pull_data.items)?;
-        let mut latest_seq = pull_data.server_seq.max(cursor);
+        let latest_seq = pull_data.server_seq.max(cursor);
 
         // 2. Push local dirty envelopes
         let dirty = vault.list_dirty_envelopes()?;
@@ -214,7 +231,9 @@ impl SyncClient {
                 .http
                 .post(Self::endpoint(&session.server_url, "/v1/sync/push"))
                 .bearer_auth(&session.access_token)
-                .json(&SyncPushRequest { items: dirty })
+                .json(&SyncPushRequest {
+                    items: dirty.clone(),
+                })
                 .send()
                 .await
                 .map_err(|e| SyncError::Http(e.to_string()))?;
@@ -236,8 +255,8 @@ impl SyncClient {
                 .map(|a| (a.id.clone(), a.sync_revision))
                 .collect();
             pushed = acks.len();
-            vault.mark_envelopes_synced(&acks)?;
-            latest_seq = latest_seq.max(push_data.server_seq);
+            vault.acknowledge_push(&dirty, &acks)?;
+            // A concurrent peer may have pushed since the pull. Only advance past changes we read.
         }
 
         vault.set_sync_cursor(latest_seq)?;
@@ -249,6 +268,36 @@ impl SyncClient {
             server_seq: latest_seq,
             synced_at: Utc::now().timestamp_millis(),
         })
+    }
+
+    pub async fn devices(
+        &self,
+        session: &SyncSessionInfo,
+    ) -> SyncResult<Vec<crate::protocol::PeerDevice>> {
+        self.http
+            .get(Self::endpoint(&session.server_url, "/v1/account/devices"))
+            .bearer_auth(&session.access_token)
+            .send()
+            .await
+            .and_then(|r| r.error_for_status())
+            .map_err(|e| SyncError::Http(e.to_string()))?
+            .json()
+            .await
+            .map_err(|e| SyncError::Http(e.to_string()))
+    }
+
+    pub async fn revoke_device(&self, session: &SyncSessionInfo, id: &str) -> SyncResult<()> {
+        self.http
+            .delete(Self::endpoint(
+                &session.server_url,
+                &format!("/v1/account/devices/{id}"),
+            ))
+            .bearer_auth(&session.access_token)
+            .send()
+            .await
+            .and_then(|r| r.error_for_status())
+            .map_err(|e| SyncError::Http(e.to_string()))?;
+        Ok(())
     }
 
     pub async fn get_profile(&self, session: &SyncSessionInfo) -> SyncResult<AccountProfile> {
@@ -330,7 +379,7 @@ impl SyncClient {
         })
     }
 
-    /// Permanently deletes the server account + encrypted blobs and wipes the local vault.
+    /// Deletes the remote account and its encrypted blobs. The local vault stays available offline.
     pub async fn delete_account(
         &self,
         session: &SyncSessionInfo,
@@ -358,7 +407,7 @@ impl SyncClient {
             });
         }
 
-        vault.reset_local_vault()?;
+        vault.detach_sync_account()?;
         Ok(())
     }
 }
