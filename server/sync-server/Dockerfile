@@ -1,13 +1,13 @@
-FROM rust:bookworm AS builder
+FROM rust:1.100.1-trixie AS builder
 WORKDIR /app
 
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 COPY server ./server
 
-RUN cargo build --release --package sterm-sync-server
+RUN cargo build --locked --release --package sterm-sync-server
 
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*

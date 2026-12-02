@@ -43,3 +43,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1.29", features = ["v7", "v4", "serde"] }
 zeroize = { version = "1.9", features = ["derive"] }
+
+[patch.crates-io]
+# GPUI 0.2.2 requests the Zed fork by package name. Its xattr 0.2 dependency fails on current Linux libc.
+zed-async-tar = { path = "crates/compat/zed-async-tar" }

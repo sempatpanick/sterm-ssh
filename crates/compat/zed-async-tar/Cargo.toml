@@ -1,0 +1,12 @@
+[package]
+name = "zed-async-tar"
+version = "0.5.0-zed"
+edition = "2024"
+publish = false
+
+[dependencies]
+async-tar = { version = "0.7", default-features = false, features = ["runtime-smol"] }
+
+[features]
+default = ["xattr"]
+xattr = ["async-tar/xattr"]
