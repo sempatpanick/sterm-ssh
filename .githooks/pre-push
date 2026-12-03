@@ -1,0 +1,22 @@
+#!/usr/bin/env sh
+set -eu
+
+checker="$(git rev-parse --show-toplevel)/.github/scripts/check-no-agent-coauthor.sh"
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+while read -r local_ref local_oid remote_ref remote_oid; do
+  case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac
+  case "$local_ref" in '(delete)') continue ;; esac
+
+  if git cat-file -e "$remote_oid^{commit}" 2>/dev/null; then
+    git rev-list "$remote_oid..$local_oid" > "$scratch/commits"
+  else
+    git rev-list "$local_oid" > "$scratch/commits"
+  fi
+  while read -r sha; do
+    git show -s --format=%B "$sha" > "$scratch/message"
+    sh "$checker" --file "commit $sha" "$scratch/message"
+    sh "$checker" --identity "commit $sha author" "$(git show -s --format='%an <%ae>' "$sha")"
+    sh "$checker" --identity "commit $sha committer" "$(git show -s --format='%cn <%ce>' "$sha")"
+  done < "$scratch/commits"
+done

@@ -2,7 +2,7 @@
 
 ## Local Setup
 
-Enable the repository commit-message hook so commit policy checks run locally before pushing:
+Enable the repository hooks in each clone so attribution is checked before committing and pushing:
 
 ```bash
 git config core.hooksPath .githooks
@@ -13,8 +13,10 @@ git config core.hooksPath .githooks
 - **No AI or coding agent may be listed as an author or co-author** on any commit or pull request.
 - Do **not** include `Co-authored-by:`, `Assisted-by:`, or `Generated-by:` trailers referencing any AI/agent (Claude, Gemini, Antigravity, Codex, Copilot, Cursor, etc.), nor AI attribution footers such as `Generated with ...`.
 - This rule applies to **all agents and contributors** and is automatically enforced by:
-  - `.githooks/commit-msg` (local hook)
+  - `.githooks/commit-msg` (commit message) and `.githooks/pre-push` (outgoing commit messages and identities)
   - `.github/workflows/no-agent-coauthor.yml` (GitHub Actions on every push & PR)
+
+Repository admins can push directly to `main`. In that case, the local hooks check attribution before the push; GitHub Actions reports violations after the push and does not undo it. For everyone else, the attribution status check remains required on `main`.
 
 ## Code Quality Checks
 
