@@ -16,6 +16,7 @@ use crate::{SyncError, SyncResult};
 
 pub struct SyncClient {
     http: Client,
+    device_label_override: Option<String>,
 }
 
 impl Default for SyncClient {
@@ -31,7 +32,24 @@ impl SyncClient {
                 .timeout(std::time::Duration::from_secs(20))
                 .build()
                 .expect("reqwest client"),
+            device_label_override: None,
         }
+    }
+
+    pub fn with_device_label(mut self, label: impl Into<String>) -> Self {
+        let sanitized = crate::protocol::sanitize_device_label(&label.into());
+        self.device_label_override = if sanitized.is_empty() {
+            None
+        } else {
+            Some(sanitized)
+        };
+        self
+    }
+
+    pub fn effective_device_label(&self) -> String {
+        self.device_label_override
+            .clone()
+            .unwrap_or_else(crate::protocol::device_label)
     }
 
     fn endpoint(base: &str, path: &str) -> String {
@@ -61,7 +79,7 @@ impl SyncClient {
         let resp = self
             .http
             .post(Self::endpoint(server_url, "/v1/auth/register"))
-            .header("x-sterm-device", crate::protocol::device_label())
+            .header("x-sterm-device", self.effective_device_label())
             .json(&req)
             .send()
             .await
@@ -130,7 +148,7 @@ impl SyncClient {
         let login_resp = self
             .http
             .post(Self::endpoint(server_url, "/v1/auth/login"))
-            .header("x-sterm-device", crate::protocol::device_label())
+            .header("x-sterm-device", self.effective_device_label())
             .json(&LoginRequest {
                 email: normalized_email,
                 auth_key_b64: B64.encode(derived.auth_key.as_bytes()),

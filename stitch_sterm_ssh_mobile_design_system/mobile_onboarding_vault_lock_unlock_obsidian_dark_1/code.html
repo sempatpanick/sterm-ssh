@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_blank" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "secondary-fixed-dim": "#c0c1ff",
+          "inverse-on-surface": "#eaf1ff",
+          "on-surface-variant": "#434655",
+          "staging-amber": "#d97706",
+          "prod-crimson": "#dc2626",
+          "outline": "#737686",
+          "on-surface": "#0b1c30",
+          "on-secondary": "#ffffff",
+          "on-secondary-fixed": "#07006c",
+          "on-secondary-container": "#fffbff",
+          "background": "#f8f9ff",
+          "error": "#ba1a1a",
+          "on-tertiary-fixed": "#002113",
+          "island-bg": "#0f172a",
+          "surface-container-low": "#eff4ff",
+          "secondary-container": "#6063ee",
+          "terminal-fg": "#e2e8f0",
+          "inverse-primary": "#b4c5ff",
+          "surface-dim": "#cbdbf5",
+          "on-background": "#0b1c30",
+          "on-secondary-fixed-variant": "#2f2ebe",
+          "surface-container": "#e5eeff",
+          "primary-fixed-dim": "#b4c5ff",
+          "surface-container-highest": "#d3e4fe",
+          "on-primary-fixed": "#00174b",
+          "surface-bright": "#f8f9ff",
+          "tertiary-fixed-dim": "#4edea3",
+          "surface": "#f8f9ff",
+          "primary": "#004ac6",
+          "on-error-container": "#93000a",
+          "surface-tint": "#0053db",
+          "on-primary-container": "#eeefff",
+          "outline-variant": "#c3c6d7",
+          "primary-fixed": "#dbe1ff",
+          "error-container": "#ffdad6",
+          "on-error": "#ffffff",
+          "on-primary": "#ffffff",
+          "secondary": "#4648d4",
+          "primary-container": "#2563eb",
+          "tertiary-container": "#007d55",
+          "surface-variant": "#d3e4fe",
+          "tertiary-fixed": "#6ffbbe",
+          "inverse-surface": "#213145",
+          "on-tertiary": "#ffffff",
+          "on-tertiary-fixed-variant": "#005236",
+          "secondary-fixed": "#e1e0ff",
+          "on-tertiary-container": "#bdffdb",
+          "terminal-bg": "#0b0f19",
+          "surface-container-lowest": "#ffffff",
+          "surface-container-high": "#dce9ff",
+          "on-primary-fixed-variant": "#003ea8",
+          "tertiary": "#006242",
+          "dev-emerald": "#16a34a",
+          "terminal-cursor": "#60a5fa"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "margin": "1.5rem",
+          "space-lg": "1rem",
+          "space-xs": "0.25rem",
+          "gutter": "0.875rem",
+          "space-sm": "0.5rem",
+          "space-xl": "1.5rem",
+          "space-md": "0.75rem"
+        },
+        "fontFamily": {
+          "headline-lg-mobile": ["Inter"],
+          "headline-md": ["Inter"],
+          "mono-badge": ["JetBrains Mono"],
+          "body-sm": ["Inter"],
+          "headline-sm": ["Inter"],
+          "label-lg": ["Inter"],
+          "body-md": ["Inter"],
+          "label-caps": ["Inter"],
+          "mono-terminal": ["JetBrains Mono"],
+          "body-lg": ["Inter"],
+          "headline-lg": ["Inter"]
+        },
+        "fontSize": {
+          "headline-lg-mobile": ["26px", { lineHeight: "32px", letterSpacing: "-0.02em", fontWeight: "600" }],
+          "headline-md": ["20px", { lineHeight: "28px", letterSpacing: "-0.015em", fontWeight: "600" }],
+          "mono-badge": ["10px", { lineHeight: "14px", letterSpacing: "0", fontWeight: "500" }],
+          "body-sm": ["11px", { lineHeight: "16px", letterSpacing: "0", fontWeight: "400" }],
+          "headline-sm": ["14px", { lineHeight: "20px", letterSpacing: "-0.01em", fontWeight: "600" }],
+          "label-lg": ["12px", { lineHeight: "16px", letterSpacing: "0", fontWeight: "500" }],
+          "body-md": ["12px", { lineHeight: "16px", letterSpacing: "0", fontWeight: "400" }],
+          "label-caps": ["10px", { lineHeight: "14px", letterSpacing: "0.05em", fontWeight: "600" }],
+          "mono-terminal": ["13px", { lineHeight: "18px", letterSpacing: "0", fontWeight: "400" }],
+          "body-lg": ["14px", { lineHeight: "20px", letterSpacing: "0", fontWeight: "400" }],
+          "headline-lg": ["36px", { lineHeight: "44px", letterSpacing: "-0.02em", fontWeight: "600" }]
+        }
+      }
+    }
+  };
+</script><style>@layer base{html,body{width:100vw;margin:0;padding:0;background-color:#f8f9ff;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head><body class="bg-background text-on-surface pt-safe pb-safe flex flex-col min-h-screen"><main class="flex flex-col relative w-full bg-background min-h-screen"><div class="flex flex-col w-full text-on-surface pb-10">
+<!-- Subtle ambient technical grid overlay -->
+<div class="relative w-full px-4 pt-4 flex flex-col gap-6">
+<!-- Enclave Status & Identity Header -->
+<div class="flex flex-col items-center text-center relative pt-2">
+<!-- Hardware Enclave Visual Badge -->
+<div class="relative mb-3 flex items-center justify-center">
+<div class="absolute w-16 h-16 rounded-full bg-primary/10 animate-ping opacity-40"></div>
+<div class="relative w-14 h-14 rounded-2xl bg-white border border-slate-200 flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[#2563eb] text-[28px]" style="font-variation-settings: 'FILL' 1;">terminal</span>
+<span class="material-symbols-outlined absolute -bottom-1 -right-1 text-dev-emerald text-[18px] bg-white border border-slate-100 rounded-full p-0.5 shadow-xs">lock</span>
+</div>
+</div>
+<!-- Version & Security Level Pill -->
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-slate-200/80 shadow-xs mb-2">
+<span class="w-2 h-2 rounded-full bg-dev-emerald animate-pulse"></span>
+<span class="font-mono-badge text-mono-badge uppercase tracking-wider text-slate-600 font-semibold">STerm v2.4 Enclave</span>
+</div>
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-[#0f172a] tracking-tight mb-1">Cryptographic Vault</h1>
+<p class="font-body-sm text-body-sm text-slate-500 max-w-[280px]">Hardware-backed local-first keychain for production infrastructure keys</p>
+</div>
+<!-- Mode Selector Tabs -->
+<div class="w-full bg-[#eff4ff] p-1 rounded-xl flex items-center justify-between border border-[#e2e8f0]">
+<button class="flex-1 py-2 rounded-lg font-label-lg text-label-lg transition-all flex items-center justify-center gap-1.5 bg-white text-[#2563eb] shadow-sm font-semibold" id="tab-unlock-btn" onclick="switchMode('unlock')">
+<span class="material-symbols-outlined text-[16px]">key</span>
+<span>Unlock Vault</span>
+</button>
+<button class="flex-1 py-2 rounded-lg font-label-lg text-label-lg transition-all flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900" id="tab-init-btn" onclick="switchMode('init')">
+<span class="material-symbols-outlined text-[16px]">add_moderator</span>
+<span>Initialize</span>
+</button>
+</div>
+<!-- VIEW 1: UNLOCK VAULT CONTAINER -->
+<div class="flex flex-col gap-4" id="view-unlock">
+<!-- Biometric Quick Unlock Hero Card -->
+<div class="relative overflow-hidden bg-white rounded-xl p-5 shadow-sm border border-slate-200 flex flex-col items-center text-center">
+<!-- Glow Backdrop -->
+<div class="absolute -top-12 left-1/2 -translate-x-1/2 w-48 h-24 bg-blue-100/60 rounded-full blur-2xl pointer-events-none"></div>
+<!-- Animated Sensor Target -->
+<button class="relative my-2 w-20 h-20 rounded-2xl bg-[#eff6ff] border border-blue-100 flex items-center justify-center text-[#2563eb] hover:scale-105 active:scale-95 transition-transform group" id="biometric-trigger" onclick="simulateBiometricAuth()">
+<div class="absolute inset-0 rounded-2xl bg-blue-500/10 group-hover:bg-blue-500/20 transition-all" id="sensor-ring"></div>
+<span class="material-symbols-outlined text-[42px] transition-colors text-[#2563eb]" id="biometric-icon" style="font-variation-settings: 'FILL' 1;">face</span>
+</button>
+<h3 class="font-headline-sm text-headline-sm text-[#0f172a] mt-2 mb-0.5" id="auth-status-title">Tap to Authenticate</h3>
+<p class="font-mono-terminal text-[12px] text-slate-500 mb-4" id="auth-status-sub">Touch ID / Face ID hardware prompt ready</p>
+<!-- Hardware Enclave Footprint Meta -->
+<div class="w-full bg-[#f8f9ff] border border-slate-200/70 px-3.5 py-2.5 rounded-lg flex flex-col gap-1.5 text-left">
+<div class="flex items-center justify-between font-label-caps text-label-caps">
+<span class="text-slate-600 flex items-center gap-1 tracking-wider uppercase font-semibold">
+<span class="material-symbols-outlined text-[14px] text-dev-emerald">verified_user</span>
+              HARDWARE ENCLAVE
+            </span>
+<span class="text-dev-emerald font-mono-badge font-semibold">AES-256-GCM READY</span>
+</div>
+<div class="flex items-center justify-between font-mono-terminal text-[11px] text-slate-500">
+<span class="truncate">FP: <span class="text-slate-800 font-semibold">a7f9::9c02::b631</span></span>
+<span class="text-[10px] text-slate-500 uppercase tracking-wider font-medium">Secure Element</span>
+</div>
+</div>
+</div>
+<!-- Master Password Section -->
+<div class="bg-white rounded-xl p-4 flex flex-col gap-3 shadow-sm border border-slate-200">
+<div class="flex items-center justify-between">
+<label class="font-label-caps text-label-caps uppercase tracking-wider text-slate-500 font-semibold" for="master-pwd">Or Master Password</label>
+<div class="inline-flex items-center gap-1 bg-[#eff4ff] border border-blue-100 px-2 py-0.5 rounded text-[10px] font-mono-badge font-semibold text-[#2563eb]">
+<span>Argon2id</span>
+<span class="text-slate-400">64MB/4T</span>
+</div>
+</div>
+<!-- Input Wrapper -->
+<div class="relative flex items-center">
+<span class="absolute left-3 text-slate-400 font-mono-terminal text-mono-terminal select-none">$</span>
+<input autocomplete="off" class="w-full bg-[#f8f9ff] text-slate-900 border border-slate-200 font-mono-terminal text-mono-terminal pl-8 pr-12 py-3 rounded-lg focus:outline-none focus:border-[#2563eb] focus:bg-white placeholder:text-slate-400 shadow-xs" id="master-pwd" placeholder="Passphrase..." type="password"/>
+<button class="absolute right-3 text-slate-400 hover:text-slate-700 p-1" onclick="togglePassVisibility()" type="button">
+<span class="material-symbols-outlined text-[18px]" id="pwd-eye-icon">visibility</span>
+</button>
+</div>
+<button class="w-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-label-lg text-label-lg py-3 rounded-lg font-semibold flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition-all" onclick="handleManualUnlock()">
+<span class="material-symbols-outlined text-[18px]">lock_open</span>
+<span>Decrypt Enclave</span>
+</button>
+</div>
+<!-- Recovery Action -->
+<div class="flex justify-center pt-1">
+<button class="inline-flex items-center gap-1.5 font-body-sm text-body-sm text-slate-500 hover:text-[#2563eb] transition-colors" onclick="openRecoverySheet()">
+<span class="material-symbols-outlined text-[16px]">history_edu</span>
+<span>Forgot Master Key? Restore from 12-Word Kit</span>
+</button>
+</div>
+</div>
+<!-- VIEW 2: INITIALIZE / ONBOARDING ENCLAVE CONTAINER (Hidden by default) -->
+<div class="hidden flex-col gap-4" id="view-init">
+<div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+<span class="font-label-caps text-label-caps text-dev-emerald uppercase tracking-wider font-semibold">Step 1 of 2</span>
+<h3 class="font-headline-sm text-headline-sm text-[#0f172a] mt-1">Select Vault Storage Mode</h3>
+<p class="font-body-sm text-body-sm text-slate-500 mt-1">Select how your hosts, keys, and environment variables will be anchored.</p>
+</div>
+<!-- Option 1: Local-First Offline Enclave -->
+<div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col gap-3 group cursor-pointer hover:border-[#2563eb] transition-all">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-lg bg-[#eff4ff] flex items-center justify-center text-[#2563eb]">
+<span class="material-symbols-outlined text-[24px]">phonelink_lock</span>
+</div>
+<span class="px-2 py-0.5 rounded bg-emerald-50 text-dev-emerald border border-emerald-100 font-label-caps text-label-caps font-semibold">AIR-GAPPED SAFE</span>
+</div>
+<div>
+<h4 class="font-headline-sm text-headline-sm text-[#0f172a]">Offline Hardware Vault</h4>
+<p class="font-body-sm text-body-sm text-slate-500 mt-1">Zero telemetry. Keys generated directly in the Secure Enclave chip. Never leaves this device memory.</p>
+</div>
+<div class="pt-2 flex items-center justify-between">
+<div class="flex items-center gap-2 font-mono-badge text-mono-badge text-slate-500">
+<span class="material-symbols-outlined text-[14px]">shield</span>
+<span>Local ED25519</span>
+</div>
+<button class="bg-[#eff4ff] text-[#2563eb] px-3 py-1.5 rounded-lg font-label-lg text-label-lg font-semibold flex items-center gap-1 group-hover:bg-[#2563eb] group-hover:text-white transition-colors">
+<span>Create</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Option 2: E2EE Sync Account -->
+<div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col gap-3 group cursor-pointer hover:border-secondary transition-all">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-lg bg-indigo-50 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[24px]">sync_saved_locally</span>
+</div>
+<span class="px-2 py-0.5 rounded bg-indigo-50 text-secondary border border-indigo-100 font-label-caps text-label-caps font-semibold">E2EE RELAY</span>
+</div>
+<div>
+<h4 class="font-headline-sm text-headline-sm text-[#0f172a]">End-to-End Encrypted Sync</h4>
+<p class="font-body-sm text-body-sm text-slate-500 mt-1">Pair across desktop CLI and companion devices using an encrypted ephemeral relay matrix.</p>
+</div>
+<div class="pt-2 flex items-center justify-between">
+<div class="flex items-center gap-2 font-mono-badge text-mono-badge text-slate-500">
+<span class="material-symbols-outlined text-[14px]">qr_code_scanner</span>
+<span>QR Pairing</span>
+</div>
+<button class="bg-indigo-50 text-secondary px-3 py-1.5 rounded-lg font-label-lg text-label-lg font-semibold flex items-center gap-1 group-hover:bg-secondary group-hover:text-white transition-colors">
+<span>Scan Kit</span>
+<span class="material-symbols-outlined text-[14px]">qr_code_2</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Active Hardware Telemetry Footer -->
+<div class="bg-white border border-slate-200/80 p-3 rounded-lg flex items-center justify-between font-mono-terminal text-[11px] text-slate-500 shadow-xs mt-2">
+<div class="flex items-center gap-2 truncate">
+<span class="w-1.5 h-1.5 rounded-full bg-dev-emerald"></span>
+<span class="truncate">ENCLAVE_STATE: LOCKED</span>
+</div>
+<div class="flex items-center gap-1 font-mono-badge text-mono-badge font-semibold text-slate-600">
+<span>FIPS 140-3</span>
+</div>
+</div>
+<!-- Recovery Sheet Modal (Interactive Drawer Simulation) -->
+<div class="fixed inset-x-0 bottom-0 z-50 transform translate-y-full transition-transform duration-300 ease-out max-w-md mx-auto px-4 pb-6" id="recovery-sheet">
+<div class="bg-white rounded-2xl p-5 shadow-2xl border border-slate-200 flex flex-col gap-4">
+<div class="w-12 h-1 bg-slate-300 rounded-full mx-auto mb-1"></div>
+<div class="flex items-start justify-between">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-[#0f172a]">Seed Phrase Recovery</h3>
+<p class="font-body-sm text-body-sm text-slate-500">Provide your 12 or 24-word cryptographic mnemonic</p>
+</div>
+<button class="p-1 rounded-lg bg-slate-100 text-slate-600 hover:text-slate-900" onclick="closeRecoverySheet()">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<div class="bg-[#f8f9ff] border border-slate-200 p-3 rounded-lg flex flex-col gap-2">
+<textarea class="w-full bg-transparent text-[#2563eb] font-mono-terminal text-mono-terminal focus:outline-none resize-none placeholder:text-slate-400" placeholder="word1 word2 word3 word4 word5..." rows="3"></textarea>
+<div class="flex justify-between items-center text-[10px] font-mono-badge text-slate-500">
+<span>BIP-39 WORDLIST V1</span>
+<span>0/12 VERIFIED</span>
+</div>
+</div>
+<button class="w-full py-3 bg-[#2563eb] hover:bg-[#1d4ed8] text-white rounded-lg font-label-lg text-label-lg font-semibold flex items-center justify-center gap-2 shadow-sm" onclick="simulateRestore()">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+<span>Verify &amp; Re-Key Enclave</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+  function switchMode(mode) {
+    const unlockView = document.getElementById('view-unlock');
+    const initView = document.getElementById('view-init');
+    const unlockBtn = document.getElementById('tab-unlock-btn');
+    const initBtn = document.getElementById('tab-init-btn');
+
+    if (mode === 'unlock') {
+      unlockView.classList.remove('hidden');
+      unlockView.classList.add('flex');
+      initView.classList.add('hidden');
+      initView.classList.remove('flex');
+
+      unlockBtn.className = "flex-1 py-2 rounded-lg font-label-lg text-label-lg transition-all flex items-center justify-center gap-1.5 bg-white text-[#2563eb] shadow-sm font-semibold";
+      initBtn.className = "flex-1 py-2 rounded-lg font-label-lg text-label-lg transition-all flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900";
+    } else {
+      initView.classList.remove('hidden');
+      initView.classList.add('flex');
+      unlockView.classList.add('hidden');
+      unlockView.classList.remove('flex');
+
+      initBtn.className = "flex-1 py-2 rounded-lg font-label-lg text-label-lg transition-all flex items-center justify-center gap-1.5 bg-white text-[#2563eb] shadow-sm font-semibold";
+      unlockBtn.className = "flex-1 py-2 rounded-lg font-label-lg text-label-lg transition-all flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900";
+    }
+  }
+
+  function togglePassVisibility() {
+    const input = document.getElementById('master-pwd');
+    const icon = document.getElementById('pwd-eye-icon');
+    if (input.type === 'password') {
+      input.type = 'text';
+      icon.innerText = 'visibility_off';
+    } else {
+      input.type = 'password';
+      icon.innerText = 'visibility';
+    }
+  }
+
+  function simulateBiometricAuth() {
+    const ring = document.getElementById('sensor-ring');
+    const icon = document.getElementById('biometric-icon');
+    const title = document.getElementById('auth-status-title');
+    const sub = document.getElementById('auth-status-sub');
+
+    ring.classList.add('animate-ping', 'bg-emerald-400/40');
+    icon.classList.remove('text-[#2563eb]');
+    icon.classList.add('text-dev-emerald');
+    title.innerText = "Scanning Secure Enclave...";
+    sub.innerText = "Verifying biometric authorization vector";
+
+    setTimeout(() => {
+      ring.classList.remove('animate-ping', 'bg-emerald-400/40');
+      title.innerText = "Vault Unlocked";
+      title.classList.add('text-dev-emerald');
+      sub.innerText = "Master encryption key derived successfully";
+      icon.innerText = "check_circle";
+
+      setTimeout(() => {
+        title.innerText = "Redirecting to Terminal...";
+      }, 700);
+    }, 1200);
+  }
+
+  function handleManualUnlock() {
+    const pwd = document.getElementById('master-pwd');
+    if (!pwd.value) {
+      pwd.focus();
+      pwd.placeholder = "Enter passphrase first...";
+      return;
+    }
+    const title = document.getElementById('auth-status-title');
+    title.innerText = "Executing Argon2id KDF...";
+    setTimeout(() => {
+      title.innerText = "Vault Unlocked";
+      title.classList.add('text-dev-emerald');
+    }, 900);
+  }
+
+  function openRecoverySheet() {
+    const sheet = document.getElementById('recovery-sheet');
+    sheet.classList.remove('translate-y-full');
+  }
+
+  function closeRecoverySheet() {
+    const sheet = document.getElementById('recovery-sheet');
+    sheet.classList.add('translate-y-full');
+  }
+
+  function simulateRestore() {
+    const sheet = document.getElementById('recovery-sheet');
+    sheet.classList.add('translate-y-full');
+    const title = document.getElementById('auth-status-title');
+    title.innerText = "Reconstructing Seed Vector...";
+    setTimeout(() => {
+      title.innerText = "Vault Restored";
+      title.classList.add('text-dev-emerald');
+    }, 1100);
+  }
+</script></main></body></html>

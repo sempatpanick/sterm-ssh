@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+
+<html class="h-full dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      "colors": {
+        "tertiary-fixed": "#6ffbbe",
+        "background": "#090d16",
+        "error-container": "#93000a",
+        "surface-container-low": "#0e1726",
+        "on-primary": "#00354a",
+        "tertiary-fixed-dim": "#4edea3",
+        "error": "#ffb4ab",
+        "primary-fixed": "#c4e7ff",
+        "outline": "#87929a",
+        "surface-container-high": "#222d42",
+        "primary-container": "#38bdf8",
+        "secondary-fixed": "#dbe1ff",
+        "inverse-primary": "#00668a",
+        "on-error": "#690005",
+        "on-secondary-container": "#cdd7ff",
+        "outline-variant": "#233149",
+        "surface-container-highest": "#2c3b54",
+        "on-primary-fixed": "#001e2c",
+        "tertiary": "#56e5a9",
+        "inverse-surface": "#dfe2ef",
+        "on-secondary-fixed-variant": "#003ea8",
+        "surface-bright": "#353943",
+        "tertiary-container": "#30c88f",
+        "primary": "#8ed5ff",
+        "on-surface-variant": "#94a3b8",
+        "on-tertiary-container": "#004e34",
+        "inverse-on-surface": "#2c303a",
+        "secondary": "#b4c5ff",
+        "on-primary-fixed-variant": "#004c69",
+        "surface-container": "#161f30",
+        "on-background": "#f1f5f9",
+        "on-tertiary": "#003824",
+        "primary-fixed-dim": "#7bd0ff",
+        "on-primary-container": "#00364d",
+        "on-tertiary-fixed-variant": "#005236",
+        "surface-tint": "#38bdf8",
+        "surface": "#090d16",
+        "secondary-container": "#1e293b",
+        "on-secondary": "#002a78",
+        "secondary-fixed-dim": "#b4c5ff",
+        "on-tertiary-fixed": "#002113",
+        "on-error-container": "#ffdad6",
+        "on-secondary-fixed": "#00174b",
+        "surface-container-lowest": "#060910",
+        "on-surface": "#f8fafc",
+        "surface-dim": "#090d16",
+        "surface-variant": "#161f30",
+        "terminal-bg": "#060911",
+        "terminal-fg": "#e2e8f0",
+        "terminal-cursor": "#38bdf8",
+        "prod-crimson": "#f87171",
+        "dev-emerald": "#34d399",
+        "staging-amber": "#fbbf24",
+        "island-bg": "#0b111e"
+      },
+      "borderRadius": {
+        "DEFAULT": "0.25rem",
+        "lg": "0.375rem",
+        "xl": "0.625rem",
+        "full": "9999px"
+      },
+      "spacing": {
+        "space-lg": "1rem",
+        "gutter": "0.875rem",
+        "margin": "1.5rem",
+        "space-sm": "0.5rem",
+        "space-xs": "0.25rem",
+        "space-md": "0.75rem",
+        "space-xl": "1.5rem"
+      },
+      "fontFamily": {
+        "headline-lg": ["Space Grotesk", "sans-serif"],
+        "headline-sm": ["Space Grotesk", "sans-serif"],
+        "body-lg": ["Geist", "sans-serif"],
+        "mono-terminal": ["JetBrains Mono", "monospace"],
+        "headline-lg-mobile": ["Space Grotesk", "sans-serif"],
+        "label-lg": ["Space Grotesk", "sans-serif"],
+        "mono-badge": ["JetBrains Mono", "monospace"],
+        "body-sm": ["Geist", "sans-serif"],
+        "headline-md": ["Space Grotesk", "sans-serif"],
+        "label-caps": ["JetBrains Mono", "monospace"],
+        "body-md": ["Geist", "sans-serif"]
+      },
+      "fontSize": {
+        "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+        "headline-sm": ["15px", {"lineHeight": "20px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+        "body-lg": ["14px", {"lineHeight": "20px", "letterSpacing": "0", "fontWeight": "400"}],
+        "mono-terminal": ["12.5px", {"lineHeight": "18px", "letterSpacing": "0", "fontWeight": "400"}],
+        "headline-lg-mobile": ["26px", {"lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+        "label-lg": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+        "mono-badge": ["10px", {"lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600"}],
+        "body-sm": ["11px", {"lineHeight": "16px", "letterSpacing": "0", "fontWeight": "400"}],
+        "headline-md": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600"}],
+        "label-caps": ["10px", {"lineHeight": "14px", "letterSpacing": "0.06em", "fontWeight": "600"}],
+        "body-md": ["13px", {"lineHeight": "18px", "letterSpacing": "0", "fontWeight": "400"}]
+      }
+    }
+  }
+};</script><style>@layer base{html,body{width:100%;margin:0;padding:0;min-height:100%;}body{overscroll-behavior-y:none;font-family:'Geist',sans-serif;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head><body class="bg-background text-on-surface antialiased min-h-screen flex flex-col selection:bg-primary-container selection:text-on-primary-container"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/90 backdrop-blur-xl border-b border-outline-variant/60 shadow-[0_4px_20px_rgba(0,0,0,0.4)]"><div class="h-14 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-container/20 border border-primary-container/40 text-primary-container font-mono-terminal font-bold text-headline-sm shadow-[0_0_12px_rgba(56,189,248,0.25)]">ST</div><div class="flex flex-col"><div class="flex items-center gap-1.5"><span class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">STerm</span><span class="font-mono-badge text-mono-badge px-1.5 py-0.5 rounded-full bg-surface-container-high border border-outline-variant/80 text-primary-container font-semibold tracking-wide uppercase">v2.4</span></div><div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-dev-emerald shadow-[0_0_6px_rgba(52,211,153,0.8)] animate-pulse"></span><span class="font-mono-badge text-mono-badge text-on-surface-variant font-medium">Engine Online</span></div></div></div><div class="flex items-center gap-space-xs"><button aria-label="Search and Filter" class="w-10 h-10 flex items-center justify-center rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[20px]">filter_list</span></button><button aria-label="Emergency Vault Lock" class="w-10 h-10 flex items-center justify-center rounded-lg text-prod-crimson hover:bg-prod-crimson/10 transition-colors"><span class="material-symbols-outlined text-[20px]">lock</span></button><div class="w-8 h-8 rounded-full bg-primary-container/20 border border-primary-container/40 flex items-center justify-center ml-0.5 text-primary-container shadow-[0_0_10px_rgba(56,189,248,0.2)]"><span class="material-symbols-outlined text-[18px]">person</span></div></div></div></header><main class="flex-1 w-full pt-14 pb-20 bg-background flex flex-col"><div class="flex flex-col w-full pb-3 px-space-xs gap-space-xs mt-1.5">
+<!-- Active Session Control Bar -->
+<div class="flex flex-col bg-surface-container-low border border-outline-variant/60 rounded-xl p-space-sm shadow-lg gap-space-xs">
+<div class="flex items-center justify-between gap-space-xs">
+<!-- Host & Status Badge -->
+<div class="flex items-center gap-space-xs min-w-0">
+<div class="w-2.5 h-2.5 rounded-full bg-dev-emerald shrink-0 shadow-[0_0_8px_rgba(52,211,153,0.9)] animate-pulse"></div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5 truncate">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate font-medium">prod-k8s-master-01</span>
+<span class="font-mono-badge text-mono-badge px-1.5 py-0.5 rounded bg-prod-crimson/20 border border-prod-crimson/40 text-prod-crimson font-semibold uppercase tracking-wider">PROD</span>
+</div>
+<div class="flex items-center gap-2 font-mono-badge text-mono-badge text-on-surface-variant">
+<span>RTT: <span class="text-dev-emerald font-medium">14ms</span></span>
+<span class="text-outline-variant">•</span>
+<span class="truncate text-on-surface-variant/90">ChaCha20-Poly1305</span>
+</div>
+</div>
+</div>
+<!-- Quick Session Controls -->
+<div class="flex items-center gap-1 shrink-0">
+<!-- Split selector pill -->
+<button class="flex items-center gap-1 h-7 px-2 rounded-lg bg-surface-container border border-outline-variant/70 text-on-surface text-label-lg font-label-lg hover:border-primary-container/50 active:scale-95 transition-all" id="splitSelectorBtn">
+<span class="font-mono-badge text-mono-badge text-primary-container font-semibold">1/2</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+</button>
+<!-- Broadcast toggle -->
+<button class="w-7 h-7 flex items-center justify-center rounded-lg bg-surface-container border border-outline-variant/70 text-on-surface-variant hover:text-primary-container hover:border-primary-container/40 transition-colors" id="broadcastBtn" title="Toggle Broadcast">
+<span class="material-symbols-outlined text-[17px]">sensors</span>
+</button>
+<!-- Clear terminal -->
+<button class="w-7 h-7 flex items-center justify-center rounded-lg bg-surface-container border border-outline-variant/70 text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-colors" id="clearTermBtn" title="Clear Screen">
+<span class="material-symbols-outlined text-[17px]">ink_eraser</span>
+</button>
+<!-- Disconnect / End session -->
+<button class="w-7 h-7 flex items-center justify-center rounded-lg bg-prod-crimson/15 border border-prod-crimson/30 text-prod-crimson hover:bg-prod-crimson/25 transition-colors" id="disconnectBtn" title="Disconnect Session">
+<span class="material-symbols-outlined text-[17px]">power_settings_new</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Terminal Display Window -->
+<div class="relative w-full rounded-xl bg-terminal-bg border border-outline-variant/80 text-terminal-fg shadow-[0_8px_30px_rgba(0,0,0,0.6)] overflow-hidden flex flex-col">
+<!-- Window Sub-Header -->
+<div class="flex items-center justify-between px-space-sm py-1.5 bg-island-bg border-b border-outline-variant/50 text-on-surface-variant font-mono-badge text-mono-badge">
+<div class="flex items-center gap-1.5">
+<span class="inline-block w-2.5 h-2.5 rounded-full bg-prod-crimson/80 border border-prod-crimson"></span>
+<span class="inline-block w-2.5 h-2.5 rounded-full bg-staging-amber/80 border border-staging-amber"></span>
+<span class="inline-block w-2.5 h-2.5 rounded-full bg-dev-emerald/80 border border-dev-emerald"></span>
+<span class="ml-1.5 text-on-surface/80 font-medium">pts/3 (k8s-prod-us-east)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-tertiary-fixed-dim font-medium">TLS 1.3</span>
+<span class="text-on-surface-variant/70">UTF-8</span>
+</div>
+</div>
+<!-- Terminal Scrollable Stream Area -->
+<div class="p-space-sm font-mono-terminal text-mono-terminal leading-relaxed overflow-x-auto space-y-1.5 max-h-[406px] overflow-y-auto overscroll-contain select-text" id="terminalStream">
+<!-- MOTD Text -->
+<div class="text-on-surface-variant/70">
+        Welcome to Ubuntu 22.04.4 LTS (GNU/Linux 5.15.0-105-generic x86_64)<br/>
+        * System load:  <span class="text-dev-emerald">0.42, 0.58, 0.65</span><br/>
+        * Memory usage: <span class="text-primary-container">41% of 64.0GB</span><br/>
+        * Kubelet:      <span class="text-tertiary-fixed-dim">v1.29.3 (ready)</span>
+</div>
+<div class="text-on-surface-variant/50 text-body-sm pt-1">Last login: Today 08:14:02 UTC from 192.168.10.4</div>
+<!-- Executed Command 1 -->
+<div class="pt-1">
+<span class="text-dev-emerald font-semibold">root@k8s-master-01</span><span class="text-on-surface-variant">:</span><span class="text-primary-container font-semibold">~</span><span class="text-on-surface">#</span> <span class="text-on-surface font-medium">kubectl get pods -n production -o wide</span>
+</div>
+<!-- Output Table -->
+<div class="overflow-x-auto whitespace-pre font-mono-terminal text-mono-terminal text-on-surface/90 py-0.5">
+<span class="text-on-surface-variant/80 font-semibold">NAME                              READY   STATUS       RESTARTS   AGE   IP            NODE</span>
+auth-service-7bb489c9c8-4zqw2     2/2     <span class="text-dev-emerald font-semibold">Running</span>      0          4d    10.244.1.42   node-01
+billing-api-6f98ccbcbd-9jk2x      1/1     <span class="text-dev-emerald font-semibold">Running</span>      1 (22h)    12d   10.244.2.19   node-02
+gateway-ingress-58dc4bd778-9p1lm  3/3     <span class="text-dev-emerald font-semibold">Running</span>      0          19d   10.244.1.88   node-01
+payment-worker-84fd975bc6-x7glt   1/1     <span class="text-staging-amber font-semibold">Terminating</span>  0          6m    10.244.3.05   node-03
+payment-worker-84fd975bc6-m9z2q   0/1     <span class="text-primary-container font-semibold">ContainerCr</span>  0          12s   10.244.3.11   node-03
+redis-cache-cluster-0             1/1     <span class="text-dev-emerald font-semibold">Running</span>      0          44d   10.244.2.99   node-02</div>
+<!-- Executed Command 2 / Interactive prompt -->
+<div class="pt-1 flex items-start gap-1">
+<span class="text-dev-emerald font-semibold shrink-0">root@k8s-master-01</span><span class="text-on-surface-variant">:</span><span class="text-primary-container font-semibold">~</span><span class="text-on-surface">#</span>
+<span class="text-on-surface flex-1 font-medium inline-flex items-center" id="activeInputLine">
+<span id="typedCommand">journalctl -u kubelet -n 1 --no-pager</span><span class="inline-block w-2 h-4 bg-primary-container shadow-[0_0_8px_rgba(56,189,248,0.8)] ml-0.5 animate-pulse" id="terminalCursor"></span>
+</span>
+</div>
+<!-- Latest stream log result -->
+<div class="text-on-surface-variant/90 text-body-sm pl-2.5 border-l-2 border-primary-container/40 bg-surface-container-low/60 py-1 px-2 rounded font-mono-terminal">
+        Apr 14 09:41:22 k8s-master-01 kubelet[1402]: I0414 09:41:22.0911 Pod payment-worker-84fd975bc6-x7glt grace period 30s elapsed, unmounting volumes
+      </div>
+</div>
+<!-- Live Telemetry Mini-Strip -->
+<div class="bg-island-bg border-t border-outline-variant/50 px-space-sm py-1 flex items-center justify-between text-on-surface-variant font-mono-badge text-mono-badge">
+<div class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-dev-emerald shadow-[0_0_6px_rgba(52,211,153,0.8)]"></span>
+<span class="text-dev-emerald font-medium">STREAMING</span>
+</div>
+<div class="flex items-center gap-3">
+<span>IN: <span class="text-on-surface">4.8 KB/s</span></span>
+<span>OUT: <span class="text-on-surface">1.2 KB/s</span></span>
+<span class="text-primary-container font-medium">80x24</span>
+</div>
+</div>
+</div>
+<!-- Mobile Developer Hardware Accessory Bar -->
+<div class="flex flex-col bg-surface-container-low border border-outline-variant/60 rounded-xl p-1 gap-1 shadow-md">
+<div class="flex items-center justify-between gap-1 overflow-x-auto no-scrollbar py-0.5">
+<!-- ESC Key -->
+<button class="hw-key flex-1 min-w-[34px] h-8 rounded-lg bg-surface-container border border-outline-variant/70 text-on-surface font-mono-terminal text-mono-terminal font-semibold shadow-sm active:bg-primary-container active:text-on-primary-container active:border-primary-container transition-colors flex items-center justify-center">
+        ESC
+      </button>
+<!-- TAB Key -->
+<button class="hw-key flex-1 min-w-[34px] h-8 rounded-lg bg-surface-container border border-outline-variant/70 text-on-surface font-mono-terminal text-mono-terminal font-semibold shadow-sm active:bg-primary-container active:text-on-primary-container active:border-primary-container transition-colors flex items-center justify-center">
+        TAB
+      </button>
+<!-- CTRL Modifier Key -->
+<button class="hw-modifier flex-1 min-w-[36px] h-8 rounded-lg bg-surface-container border border-primary-container/40 text-primary-container font-mono-terminal text-mono-terminal font-bold shadow-sm transition-colors flex items-center justify-center" id="ctrlKey">
+        CTRL
+      </button>
+<!-- ALT Modifier Key -->
+<button class="hw-modifier flex-1 min-w-[34px] h-8 rounded-lg bg-surface-container border border-outline-variant/70 text-on-surface-variant font-mono-terminal text-mono-terminal font-semibold shadow-sm transition-colors flex items-center justify-center" id="altKey">
+        ALT
+      </button>
+<!-- Pipe -->
+<button class="hw-char flex-1 min-w-[28px] h-8 rounded-lg bg-surface-container border border-outline-variant/70 text-on-surface font-mono-terminal text-mono-terminal shadow-sm active:bg-primary-container active:text-on-primary-container active:border-primary-container transition-colors flex items-center justify-center">
+        |
+      </button>
+<!-- Slash -->
+<button class="hw-char flex-1 min-w-[28px] h-8 rounded-lg bg-surface-container border border-outline-variant/70 text-on-surface font-mono-terminal text-mono-terminal shadow-sm active:bg-primary-container active:text-on-primary-container active:border-primary-container transition-colors flex items-center justify-center">
+        /
+      </button>
+<!-- Dash -->
+<button class="hw-char flex-1 min-w-[28px] h-8 rounded-lg bg-surface-container border border-outline-variant/70 text-on-surface font-mono-terminal text-mono-terminal shadow-sm active:bg-primary-container active:text-on-primary-container active:border-primary-container transition-colors flex items-center justify-center">
+        -
+      </button>
+<!-- Tilde -->
+<button class="hw-char flex-1 min-w-[28px] h-8 rounded-lg bg-surface-container border border-outline-variant/70 text-on-surface font-mono-terminal text-mono-terminal shadow-sm active:bg-primary-container active:text-on-primary-container active:border-primary-container transition-colors flex items-center justify-center">
+        ~
+      </button>
+<!-- Arrow Keys cluster -->
+<div class="flex items-center gap-0.5 shrink-0 pl-1 bg-surface-container-lowest border border-outline-variant/60 rounded-lg p-0.5">
+<button class="hw-key w-7 h-7 rounded bg-surface-container text-on-surface border border-outline-variant/40 flex items-center justify-center shadow-sm active:bg-primary-container active:text-on-primary-container active:border-primary-container transition-colors">
+<span class="material-symbols-outlined text-[16px]">arrow_back</span>
+</button>
+<button class="hw-key w-7 h-7 rounded bg-surface-container text-on-surface border border-outline-variant/40 flex items-center justify-center shadow-sm active:bg-primary-container active:text-on-primary-container active:border-primary-container transition-colors">
+<span class="material-symbols-outlined text-[16px]">arrow_upward</span>
+</button>
+<button class="hw-key w-7 h-7 rounded bg-surface-container text-on-surface border border-outline-variant/40 flex items-center justify-center shadow-sm active:bg-primary-container active:text-on-primary-container active:border-primary-container transition-colors">
+<span class="material-symbols-outlined text-[16px]">arrow_downward</span>
+</button>
+<button class="hw-key w-7 h-7 rounded bg-surface-container text-on-surface border border-outline-variant/40 flex items-center justify-center shadow-sm active:bg-primary-container active:text-on-primary-container active:border-primary-container transition-colors">
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Collapsible Quick DevOps Snippets Dock -->
+<div class="flex flex-col bg-surface-container-low border border-outline-variant/60 rounded-xl p-space-sm shadow-md gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary-container text-[18px]">terminal</span>
+<span class="font-label-caps text-label-caps uppercase text-on-surface-variant font-semibold tracking-wider">Quick Snippets</span>
+</div>
+<button class="flex items-center gap-1 text-primary-container text-label-lg font-label-lg hover:underline transition-colors" id="addSnippetBtn">
+<span class="material-symbols-outlined text-[15px]">add</span>
+<span>Custom</span>
+</button>
+</div>
+<!-- Snippet Pills -->
+<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+<button class="snippet-btn shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container border border-outline-variant/60 hover:border-primary-container/40 hover:bg-surface-container-high text-on-surface font-mono-terminal text-mono-terminal active:scale-95 transition-all" data-cmd="kubectl top nodes">
+<span class="text-primary-container font-bold">$</span>
+<span>kubectl top nodes</span>
+</button>
+<button class="snippet-btn shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container border border-outline-variant/60 hover:border-primary-container/40 hover:bg-surface-container-high text-on-surface font-mono-terminal text-mono-terminal active:scale-95 transition-all" data-cmd="systemctl status containerd">
+<span class="text-primary-container font-bold">$</span>
+<span>systemctl status containerd</span>
+</button>
+<button class="snippet-btn shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container border border-outline-variant/60 hover:border-primary-container/40 hover:bg-surface-container-high text-on-surface font-mono-terminal text-mono-terminal active:scale-95 transition-all" data-cmd="docker ps -a --format 'table {{.Names}}\t{{.Status}}'">
+<span class="text-primary-container font-bold">$</span>
+<span>docker ps</span>
+</button>
+<button class="snippet-btn shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container border border-outline-variant/60 hover:border-primary-container/40 hover:bg-surface-container-high text-on-surface font-mono-terminal text-mono-terminal active:scale-95 transition-all" data-cmd="tail -f /var/log/syslog">
+<span class="text-primary-container font-bold">$</span>
+<span>tail -f logs</span>
+</button>
+</div>
+</div>
+<!-- Notification Toast (Hidden by default) -->
+<div class="fixed top-16 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-surface-container-highest border border-primary-container/40 text-on-surface font-mono-badge text-mono-badge flex items-center gap-1.5 shadow-[0_4px_16px_rgba(0,0,0,0.6)] opacity-0 pointer-events-none transition-opacity duration-200 z-50" id="termToast">
+<span class="material-symbols-outlined text-[14px] text-primary-container">check_circle</span>
+<span id="toastMsg">Command injected</span>
+</div>
+</div>
+<script>
+  (function() {
+    const typedCmdEl = document.getElementById('typedCommand');
+    const toast = document.getElementById('termToast');
+    const toastMsg = document.getElementById('toastMsg');
+    const ctrlKey = document.getElementById('ctrlKey');
+    const altKey = document.getElementById('altKey');
+    const broadcastBtn = document.getElementById('broadcastBtn');
+    const clearTermBtn = document.getElementById('clearTermBtn');
+    const disconnectBtn = document.getElementById('disconnectBtn');
+    const stream = document.getElementById('terminalStream');
+
+    function showToast(msg) {
+      if (!toast) return;
+      toastMsg.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 1500);
+    }
+
+    // Toggle Modifier Keys
+    let ctrlActive = false;
+    let altActive = false;
+    let broadcastActive = false;
+
+    if (ctrlKey) {
+      ctrlKey.addEventListener('click', () => {
+        ctrlActive = !ctrlActive;
+        if (ctrlActive) {
+          ctrlKey.classList.remove('bg-surface-container', 'text-primary-container', 'border-primary-container/40');
+          ctrlKey.classList.add('bg-primary-container', 'text-on-primary-container', 'border-primary-container');
+          showToast('CTRL modifier locked');
+        } else {
+          ctrlKey.classList.add('bg-surface-container', 'text-primary-container', 'border-primary-container/40');
+          ctrlKey.classList.remove('bg-primary-container', 'text-on-primary-container', 'border-primary-container');
+        }
+      });
+    }
+
+    if (altKey) {
+      altKey.addEventListener('click', () => {
+        altActive = !altActive;
+        if (altActive) {
+          altKey.classList.remove('bg-surface-container', 'text-on-surface-variant');
+          altKey.classList.add('bg-secondary-container', 'text-primary-container', 'border-primary-container/50');
+          showToast('ALT modifier locked');
+        } else {
+          altKey.classList.add('bg-surface-container', 'text-on-surface-variant');
+          altKey.classList.remove('bg-secondary-container', 'text-primary-container', 'border-primary-container/50');
+        }
+      });
+    }
+
+    // Snippet injection
+    document.querySelectorAll('.snippet-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cmd = btn.getAttribute('data-cmd');
+        if (typedCmdEl && cmd) {
+          typedCmdEl.textContent = cmd;
+          showToast('Injected: ' + cmd.split(' ')[0]);
+          if (stream) {
+            stream.scrollTop = stream.scrollHeight;
+          }
+        }
+      });
+    });
+
+    // Hardware character keys injection
+    document.querySelectorAll('.hw-char').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const char = btn.textContent.trim();
+        if (typedCmdEl) {
+          typedCmdEl.textContent += char;
+        }
+      });
+    });
+
+    // Broadcast toggle
+    if (broadcastBtn) {
+      broadcastBtn.addEventListener('click', () => {
+        broadcastActive = !broadcastActive;
+        if (broadcastActive) {
+          broadcastBtn.classList.add('bg-prod-crimson', 'text-on-error', 'border-prod-crimson');
+          broadcastBtn.classList.remove('bg-surface-container', 'text-on-surface-variant', 'border-outline-variant/70');
+          showToast('Broadcast: Enabled to 2 panes');
+        } else {
+          broadcastBtn.classList.remove('bg-prod-crimson', 'text-on-error', 'border-prod-crimson');
+          broadcastBtn.classList.add('bg-surface-container', 'text-on-surface-variant', 'border-outline-variant/70');
+          showToast('Broadcast: Disabled');
+        }
+      });
+    }
+
+    // Clear Terminal
+    if (clearTermBtn) {
+      clearTermBtn.addEventListener('click', () => {
+        if (typedCmdEl) {
+          typedCmdEl.textContent = '';
+        }
+        showToast('Terminal screen buffered');
+      });
+    }
+
+    // Disconnect Prompt
+    if (disconnectBtn) {
+      disconnectBtn.addEventListener('click', () => {
+        showToast('Session pts/3 closed safely');
+      });
+    }
+  })();
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/90 backdrop-blur-xl border-t border-outline-variant/60 shadow-[0_-4px_24px_rgba(0,0,0,0.5)]" data-active-classes="text-primary-container font-semibold"><div class="flex justify-around items-center h-16 px-space-xs"><a class="flex flex-col items-center justify-center flex-1 h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="dashboard" href="#"><span class="material-symbols-outlined text-[22px]">grid_view</span><span class="font-label-caps text-label-caps tracking-wider uppercase mt-1 text-[10px]">Hosts</span></a><a aria-current="page" class="flex flex-col items-center justify-center flex-1 h-12 transition-colors text-primary-container font-semibold relative" data-path="terminal" href="#"><span class="material-symbols-outlined text-[22px] drop-shadow-[0_0_8px_rgba(56,189,248,0.5)]">terminal</span><span class="font-label-caps text-label-caps tracking-wider uppercase mt-1 text-[10px]">Terminal</span></a><a class="flex flex-col items-center justify-center flex-1 h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="sftp" href="#"><span class="material-symbols-outlined text-[22px]">sync_alt</span><span class="font-label-caps text-label-caps tracking-wider uppercase mt-1 text-[10px]">SFTP</span></a><a class="flex flex-col items-center justify-center flex-1 h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="tunnels" href="#"><span class="material-symbols-outlined text-[22px]">hub</span><span class="font-label-caps text-label-caps tracking-wider uppercase mt-1 text-[10px]">Tunnels</span></a><a class="flex flex-col items-center justify-center flex-1 h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="security" href="#"><span class="material-symbols-outlined text-[22px]">verified_user</span><span class="font-label-caps text-label-caps tracking-wider uppercase mt-1 text-[10px]">Vault</span></a></div></nav></body></html>

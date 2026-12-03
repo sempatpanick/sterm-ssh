@@ -1,0 +1,7 @@
+<resources>
+  <style name="LaunchTheme" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowSplashScreenBackground">#090d16</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/sterm_mark</item>
+    <item name="android:windowBackground">@drawable/launch_background</item>
+  </style>
+</resources>

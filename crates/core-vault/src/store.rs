@@ -1,11 +1,12 @@
 use std::path::Path;
+use std::sync::Arc;
 
 use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
 use chrono::Utc;
 use core_crypto::{
     cipher::{build_record_aad, decrypt_aead, encrypt_aead, unwrap_dek, wrap_dek, NONCE_LEN},
     kdf::{derive_keys, generate_salt, KdfParams, SecretKey},
-    keychain,
+    keychain::{self, SecretStore},
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{de::DeserializeOwned, Serialize};
@@ -25,10 +26,18 @@ pub struct VaultStore {
     dek: Option<SecretKey>,
     vault_key: Option<SecretKey>,
     kdf_params: KdfParams,
+    secret_store: Arc<dyn SecretStore>,
 }
 
 impl VaultStore {
     pub fn open(path: &Path) -> VaultResult<Self> {
+        Self::open_with_secret_store(path, keychain::default_secret_store())
+    }
+
+    pub fn open_with_secret_store(
+        path: &Path,
+        secret_store: Arc<dyn SecretStore>,
+    ) -> VaultResult<Self> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
@@ -38,6 +47,7 @@ impl VaultStore {
             dek: None,
             vault_key: None,
             kdf_params: KdfParams::default(),
+            secret_store,
         };
         store.migrate()?;
         Ok(store)
@@ -50,9 +60,15 @@ impl VaultStore {
             dek: None,
             vault_key: None,
             kdf_params: KdfParams::fast_for_tests(),
+            secret_store: keychain::default_secret_store(),
         };
         store.migrate()?;
         Ok(store)
+    }
+
+    pub fn with_secret_store(mut self, secret_store: Arc<dyn SecretStore>) -> Self {
+        self.secret_store = secret_store;
+        self
     }
 
     pub fn with_kdf_params(mut self, params: KdfParams) -> Self {
@@ -161,7 +177,7 @@ impl VaultStore {
         self.set_meta("sync_cursor", b"0")?;
 
         if enable_os_keychain {
-            keychain::store_vault_key_in_os_keychain(&derived.vault_key)?;
+            keychain::store_vault_key_in_store(self.secret_store.as_ref(), &derived.vault_key)?;
             self.set_meta("keychain_enabled", b"1")?;
         } else {
             self.set_meta("keychain_enabled", b"0")?;
@@ -244,7 +260,7 @@ impl VaultStore {
             .map(|b| b == b"1")
             .unwrap_or(false)
         {
-            let _ = keychain::store_vault_key_in_os_keychain(new_vault_key);
+            let _ = keychain::store_vault_key_in_store(self.secret_store.as_ref(), new_vault_key);
         }
         self.dek = Some(dek);
         self.vault_key = Some(new_vault_key.clone());
@@ -313,7 +329,7 @@ impl VaultStore {
             if enable_os_keychain { b"1" } else { b"0" },
         )?;
         if enable_os_keychain {
-            keychain::store_vault_key_in_os_keychain(&derived.vault_key)?;
+            keychain::store_vault_key_in_store(self.secret_store.as_ref(), &derived.vault_key)?;
         }
         tx.commit()?;
 
@@ -346,10 +362,10 @@ impl VaultStore {
 
         if let Some(enable) = store_in_keychain {
             if enable {
-                keychain::store_vault_key_in_os_keychain(&derived.vault_key)?;
+                keychain::store_vault_key_in_store(self.secret_store.as_ref(), &derived.vault_key)?;
                 self.set_meta("keychain_enabled", b"1")?;
             } else {
-                keychain::clear_vault_key_from_os_keychain()?;
+                keychain::clear_vault_key_from_store(self.secret_store.as_ref())?;
                 self.set_meta("keychain_enabled", b"0")?;
             }
         }
@@ -357,6 +373,22 @@ impl VaultStore {
         self.dek = Some(dek);
         self.vault_key = Some(derived.vault_key);
         self.status()
+    }
+
+    /// Unlocks the vault directly with a hardware-protected `SecretKey` (used for mobile biometric unlock).
+    pub fn unlock_with_vault_key(&mut self, vault_key: SecretKey) -> VaultResult<VaultStatus> {
+        let wrapped_dek = self
+            .get_meta("wrapped_dek")?
+            .ok_or(VaultError::NotInitialized)?;
+        let dek = unwrap_dek(&vault_key, &wrapped_dek).map_err(|_| VaultError::InvalidPassword)?;
+        self.dek = Some(dek);
+        self.vault_key = Some(vault_key);
+        self.status()
+    }
+
+    /// Exports the currently unlocked vault key so mobile can seal it inside `flutter_secure_storage`.
+    pub fn export_unlocked_vault_key(&self) -> Option<SecretKey> {
+        self.vault_key.clone()
     }
 
     pub fn try_unlock_from_os_keychain(&mut self) -> VaultResult<bool> {
@@ -370,7 +402,7 @@ impl VaultStore {
         if !enabled {
             return Ok(false);
         }
-        let Some(vault_key) = keychain::load_vault_key_from_os_keychain()? else {
+        let Some(vault_key) = keychain::load_vault_key_from_store(self.secret_store.as_ref())? else {
             return Ok(false);
         };
         let wrapped_dek = self
@@ -390,10 +422,10 @@ impl VaultStore {
     pub fn set_keychain_unlock_enabled(&self, enabled: bool) -> VaultResult<VaultStatus> {
         if enabled {
             let vk = self.vault_key.as_ref().ok_or(VaultError::Locked)?;
-            keychain::store_vault_key_in_os_keychain(vk)?;
+            keychain::store_vault_key_in_store(self.secret_store.as_ref(), vk)?;
             self.set_meta("keychain_enabled", b"1")?;
         } else {
-            keychain::clear_vault_key_from_os_keychain()?;
+            keychain::clear_vault_key_from_store(self.secret_store.as_ref())?;
             self.set_meta("keychain_enabled", b"0")?;
         }
         self.status()
@@ -427,7 +459,7 @@ impl VaultStore {
             .map(|b| b == b"1")
             .unwrap_or(false)
         {
-            keychain::store_vault_key_in_os_keychain(&new_derived.vault_key)?;
+            keychain::store_vault_key_in_store(self.secret_store.as_ref(), &new_derived.vault_key)?;
         }
 
         self.dek = Some(dek);
@@ -1162,5 +1194,35 @@ mod tests {
         assert_eq!(store.list_port_forwards().unwrap().len(), 1);
         assert_eq!(store.get_port_forward(&pf.id).unwrap().bind_port, 15432);
         assert_eq!(store.snapshot().unwrap().port_forwards.len(), 1);
+    }
+
+    #[test]
+    fn mobile_vault_key_export_unlock_and_injected_secret_store() {
+        let pw = Uuid::new_v4().to_string();
+        let secret_store = Arc::new(keychain::MemorySecretStore::new());
+        let mut store = VaultStore::open_in_memory()
+            .unwrap()
+            .with_secret_store(secret_store.clone());
+
+        store.initialize_vault(&pw, true).unwrap();
+        let exported = store
+            .export_unlocked_vault_key()
+            .expect("unlocked vault key");
+
+        store.lock();
+        assert!(store.export_unlocked_vault_key().is_none());
+        assert!(store.try_unlock_from_os_keychain().unwrap());
+        assert!(store.is_unlocked());
+
+        store.lock();
+        let status = store.unlock_with_vault_key(exported).unwrap();
+        assert!(status.unlocked);
+
+        store.lock();
+        let wrong_key = SecretKey::generate();
+        assert!(matches!(
+            store.unlock_with_vault_key(wrong_key),
+            Err(VaultError::InvalidPassword)
+        ));
     }
 }

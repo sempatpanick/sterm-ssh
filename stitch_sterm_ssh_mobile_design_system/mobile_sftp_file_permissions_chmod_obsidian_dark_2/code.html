@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      "colors": {
+        "secondary-fixed-dim": "#c0c1ff",
+        "inverse-on-surface": "#eaf1ff",
+        "on-surface-variant": "#434655",
+        "staging-amber": "#d97706",
+        "prod-crimson": "#dc2626",
+        "outline": "#737686",
+        "on-surface": "#0b1c30",
+        "on-secondary": "#ffffff",
+        "on-secondary-fixed": "#07006c",
+        "on-secondary-container": "#fffbff",
+        "background": "#f8f9ff",
+        "error": "#ba1a1a",
+        "on-tertiary-fixed": "#002113",
+        "island-bg": "#0f172a",
+        "surface-container-low": "#eff4ff",
+        "secondary-container": "#6063ee",
+        "terminal-fg": "#0f172a",
+        "inverse-primary": "#b4c5ff",
+        "surface-dim": "#cbdbf5",
+        "on-background": "#0b1c30",
+        "on-secondary-fixed-variant": "#2f2ebe",
+        "surface-container": "#ffffff",
+        "primary-fixed-dim": "#b4c5ff",
+        "surface-container-highest": "#dbe8fc",
+        "on-primary-fixed": "#00174b",
+        "surface-bright": "#f8f9ff",
+        "tertiary-fixed-dim": "#4edea3",
+        "surface": "#f8f9ff",
+        "primary": "#004ac6",
+        "on-error-container": "#93000a",
+        "surface-tint": "#0053db",
+        "on-primary-container": "#ffffff",
+        "outline-variant": "#cbd5e1",
+        "primary-fixed": "#dbe1ff",
+        "error-container": "#ffdad6",
+        "on-error": "#ffffff",
+        "on-primary": "#ffffff",
+        "secondary": "#4648d4",
+        "primary-container": "#2563eb",
+        "tertiary-container": "#007d55",
+        "surface-variant": "#eff4ff",
+        "tertiary-fixed": "#6ffbbe",
+        "inverse-surface": "#213145",
+        "on-tertiary": "#ffffff",
+        "on-tertiary-fixed-variant": "#005236",
+        "secondary-fixed": "#e1e0ff",
+        "on-tertiary-container": "#bdffdb",
+        "terminal-bg": "#f1f5f9",
+        "surface-container-lowest": "#ffffff",
+        "surface-container-high": "#e2e8f0",
+        "on-primary-fixed-variant": "#003ea8",
+        "tertiary": "#006242",
+        "dev-emerald": "#16a34a",
+        "terminal-cursor": "#2563eb"
+      },
+      "borderRadius": {
+        "DEFAULT": "0.25rem",
+        "lg": "0.5rem",
+        "xl": "0.75rem",
+        "full": "9999px"
+      },
+      "spacing": {
+        "margin": "1rem",
+        "space-lg": "1.25rem",
+        "space-xs": "0.25rem",
+        "gutter": "0.875rem",
+        "space-sm": "0.5rem",
+        "space-xl": "1.5rem",
+        "space-md": "0.75rem"
+      },
+      "fontFamily": {
+        "headline-lg-mobile": ["Inter"],
+        "headline-md": ["Inter"],
+        "mono-badge": ["JetBrains Mono"],
+        "body-sm": ["Inter"],
+        "headline-sm": ["Inter"],
+        "label-lg": ["Inter"],
+        "body-md": ["Inter"],
+        "label-caps": ["Inter"],
+        "mono-terminal": ["JetBrains Mono"],
+        "body-lg": ["Inter"],
+        "headline-lg": ["Inter"],
+        "code-sm": ["JetBrains Mono"],
+        "code-md": ["JetBrains Mono"],
+        "code-lg": ["JetBrains Mono"],
+        "label-md": ["JetBrains Mono"],
+        "label-sm": ["JetBrains Mono"]
+      },
+      "fontSize": {
+        "headline-lg-mobile": ["26px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+        "headline-md": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+        "mono-badge": ["10px", { "lineHeight": "14px", "letterSpacing": "0", "fontWeight": "500" }],
+        "body-sm": ["11px", { "lineHeight": "16px", "letterSpacing": "0", "fontWeight": "400" }],
+        "headline-sm": ["15px", { "lineHeight": "20px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+        "label-lg": ["12px", { "lineHeight": "16px", "letterSpacing": "0", "fontWeight": "500" }],
+        "body-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0", "fontWeight": "400" }],
+        "label-caps": ["10px", { "lineHeight": "14px", "letterSpacing": "0.05em", "fontWeight": "600" }],
+        "mono-terminal": ["13px", { "lineHeight": "18px", "letterSpacing": "0", "fontWeight": "400" }],
+        "body-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0", "fontWeight": "400" }],
+        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+        "code-sm": ["11px", { "lineHeight": "16px", "fontWeight": "400" }],
+        "code-md": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+        "code-lg": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+        "label-md": ["11px", { "lineHeight": "15px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+        "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.05em", "fontWeight": "600" }]
+      }
+    }
+  }
+};</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head><body class="bg-background font-body-md text-body-md text-on-surface antialiased flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/90 backdrop-blur-xl border-b border-outline-variant/60 shadow-[0_1px_4px_rgba(15,23,42,0.06)]"><div class="h-14 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-xs"><button aria-label="Go back" class="w-10 h-10 flex items-center justify-center rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors" onclick="history.back()"><span class="material-symbols-outlined text-[20px]">arrow_back</span></button><h1 class="font-headline-sm text-headline-sm tracking-tight text-on-surface font-semibold truncate">File Permissions</h1></div><div class="flex items-center gap-space-xs"><button aria-label="Close" class="w-10 h-10 flex items-center justify-center rounded-lg text-on-surface-variant hover:text-error hover:bg-error-container/30 transition-colors"><span class="material-symbols-outlined text-[20px]">close</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-on-primary text-[17px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-14 bg-background min-h-screen pb-safe"><div class="flex flex-col w-full pb-8 px-gutter space-y-space-md">
+<!-- Interactive State Controller (Light Card Module) -->
+<div class="flex flex-col w-full bg-surface-container rounded-xl border border-outline-variant/70 shadow-sm overflow-hidden mt-space-sm">
+<!-- Modal Drag Handle & Security Status Header -->
+<div class="flex flex-col items-center pt-space-xs pb-space-sm bg-surface-container-low border-b border-outline-variant/50">
+<div class="w-10 h-1 rounded-full bg-outline-variant"></div>
+<div class="w-full flex items-center justify-between px-margin pt-space-xs">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-dev-emerald"></span>
+<span class="font-label-sm text-label-sm text-dev-emerald uppercase tracking-wider font-semibold">SFTP Session #402 • Authenticated</span>
+</div>
+<span class="font-code-sm text-code-sm text-slate-500 font-medium">POSIX.1-2008</span>
+</div>
+</div>
+<!-- Target File Information Card -->
+<div class="p-margin bg-surface-container flex flex-col gap-space-sm border-b border-outline-variant/40">
+<div class="flex items-start justify-between gap-space-sm">
+<div class="flex items-start gap-space-sm min-w-0">
+<div class="w-10 h-10 rounded-lg bg-surface-container-low border border-primary-fixed flex items-center justify-center shrink-0 text-primary shadow-sm">
+<span class="material-symbols-outlined text-[22px]">description</span>
+</div>
+<div class="min-w-0 flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold truncate">nginx.conf</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-low border border-outline-variant text-slate-600 font-label-sm text-label-sm uppercase font-semibold">Reg File</span>
+</div>
+<span class="font-code-sm text-code-sm text-slate-500 truncate" title="/etc/nginx/sites-available/default">/etc/nginx/sites-available/default</span>
+</div>
+</div>
+<!-- Mode Pill Badge -->
+<div class="shrink-0 flex flex-col items-end">
+<div class="px-space-sm py-1 rounded-lg bg-surface-container-low border border-primary/20 flex items-center gap-1 shadow-xs">
+<span class="material-symbols-outlined text-primary text-[14px]">lock_open</span>
+<span class="font-code-sm text-code-sm text-primary font-semibold" id="badge-mode-str">-rw-r--r--</span>
+</div>
+<span class="font-label-sm text-label-sm text-slate-500 mt-1 font-medium">4.2 KB • Oct 28 14:22</span>
+</div>
+</div>
+</div>
+<!-- Live Dual Permission Displays (Octal Big Counter & Symbolic Ribbon) -->
+<div class="px-margin py-space-md bg-surface-container-low border-b border-outline-variant/50 flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<!-- Big Editable Octal Numbers -->
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-slate-500 uppercase tracking-wider mb-1 font-semibold">Octal Notation</span>
+<div class="flex items-center gap-1.5">
+<div class="flex flex-col items-center">
+<div class="w-10 h-11 rounded-lg bg-surface-container border border-outline-variant/80 flex items-center justify-center font-code-lg text-slate-400 font-semibold shadow-xs" id="oct-special">0</div>
+<span class="font-label-sm text-label-sm text-slate-500 mt-0.5">SPEC</span>
+</div>
+<div class="flex flex-col items-center">
+<div class="w-10 h-11 rounded-lg bg-surface-container border border-primary/40 flex items-center justify-center font-code-lg text-primary font-bold shadow-xs" id="oct-owner">6</div>
+<span class="font-label-sm text-label-sm text-primary font-semibold mt-0.5">USER</span>
+</div>
+<div class="flex flex-col items-center">
+<div class="w-10 h-11 rounded-lg bg-surface-container border border-primary/40 flex items-center justify-center font-code-lg text-primary font-bold shadow-xs" id="oct-group">4</div>
+<span class="font-label-sm text-label-sm text-primary font-semibold mt-0.5">GROUP</span>
+</div>
+<div class="flex flex-col items-center">
+<div class="w-10 h-11 rounded-lg bg-surface-container border border-primary/40 flex items-center justify-center font-code-lg text-primary font-bold shadow-xs" id="oct-other">4</div>
+<span class="font-label-sm text-label-sm text-primary font-semibold mt-0.5">OTHER</span>
+</div>
+</div>
+</div>
+<!-- Symbolic Visual Breakdown Ribbon -->
+<div class="flex flex-col items-end">
+<span class="font-label-sm text-label-sm text-slate-500 uppercase tracking-wider mb-1 font-semibold">Decoded Mask</span>
+<div class="flex items-center gap-1 bg-surface-container border border-outline-variant/80 px-space-sm py-2 rounded-lg font-code-md text-code-md shadow-xs" id="symbolic-ribbon">
+<span class="text-slate-400">-</span>
+<span class="text-primary font-semibold" id="sym-ur">r</span>
+<span class="text-primary font-semibold" id="sym-uw">w</span>
+<span class="text-slate-300" id="sym-ux">-</span>
+<span class="text-slate-300 opacity-60 mx-0.5">|</span>
+<span class="text-primary font-semibold" id="sym-gr">r</span>
+<span class="text-slate-300" id="sym-gw">-</span>
+<span class="text-slate-300" id="sym-gx">-</span>
+<span class="text-slate-300 opacity-60 mx-0.5">|</span>
+<span class="text-primary font-semibold" id="sym-or">r</span>
+<span class="text-slate-300" id="sym-ow">-</span>
+<span class="text-slate-300" id="sym-ox">-</span>
+</div>
+<span class="font-label-sm text-label-sm text-dev-emerald font-semibold mt-1">POSIX Mask Valid</span>
+</div>
+</div>
+</div>
+<!-- Permission 3x3 Checkbox Grid -->
+<div class="p-margin flex flex-col space-y-space-sm bg-surface-container border-b border-outline-variant/40">
+<div class="flex items-center justify-between pb-1">
+<span class="font-label-md text-label-md text-on-surface uppercase tracking-wider font-semibold">Access Control Matrix</span>
+<button class="font-code-sm text-code-sm text-primary hover:text-primary-container font-semibold transition-colors flex items-center gap-1" id="btn-quick-presets">
+<span class="material-symbols-outlined text-[14px]">tune</span>
+          Preset: Web Server (644)
+        </button>
+</div>
+<!-- Matrix Header Row -->
+<div class="grid grid-cols-4 gap-space-xs text-center font-code-sm text-code-sm text-slate-500 font-semibold py-1">
+<span class="text-left font-label-sm text-label-sm uppercase">Scope</span>
+<span class="text-primary">Read (4)</span>
+<span class="text-primary">Write (2)</span>
+<span class="text-primary">Exec (1)</span>
+</div>
+<!-- Row 1: Owner (u) -->
+<div class="grid grid-cols-4 gap-space-xs items-center bg-surface-container-low border border-outline-variant/40 p-space-xs rounded-lg">
+<div class="flex items-center gap-1 pl-1">
+<span class="material-symbols-outlined text-primary text-[16px]">person</span>
+<span class="font-code-md text-code-md text-on-surface font-semibold">Owner</span>
+</div>
+<button class="perm-cell h-10 rounded-lg bg-primary text-on-primary font-code-md flex items-center justify-center transition-all active:scale-95 shadow-sm" data-bit="4" data-scope="u" type="button">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</button>
+<button class="perm-cell h-10 rounded-lg bg-primary text-on-primary font-code-md flex items-center justify-center transition-all active:scale-95 shadow-sm" data-bit="2" data-scope="u" type="button">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</button>
+<button class="perm-cell h-10 rounded-lg bg-surface-container border border-outline-variant/60 text-slate-400 font-code-md flex items-center justify-center transition-all active:scale-95" data-bit="1" data-scope="u" type="button">
+<span class="material-symbols-outlined text-[18px] opacity-40">remove</span>
+</button>
+</div>
+<!-- Row 2: Group (g) -->
+<div class="grid grid-cols-4 gap-space-xs items-center bg-surface-container-low border border-outline-variant/40 p-space-xs rounded-lg">
+<div class="flex items-center gap-1 pl-1">
+<span class="material-symbols-outlined text-secondary text-[16px]">group</span>
+<span class="font-code-md text-code-md text-on-surface font-semibold">Group</span>
+</div>
+<button class="perm-cell h-10 rounded-lg bg-primary text-on-primary font-code-md flex items-center justify-center transition-all active:scale-95 shadow-sm" data-bit="4" data-scope="g" type="button">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</button>
+<button class="perm-cell h-10 rounded-lg bg-surface-container border border-outline-variant/60 text-slate-400 font-code-md flex items-center justify-center transition-all active:scale-95" data-bit="2" data-scope="g" type="button">
+<span class="material-symbols-outlined text-[18px] opacity-40">remove</span>
+</button>
+<button class="perm-cell h-10 rounded-lg bg-surface-container border border-outline-variant/60 text-slate-400 font-code-md flex items-center justify-center transition-all active:scale-95" data-bit="1" data-scope="g" type="button">
+<span class="material-symbols-outlined text-[18px] opacity-40">remove</span>
+</button>
+</div>
+<!-- Row 3: Others (o) -->
+<div class="grid grid-cols-4 gap-space-xs items-center bg-surface-container-low border border-outline-variant/40 p-space-xs rounded-lg">
+<div class="flex items-center gap-1 pl-1">
+<span class="material-symbols-outlined text-slate-500 text-[16px]">public</span>
+<span class="font-code-md text-code-md text-on-surface font-semibold">Others</span>
+</div>
+<button class="perm-cell h-10 rounded-lg bg-primary text-on-primary font-code-md flex items-center justify-center transition-all active:scale-95 shadow-sm" data-bit="4" data-scope="o" type="button">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</button>
+<button class="perm-cell h-10 rounded-lg bg-surface-container border border-outline-variant/60 text-slate-400 font-code-md flex items-center justify-center transition-all active:scale-95" data-bit="2" data-scope="o" type="button">
+<span class="material-symbols-outlined text-[18px] opacity-40">remove</span>
+</button>
+<button class="perm-cell h-10 rounded-lg bg-surface-container border border-outline-variant/60 text-slate-400 font-code-md flex items-center justify-center transition-all active:scale-95" data-bit="1" data-scope="o" type="button">
+<span class="material-symbols-outlined text-[18px] opacity-40">remove</span>
+</button>
+</div>
+</div>
+<!-- Special Permission Bits (Accordion / Advanced Flags) -->
+<div class="px-margin py-space-sm bg-surface-container-low border-b border-outline-variant/40 flex flex-col">
+<div class="flex items-center justify-between cursor-pointer py-1" id="special-bits-toggle">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[18px]">verified_user</span>
+<span class="font-label-md text-label-md text-on-surface font-semibold">Advanced Special UNIX Bits</span>
+</div>
+<span class="material-symbols-outlined text-slate-500 text-[18px] transition-transform duration-200" id="special-toggle-arrow">expand_more</span>
+</div>
+<!-- Special Bits Pill Selectors -->
+<div class="grid grid-cols-3 gap-space-xs pt-space-xs mt-1" id="special-bits-panel">
+<button class="spec-cell flex flex-col p-space-xs rounded-lg bg-surface-container border border-outline-variant/80 items-start text-left transition-colors shadow-xs" data-spec-val="4" type="button">
+<div class="flex items-center justify-between w-full">
+<span class="font-code-sm text-code-sm text-on-surface font-semibold">SUID</span>
+<span class="font-label-sm text-label-sm text-slate-500">4000</span>
+</div>
+<span class="font-label-sm text-label-sm text-slate-500 mt-0.5 leading-tight font-normal">Exec as User</span>
+</button>
+<button class="spec-cell flex flex-col p-space-xs rounded-lg bg-surface-container border border-outline-variant/80 items-start text-left transition-colors shadow-xs" data-spec-val="2" type="button">
+<div class="flex items-center justify-between w-full">
+<span class="font-code-sm text-code-sm text-on-surface font-semibold">SGID</span>
+<span class="font-label-sm text-label-sm text-slate-500">2000</span>
+</div>
+<span class="font-label-sm text-label-sm text-slate-500 mt-0.5 leading-tight font-normal">Exec as Group</span>
+</button>
+<button class="spec-cell flex flex-col p-space-xs rounded-lg bg-surface-container border border-outline-variant/80 items-start text-left transition-colors shadow-xs" data-spec-val="1" type="button">
+<div class="flex items-center justify-between w-full">
+<span class="font-code-sm text-code-sm text-on-surface font-semibold">Sticky</span>
+<span class="font-label-sm text-label-sm text-slate-500">1000</span>
+</div>
+<span class="font-label-sm text-label-sm text-slate-500 mt-0.5 leading-tight font-normal">Deletion Guard</span>
+</button>
+</div>
+</div>
+<!-- Ownership Assignment Section (chown) -->
+<div class="p-margin bg-surface-container flex flex-col gap-space-sm border-b border-outline-variant/40">
+<span class="font-label-md text-label-md text-on-surface uppercase tracking-wider font-semibold">File Ownership (chown)</span>
+<div class="grid grid-cols-2 gap-space-sm">
+<!-- User Owner Input -->
+<div class="flex flex-col gap-1">
+<label class="font-code-sm text-code-sm text-slate-500 font-medium flex items-center justify-between" for="chown-user">
+<span>User</span>
+<span class="text-dev-emerald font-semibold">UID: 0</span>
+</label>
+<div class="flex items-center bg-surface-container-low border border-outline-variant/80 rounded-lg px-space-sm py-2">
+<span class="font-code-md text-code-md text-slate-400 mr-1 font-semibold">u:</span>
+<input class="bg-transparent border-none outline-none font-code-md text-code-md text-on-surface font-semibold w-full p-0" id="chown-user" type="text" value="root"/>
+<button class="text-slate-400 hover:text-primary transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">arrow_drop_down</span>
+</button>
+</div>
+</div>
+<!-- Group Owner Input -->
+<div class="flex flex-col gap-1">
+<label class="font-code-sm text-code-sm text-slate-500 font-medium flex items-center justify-between" for="chown-group">
+<span>Group</span>
+<span class="text-primary font-semibold">GID: 33</span>
+</label>
+<div class="flex items-center bg-surface-container-low border border-outline-variant/80 rounded-lg px-space-sm py-2">
+<span class="font-code-md text-code-md text-slate-400 mr-1 font-semibold">g:</span>
+<input class="bg-transparent border-none outline-none font-code-md text-code-md text-on-surface font-semibold w-full p-0" id="chown-group" type="text" value="www-data"/>
+<button class="text-slate-400 hover:text-primary transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">arrow_drop_down</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Recursive Execution & Directory Controls -->
+<div class="px-margin py-space-sm bg-surface-container-low border-b border-outline-variant/40 flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Apply Recursively</span>
+<span class="font-body-sm text-body-sm text-slate-500">Cascade permissions through subtrees</span>
+</div>
+<button aria-checked="false" class="w-12 h-6 bg-slate-300 rounded-full p-0.5 transition-colors duration-200 ease-in-out focus:outline-none flex items-center" id="toggle-recursive" role="switch" type="button">
+<div class="w-5 h-5 bg-white rounded-full shadow-md transform transition-transform duration-200 ease-in-out" id="toggle-knob"></div>
+</button>
+</div>
+<!-- Recursive Target Mode (Revealed upon switch) -->
+<div class="flex flex-col gap-space-xs pt-1 opacity-50 pointer-events-none transition-opacity" id="recursive-options">
+<span class="font-label-sm text-label-sm text-slate-500 uppercase font-semibold">Recursive Target Scope</span>
+<div class="grid grid-cols-3 gap-space-xs">
+<button class="rec-scope-pill px-space-xs py-1.5 rounded-lg bg-primary text-on-primary font-code-sm text-code-sm font-semibold text-center shadow-xs" data-rec-scope="both" type="button">
+            Files &amp; Dirs
+          </button>
+<button class="rec-scope-pill px-space-xs py-1.5 rounded-lg bg-surface-container border border-outline-variant/80 text-slate-600 font-code-sm text-code-sm text-center" data-rec-scope="files" type="button">
+            Files (0644)
+          </button>
+<button class="rec-scope-pill px-space-xs py-1.5 rounded-lg bg-surface-container border border-outline-variant/80 text-slate-600 font-code-sm text-code-sm text-center" data-rec-scope="dirs" type="button">
+            Dirs (0755)
+          </button>
+</div>
+</div>
+</div>
+<!-- Equivalent Shell / Protocol Command Preview -->
+<div class="p-margin bg-surface-container flex flex-col gap-space-xs border-b border-outline-variant/40">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[15px]">terminal</span>
+<span class="font-label-sm text-label-sm text-slate-500 uppercase tracking-wider font-semibold">SFTP Dispatch Buffer</span>
+</div>
+<button class="font-code-sm text-code-sm text-primary hover:text-primary-container font-semibold flex items-center gap-1" id="copy-cmd-btn">
+<span class="material-symbols-outlined text-[13px]">content_copy</span>
+          Copy
+        </button>
+</div>
+<div class="bg-terminal-bg border border-outline-variant/70 p-space-sm rounded-lg font-code-sm text-code-sm space-y-1 shadow-inner select-all">
+<div class="flex items-center gap-1.5">
+<span class="text-dev-emerald font-bold">$</span>
+<span class="text-primary font-medium truncate" id="preview-chmod-cmd">chmod 0644 /etc/nginx/sites-available/default</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="text-dev-emerald font-bold">$</span>
+<span class="text-slate-700 font-medium truncate" id="preview-chown-cmd">chown root:www-data /etc/nginx/sites-available/default</span>
+</div>
+</div>
+</div>
+<!-- Bottom Modal Action Bar -->
+<div class="p-margin bg-surface-container flex items-center justify-end gap-space-sm">
+<button class="px-space-md py-2.5 rounded-lg bg-surface-container-low hover:bg-slate-200 border border-outline-variant text-slate-700 font-label-md text-label-md uppercase tracking-wider font-semibold transition-all" onclick="history.back()" type="button">
+        Cancel
+      </button>
+<button class="flex-1 py-2.5 px-space-md rounded-lg bg-primary hover:bg-blue-700 text-on-primary font-headline-sm text-body-md flex items-center justify-center gap-space-xs shadow-md shadow-primary/25 active:scale-[0.98] transition-all font-semibold" id="btn-apply-permissions" type="button">
+<span class="material-symbols-outlined text-[19px]">send</span>
+<span id="btn-apply-label">Apply Permissions (0644)</span>
+</button>
+</div>
+</div>
+<!-- Operational Audit Note -->
+<div class="flex items-center justify-between px-space-xs text-slate-500 font-label-sm text-label-sm">
+<span>Inode: #28849104</span>
+<span>Filesystem: ext4 (rw,relatime)</span>
+</div>
+</div>
+<script>
+  (function() {
+    // Current POSIX octal bits state
+    let state = {
+      spec: 0,
+      u: 6, // rw-
+      g: 4, // r--
+      o: 4, // r--
+      recursive: false,
+      recScope: 'both',
+      user: 'root',
+      group: 'www-data',
+      filePath: '/etc/nginx/sites-available/default'
+    };
+
+    // DOM Elements
+    const octSpec = document.getElementById('oct-special');
+    const octOwner = document.getElementById('oct-owner');
+    const octGroup = document.getElementById('oct-group');
+    const octOther = document.getElementById('oct-other');
+    const badgeModeStr = document.getElementById('badge-mode-str');
+    const btnApplyLabel = document.getElementById('btn-apply-label');
+    const previewChmod = document.getElementById('preview-chmod-cmd');
+    const previewChown = document.getElementById('preview-chown-cmd');
+    const chownUserInput = document.getElementById('chown-user');
+    const chownGroupInput = document.getElementById('chown-group');
+    const toggleRecBtn = document.getElementById('toggle-recursive');
+    const toggleKnob = document.getElementById('toggle-knob');
+    const recOptionsPanel = document.getElementById('recursive-options');
+
+    // Matrix buttons
+    const permCells = document.querySelectorAll('.perm-cell');
+    const specCells = document.querySelectorAll('.spec-cell');
+    const recScopeButtons = document.querySelectorAll('.rec-scope-pill');
+
+    function computeSymbolicScope(val, isSpecial, specialBitName) {
+      const r = (val & 4) ? 'r' : '-';
+      const w = (val & 2) ? 'w' : '-';
+      let x = (val & 1) ? 'x' : '-';
+
+      if (isSpecial) {
+        if (specialBitName === 'suid') {
+          x = (val & 1) ? 's' : 'S';
+        } else if (specialBitName === 'sgid') {
+          x = (val & 1) ? 's' : 'S';
+        } else if (specialBitName === 'sticky') {
+          x = (val & 1) ? 't' : 'T';
+        }
+      }
+      return { r, w, x };
+    }
+
+    function render() {
+      // Numerical
+      octSpec.innerText = state.spec;
+      octOwner.innerText = state.u;
+      octGroup.innerText = state.g;
+      octOther.innerText = state.o;
+
+      const fullOctal = `${state.spec}${state.u}${state.g}${state.o}`;
+
+      // Symbolic decomposition
+      const uSym = computeSymbolicScope(state.u, (state.spec & 4) > 0, 'suid');
+      const gSym = computeSymbolicScope(state.g, (state.spec & 2) > 0, 'sgid');
+      const oSym = computeSymbolicScope(state.o, (state.spec & 1) > 0, 'sticky');
+
+      const fullSymbolic = `-${uSym.r}${uSym.w}${uSym.x}${gSym.r}${gSym.w}${gSym.x}${oSym.r}${oSym.w}${oSym.x}`;
+
+      // Update badge
+      badgeModeStr.innerText = fullSymbolic;
+      btnApplyLabel.innerText = `Apply Permissions (${fullOctal})`;
+
+      // Update visual ribbon
+      updateRibbonChar('sym-ur', uSym.r);
+      updateRibbonChar('sym-uw', uSym.w);
+      updateRibbonChar('sym-ux', uSym.x);
+      updateRibbonChar('sym-gr', gSym.r);
+      updateRibbonChar('sym-gw', gSym.w);
+      updateRibbonChar('sym-gx', gSym.x);
+      updateRibbonChar('sym-or', oSym.r);
+      updateRibbonChar('sym-ow', oSym.w);
+      updateRibbonChar('sym-ox', oSym.x);
+
+      // Update Shell Commands
+      const recFlag = state.recursive ? '-R ' : '';
+      previewChmod.innerText = `chmod ${recFlag}${fullOctal} ${state.filePath}`;
+      previewChown.innerText = `chown ${recFlag}${state.user}:${state.group} ${state.filePath}`;
+
+      // Sync Matrix Checkbox Cells
+      permCells.forEach(cell => {
+        const scope = cell.getAttribute('data-scope');
+        const bit = parseInt(cell.getAttribute('data-bit'), 10);
+        const isActive = (state[scope] & bit) === bit;
+
+        if (isActive) {
+          cell.className = 'perm-cell h-10 rounded-lg bg-primary text-on-primary font-code-md flex items-center justify-center transition-all active:scale-95 shadow-sm';
+          cell.innerHTML = '<span class="material-symbols-outlined text-[18px]">check</span>';
+        } else {
+          cell.className = 'perm-cell h-10 rounded-lg bg-surface-container border border-outline-variant/60 text-slate-400 font-code-md flex items-center justify-center transition-all active:scale-95';
+          cell.innerHTML = '<span class="material-symbols-outlined text-[18px] opacity-40">remove</span>';
+        }
+      });
+
+      // Sync Special Buttons
+      specCells.forEach(cell => {
+        const bit = parseInt(cell.getAttribute('data-spec-val'), 10);
+        const isActive = (state.spec & bit) === bit;
+        if (isActive) {
+          cell.classList.remove('bg-surface-container', 'border-outline-variant/80');
+          cell.classList.add('bg-primary', 'text-on-primary', 'border-primary');
+          const titleEl = cell.querySelector('.text-on-surface');
+          if (titleEl) {
+            titleEl.classList.remove('text-on-surface');
+            titleEl.classList.add('text-white');
+          }
+          cell.querySelectorAll('span').forEach(s => {
+            if (s.classList.contains('text-slate-500')) {
+              s.classList.remove('text-slate-500');
+              s.classList.add('text-blue-100');
+            }
+          });
+        } else {
+          cell.classList.add('bg-surface-container', 'border-outline-variant/80');
+          cell.classList.remove('bg-primary', 'text-on-primary', 'border-primary');
+          const titleEl = cell.querySelector('.text-white');
+          if (titleEl) {
+            titleEl.classList.remove('text-white');
+            titleEl.classList.add('text-on-surface');
+          }
+          cell.querySelectorAll('span').forEach(s => {
+            if (s.classList.contains('text-blue-100')) {
+              s.classList.remove('text-blue-100');
+              s.classList.add('text-slate-500');
+            }
+          });
+        }
+      });
+    }
+
+    function updateRibbonChar(id, charVal) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerText = charVal;
+      if (charVal !== '-') {
+        el.className = 'text-primary font-semibold';
+      } else {
+        el.className = 'text-slate-300';
+      }
+    }
+
+    // Toggle Matrix Click Handlers
+    permCells.forEach(cell => {
+      cell.addEventListener('click', () => {
+        const scope = cell.getAttribute('data-scope');
+        const bit = parseInt(cell.getAttribute('data-bit'), 10);
+        state[scope] = state[scope] ^ bit;
+        render();
+      });
+    });
+
+    // Special Bit Toggles
+    specCells.forEach(cell => {
+      cell.addEventListener('click', () => {
+        const bit = parseInt(cell.getAttribute('data-spec-val'), 10);
+        state.spec = state.spec ^ bit;
+        render();
+      });
+    });
+
+    // Recursive Toggle
+    toggleRecBtn.addEventListener('click', () => {
+      state.recursive = !state.recursive;
+      toggleRecBtn.setAttribute('aria-checked', state.recursive);
+      if (state.recursive) {
+        toggleRecBtn.classList.replace('bg-slate-300', 'bg-primary');
+        toggleKnob.classList.add('translate-x-6');
+        recOptionsPanel.classList.remove('opacity-50', 'pointer-events-none');
+      } else {
+        toggleRecBtn.classList.replace('bg-primary', 'bg-slate-300');
+        toggleKnob.classList.remove('translate-x-6');
+        recOptionsPanel.classList.add('opacity-50', 'pointer-events-none');
+      }
+      render();
+    });
+
+    // Recursive Scope Selectors
+    recScopeButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        recScopeButtons.forEach(b => {
+          b.className = 'rec-scope-pill px-space-xs py-1.5 rounded-lg bg-surface-container border border-outline-variant/80 text-slate-600 font-code-sm text-code-sm text-center';
+        });
+        btn.className = 'rec-scope-pill px-space-xs py-1.5 rounded-lg bg-primary text-on-primary font-code-sm text-code-sm font-semibold text-center shadow-xs';
+        state.recScope = btn.getAttribute('data-rec-scope');
+        render();
+      });
+    });
+
+    // Quick Presets
+    const presetsBtn = document.getElementById('btn-quick-presets');
+    const presets = [
+      { name: 'Standard (644)', u: 6, g: 4, o: 4, spec: 0 },
+      { name: 'Executable (755)', u: 7, g: 5, o: 5, spec: 0 },
+      { name: 'Private (600)', u: 6, g: 0, o: 0, spec: 0 },
+      { name: 'Strict Exec (700)', u: 7, g: 0, o: 0, spec: 0 },
+      { name: 'Full Public (777)', u: 7, g: 7, o: 7, spec: 0 }
+    ];
+    let presetIdx = 0;
+
+    presetsBtn.addEventListener('click', () => {
+      presetIdx = (presetIdx + 1) % presets.length;
+      const targetPreset = presets[presetIdx];
+      state.u = targetPreset.u;
+      state.g = targetPreset.g;
+      state.o = targetPreset.o;
+      state.spec = targetPreset.spec;
+      presetsBtn.innerHTML = `<span class="material-symbols-outlined text-[14px]">tune</span> Preset: ${targetPreset.name}`;
+      render();
+    });
+
+    // Accordion Toggle for Special Bits
+    const specialToggleHeader = document.getElementById('special-bits-toggle');
+    const specialPanel = document.getElementById('special-bits-panel');
+    const specialArrow = document.getElementById('special-toggle-arrow');
+    let specialExpanded = true;
+
+    specialToggleHeader.addEventListener('click', () => {
+      specialExpanded = !specialExpanded;
+      if (specialExpanded) {
+        specialPanel.classList.remove('hidden');
+        specialArrow.classList.remove('-rotate-90');
+      } else {
+        specialPanel.classList.add('hidden');
+        specialArrow.classList.add('-rotate-90');
+      }
+    });
+
+    // Ownership Listeners
+    chownUserInput.addEventListener('input', (e) => {
+      state.user = e.target.value.trim() || 'root';
+      render();
+    });
+
+    chownGroupInput.addEventListener('input', (e) => {
+      state.group = e.target.value.trim() || 'root';
+      render();
+    });
+
+    // Copy command feedback
+    const copyBtn = document.getElementById('copy-cmd-btn');
+    copyBtn.addEventListener('click', () => {
+      const textToCopy = `${previewChmod.innerText}\n${previewChown.innerText}`;
+      navigator.clipboard.writeText(textToCopy).then(() => {
+        const originalHtml = copyBtn.innerHTML;
+        copyBtn.innerHTML = `<span class="material-symbols-outlined text-[13px] text-dev-emerald">done</span> Copied`;
+        setTimeout(() => {
+          copyBtn.innerHTML = originalHtml;
+        }, 1500);
+      });
+    });
+
+    // Apply simulation
+    const applyBtn = document.getElementById('btn-apply-permissions');
+    applyBtn.addEventListener('click', () => {
+      applyBtn.classList.add('scale-95');
+      btnApplyLabel.innerText = "Transmitting to SSH Daemon...";
+      setTimeout(() => {
+        applyBtn.classList.remove('scale-95');
+        btnApplyLabel.innerText = "Applied Successfully!";
+        applyBtn.classList.replace('bg-primary', 'bg-tertiary');
+        setTimeout(() => {
+          render();
+          applyBtn.classList.replace('bg-tertiary', 'bg-primary');
+        }, 1200);
+      }, 400);
+    });
+
+    // Initial pass
+    render();
+  })();
+</script></main></body></html>

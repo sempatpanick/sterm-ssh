@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "secondary-fixed-dim": "#c0c1ff",
+          "inverse-on-surface": "#eaf1ff",
+          "on-surface-variant": "#434655",
+          "staging-amber": "#d97706",
+          "prod-crimson": "#dc2626",
+          "outline": "#737686",
+          "on-surface": "#0b1c30",
+          "on-secondary": "#ffffff",
+          "on-secondary-fixed": "#07006c",
+          "on-secondary-container": "#fffbff",
+          "background": "#f8f9ff",
+          "error": "#ba1a1a",
+          "on-tertiary-fixed": "#002113",
+          "island-bg": "#0f172a",
+          "surface-container-low": "#eff4ff",
+          "secondary-container": "#6063ee",
+          "terminal-fg": "#e2e8f0",
+          "inverse-primary": "#b4c5ff",
+          "surface-dim": "#cbdbf5",
+          "on-background": "#0b1c30",
+          "on-secondary-fixed-variant": "#2f2ebe",
+          "surface-container": "#e5eeff",
+          "primary-fixed-dim": "#b4c5ff",
+          "surface-container-highest": "#d3e4fe",
+          "on-primary-fixed": "#00174b",
+          "surface-bright": "#f8f9ff",
+          "tertiary-fixed-dim": "#4edea3",
+          "surface": "#f8f9ff",
+          "primary": "#004ac6",
+          "on-error-container": "#93000a",
+          "surface-tint": "#0053db",
+          "on-primary-container": "#eeefff",
+          "outline-variant": "#c3c6d7",
+          "primary-fixed": "#dbe1ff",
+          "error-container": "#ffdad6",
+          "on-error": "#ffffff",
+          "on-primary": "#ffffff",
+          "secondary": "#4648d4",
+          "primary-container": "#2563eb",
+          "tertiary-container": "#007d55",
+          "surface-variant": "#d3e4fe",
+          "tertiary-fixed": "#6ffbbe",
+          "inverse-surface": "#213145",
+          "on-tertiary": "#ffffff",
+          "on-tertiary-fixed-variant": "#005236",
+          "secondary-fixed": "#e1e0ff",
+          "on-tertiary-container": "#bdffdb",
+          "terminal-bg": "#0b0f19",
+          "surface-container-lowest": "#ffffff",
+          "surface-container-high": "#dce9ff",
+          "on-primary-fixed-variant": "#003ea8",
+          "tertiary": "#006242",
+          "dev-emerald": "#16a34a",
+          "terminal-cursor": "#60a5fa"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "margin": "1.5rem",
+          "space-lg": "1rem",
+          "space-xs": "0.25rem",
+          "gutter": "0.875rem",
+          "space-sm": "0.5rem",
+          "space-xl": "1.5rem",
+          "space-md": "0.75rem"
+        },
+        "fontFamily": {
+          "headline-lg-mobile": ["Inter"],
+          "headline-md": ["Inter"],
+          "mono-badge": ["JetBrains Mono"],
+          "body-sm": ["Inter"],
+          "headline-sm": ["Inter"],
+          "label-lg": ["Inter"],
+          "body-md": ["Inter"],
+          "label-caps": ["Inter"],
+          "mono-terminal": ["JetBrains Mono"],
+          "body-lg": ["Inter"],
+          "headline-lg": ["Inter"]
+        },
+        "fontSize": {
+          "headline-lg-mobile": ["26px", { lineHeight: "32px", letterSpacing: "-0.02em", fontWeight: "600" }],
+          "headline-md": ["20px", { lineHeight: "28px", letterSpacing: "-0.015em", fontWeight: "600" }],
+          "mono-badge": ["10px", { lineHeight: "14px", letterSpacing: "0", fontWeight: "500" }],
+          "body-sm": ["11px", { lineHeight: "16px", letterSpacing: "0", fontWeight: "400" }],
+          "headline-sm": ["14px", { lineHeight: "20px", letterSpacing: "-0.01em", fontWeight: "600" }],
+          "label-lg": ["12px", { lineHeight: "16px", letterSpacing: "0", fontWeight: "500" }],
+          "body-md": ["12px", { lineHeight: "16px", letterSpacing: "0", fontWeight: "400" }],
+          "label-caps": ["10px", { lineHeight: "14px", letterSpacing: "0.05em", fontWeight: "600" }],
+          "mono-terminal": ["13px", { lineHeight: "18px", letterSpacing: "0", fontWeight: "400" }],
+          "body-lg": ["14px", { lineHeight: "20px", letterSpacing: "0", fontWeight: "400" }],
+          "headline-lg": ["36px", { lineHeight: "44px", letterSpacing: "-0.02em", fontWeight: "600" }]
+        }
+      }
+    }
+  };
+</script><style>@layer base{html,body{width:100vw;margin:0;padding:0;background-color:#f1f5f9;}body{overscroll-behavior:none;font-family:'Inter',sans-serif;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head><body class="bg-slate-100 text-slate-900 flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 bg-white/90 backdrop-blur-xl pt-safe border-b border-slate-200/80 shadow-sm"><div class="h-14 px-margin flex items-center justify-between"><div class="flex items-center gap-space-xs"><button aria-label="Go Back" class="w-11 h-11 flex items-center justify-center text-slate-500 hover:text-primary transition-colors" onclick="history.back()"><span class="material-symbols-outlined text-[20px]">arrow_back</span></button><h1 class="font-headline-sm text-headline-sm text-slate-900 font-semibold tracking-tight truncate max-w-[200px]">Host Configuration</h1></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700"><span class="material-symbols-outlined text-[15px]">shield</span><span class="font-mono-badge text-[10px] font-semibold tracking-wider">SECURE</span></div><div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-white text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-14 bg-slate-100 min-h-screen"><div class="flex flex-col w-full px-margin pb-safe space-y-space-md pt-4">
+<!-- Interactive Handshake Modal Surface -->
+<div class="w-full bg-white rounded-xl shadow-xl border border-slate-200/80 overflow-hidden flex flex-col">
+<!-- Drag Handle & Session Identity Header -->
+<div class="w-full pt-space-sm pb-space-xs flex flex-col items-center justify-center bg-slate-50/80 border-b border-slate-200">
+<div class="w-10 h-1 rounded-full bg-slate-300"></div>
+<div class="w-full px-margin pt-space-sm pb-space-xs flex items-start justify-between">
+<div class="min-w-0 pr-space-sm">
+<div class="flex items-center gap-space-xs">
+<span class="inline-block w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
+<span class="font-mono text-[11px] font-semibold text-blue-600 tracking-wider uppercase">PAM Challenge</span>
+</div>
+<h2 class="font-headline-md text-slate-900 font-semibold truncate mt-0.5">Keyboard-Interactive</h2>
+<p class="font-mono text-[12px] text-slate-500 truncate mt-0.5">
+<span class="text-blue-600 font-semibold">ubuntu</span>@bastion-gateway-east <span class="text-slate-400">(10.0.1.5:22)</span>
+</p>
+</div>
+<div class="flex flex-col items-end">
+<div class="bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[13px] text-emerald-700">lock_clock</span>
+<span class="font-mono text-[11px] font-semibold text-emerald-700" id="auth-countdown">02:48</span>
+</div>
+<span class="font-mono text-[10px] text-slate-400 mt-1">RFC 4256</span>
+</div>
+</div>
+</div>
+<div class="p-margin space-y-space-md flex flex-col">
+<!-- Server Context Card: Duo / TOTP callout card light sky/blue tinted -->
+<div class="bg-blue-50/80 border border-blue-200 rounded-lg p-space-sm shadow-sm flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-blue-700 text-[18px]">verified_user</span>
+<span class="font-headline-sm text-blue-900 font-semibold">Duo Two-Factor / TOTP Required</span>
+</div>
+<p class="font-body-sm text-[12px] text-blue-800/90 leading-relaxed">
+          Enter 6-digit TOTP token, security key OTP, or select a secondary out-of-band push mechanism.
+        </p>
+</div>
+<!-- Multi-Prompt Flow -->
+<div class="flex flex-col space-y-space-md">
+<!-- Prompt 1: Password (Pre-authenticated / Completed state) -->
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="font-mono text-[11px] font-medium text-slate-500">PROMPT 1 OF 2 • COMPLETED</span>
+<span class="font-mono text-[11px] font-medium text-emerald-700 flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+              VERIFIED
+            </span>
+</div>
+<div class="bg-slate-50 border border-slate-200 rounded px-space-md py-space-xs flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="font-mono text-[13px] text-slate-400">Password:</span>
+<span class="font-mono text-[13px] tracking-widest text-slate-800">••••••••••••••••</span>
+</div>
+<span class="material-symbols-outlined text-slate-400 text-[16px]">lock</span>
+</div>
+</div>
+<!-- Prompt 2: Verification Code (Active Focus) -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<label class="font-mono text-[11px] font-semibold text-blue-700 tracking-wider flex items-center gap-1" for="otp-input-hidden">
+<span class="material-symbols-outlined text-[13px]">dialpad</span>
+              PROMPT 2 • VERIFICATION CODE (TOTP)
+            </label>
+<span class="font-mono text-[11px] font-medium text-emerald-600 animate-pulse">Awaiting Input</span>
+</div>
+<!-- Split OTP Display Cells -->
+<div class="relative w-full">
+<input aria-label="6 digit one-time verification password" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10" id="otp-input-hidden" inputmode="numeric" maxlength="6" pattern="[0-9]*" type="number" value="481"/>
+<div class="grid grid-cols-6 gap-space-xs w-full">
+<!-- Cell 1: Filled -->
+<div class="h-12 rounded-lg bg-white border border-slate-300 flex items-center justify-center shadow-sm">
+<span class="font-mono text-[18px] text-slate-900 font-bold">4</span>
+</div>
+<!-- Cell 2: Filled -->
+<div class="h-12 rounded-lg bg-white border border-slate-300 flex items-center justify-center shadow-sm">
+<span class="font-mono text-[18px] text-slate-900 font-bold">8</span>
+</div>
+<!-- Cell 3: Filled -->
+<div class="h-12 rounded-lg bg-white border border-slate-300 flex items-center justify-center shadow-sm">
+<span class="font-mono text-[18px] text-slate-900 font-bold">1</span>
+</div>
+<!-- Cell 4: Active Cursor -->
+<div class="h-12 rounded-lg bg-white border-2 border-blue-600 flex items-center justify-center relative shadow-sm ring-2 ring-blue-100">
+<span class="w-0.5 h-6 bg-blue-600 animate-pulse"></span>
+</div>
+<!-- Cell 5: Empty -->
+<div class="h-12 rounded-lg bg-white border border-slate-300 flex items-center justify-center shadow-sm">
+<span class="font-mono text-[18px] text-slate-300 font-light">•</span>
+</div>
+<!-- Cell 6: Empty -->
+<div class="h-12 rounded-lg bg-white border border-slate-300 flex items-center justify-center shadow-sm">
+<span class="font-mono text-[18px] text-slate-300 font-light">•</span>
+</div>
+</div>
+</div>
+<!-- Quick Fill Accoutrements -->
+<div class="flex items-center justify-between pt-1">
+<button class="bg-slate-100 border border-slate-200 hover:bg-slate-200 active:scale-95 transition px-space-sm py-1 rounded flex items-center gap-1.5 text-slate-700" type="button">
+<span class="material-symbols-outlined text-[15px] text-blue-600">content_paste_go</span>
+<span class="font-mono text-[11px] font-medium">Paste "9204"</span>
+</button>
+<button class="bg-slate-100 border border-slate-200 hover:bg-slate-200 active:scale-95 transition px-space-sm py-1 rounded flex items-center gap-1.5 text-blue-700" type="button">
+<span class="material-symbols-outlined text-[15px]">key</span>
+<span class="font-mono text-[11px] font-medium">Enclave Autofill</span>
+</button>
+</div>
+</div>
+<!-- Prompt 3: Fallback / Secondary Mechanism Selector -->
+<div class="bg-slate-50 border border-slate-200/80 rounded-lg p-space-sm flex flex-col gap-space-xs">
+<span class="font-mono text-[10px] text-slate-500 font-semibold tracking-wider uppercase">Alternative PAM Actions</span>
+<div class="grid grid-cols-2 gap-space-xs">
+<button class="bg-white border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 active:bg-blue-100 px-space-sm py-space-xs rounded flex items-center gap-space-xs text-left transition shadow-sm" type="button">
+<span class="material-symbols-outlined text-blue-600 text-[18px]">notifications_active</span>
+<div class="min-w-0">
+<div class="font-mono text-[11px] font-semibold text-slate-800">1 • Duo Push</div>
+<div class="font-mono text-[10px] text-slate-500 truncate">bastion-east app</div>
+</div>
+</button>
+<button class="bg-white border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 active:bg-blue-100 px-space-sm py-space-xs rounded flex items-center gap-space-xs text-left transition shadow-sm" type="button">
+<span class="material-symbols-outlined text-blue-600 text-[18px]">sms</span>
+<div class="min-w-0">
+<div class="font-mono text-[11px] font-semibold text-slate-800">2 • SMS Token</div>
+<div class="font-mono text-[10px] text-slate-500 truncate">•••• 8912</div>
+</div>
+</button>
+</div>
+</div>
+</div>
+<!-- Raw Server Monospace Output Banner -->
+<div class="bg-slate-100 border border-slate-200 rounded-lg p-space-sm flex flex-col gap-1 shadow-inner">
+<div class="flex items-center justify-between border-b border-slate-200/80 pb-1 mb-1">
+<span class="font-mono text-[10px] font-semibold text-slate-600 flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px] text-slate-500">terminal</span>
+            DEBUG: PAM_MESSAGE STREAM
+          </span>
+<span class="font-mono text-[10px] font-semibold text-emerald-700">STDOUT: 0</span>
+</div>
+<p class="font-mono text-[11px] text-slate-700 leading-relaxed overflow-x-auto whitespace-pre-wrap">
+<span class="text-slate-500 font-medium">pam_unix(sshd:auth):</span> authentication success for ubuntu
+<span class="text-blue-700 font-medium">pam_duo(sshd:auth):</span> preauth successful, secondary challenge triggered
+<span class="text-emerald-700 font-medium">debug1:</span> kex_input_kex_init: challenge loop prompt count=2, echo=0
+        </p>
+</div>
+<!-- Tactical Action Bar -->
+<div class="flex items-center gap-space-sm pt-space-xs">
+<button class="flex-1 bg-white border border-slate-300 hover:bg-slate-100 active:bg-slate-200 transition text-slate-700 font-mono text-[13px] font-medium py-3 rounded-lg flex items-center justify-center gap-1.5 shadow-sm" onclick="history.back()" type="button">
+<span class="material-symbols-outlined text-[18px] text-rose-600">close</span>
+<span>Abort</span>
+</button>
+<button class="flex-[2] bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800 transition font-mono text-[13px] font-semibold py-3 rounded-lg flex items-center justify-center gap-2 shadow-md hover:shadow-lg" id="btn-submit-pam" type="button">
+<span>Send Response</span>
+<span class="material-symbols-outlined text-[18px]">keyboard_return</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Security Fingerprint Capsule -->
+<div class="flex items-center justify-center gap-space-xs py-space-xs text-slate-500 font-mono text-[11px]">
+<span class="material-symbols-outlined text-[14px] text-slate-400">vpn_key</span>
+<span>Host key: SHA256:7vQxN...bastion (StrictHostKeyChecking=yes)</span>
+</div>
+</div>
+<script>
+  (function initPamChallenge() {
+    // Interactive countdown ticker
+    let duration = 168; // 2m 48s
+    const timerElem = document.getElementById('auth-countdown');
+    if (timerElem) {
+      const interval = setInterval(() => {
+        if (duration <= 0) {
+          clearInterval(interval);
+          timerElem.innerText = 'EXPIRED';
+          timerElem.classList.remove('text-emerald-700');
+          timerElem.classList.add('text-rose-600');
+          return;
+        }
+        duration--;
+        const mins = String(Math.floor(duration / 60)).padStart(2, '0');
+        const secs = String(duration % 60).padStart(2, '0');
+        timerElem.innerText = `${mins}:${secs}`;
+      }, 1000);
+    }
+
+    // Connect hidden input to mock feedback
+    const hiddenInput = document.getElementById('otp-input-hidden');
+    const submitBtn = document.getElementById('btn-submit-pam');
+    if (hiddenInput && submitBtn) {
+      hiddenInput.focus();
+      hiddenInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          submitBtn.click();
+        }
+      });
+      submitBtn.addEventListener('click', () => {
+        submitBtn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">refresh</span> Handshaking...';
+        setTimeout(() => {
+          submitBtn.innerHTML = '<span class="material-symbols-outlined text-[18px] text-white">check</span> Authenticated';
+          submitBtn.classList.remove('bg-blue-600', 'text-white');
+          submitBtn.classList.add('bg-emerald-600', 'text-white');
+        }, 600);
+      });
+    }
+  })();
+</script></main></body></html>

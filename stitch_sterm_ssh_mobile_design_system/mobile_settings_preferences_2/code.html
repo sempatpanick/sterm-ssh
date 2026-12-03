@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+
+<html class="h-full dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      "colors": {
+        "tertiary-fixed": "#6ffbbe",
+        "background": "#090d16",
+        "error-container": "#93000a",
+        "surface-container-low": "#0e1726",
+        "on-primary": "#00354a",
+        "tertiary-fixed-dim": "#4edea3",
+        "error": "#ffb4ab",
+        "primary-fixed": "#c4e7ff",
+        "outline": "#87929a",
+        "surface-container-high": "#262a34",
+        "primary-container": "#38bdf8",
+        "secondary-fixed": "#dbe1ff",
+        "inverse-primary": "#00668a",
+        "on-error": "#690005",
+        "on-secondary-container": "#cdd7ff",
+        "outline-variant": "#1e293b",
+        "surface-container-highest": "#31353f",
+        "on-primary-fixed": "#001e2c",
+        "tertiary": "#38bdf8",
+        "inverse-surface": "#dfe2ef",
+        "on-secondary-fixed-variant": "#003ea8",
+        "surface-bright": "#353943",
+        "tertiary-container": "#30c88f",
+        "primary": "#38bdf8",
+        "on-surface-variant": "#94a3b8",
+        "on-tertiary-container": "#004e34",
+        "inverse-on-surface": "#2c303a",
+        "secondary": "#b4c5ff",
+        "on-primary-fixed-variant": "#004c69",
+        "surface-container": "#161f30",
+        "on-background": "#f8fafc",
+        "on-tertiary": "#003824",
+        "primary-fixed-dim": "#7bd0ff",
+        "on-primary-container": "#004965",
+        "on-tertiary-fixed-variant": "#005236",
+        "surface-tint": "#7bd0ff",
+        "surface": "#090d16",
+        "secondary-container": "#0053db",
+        "on-secondary": "#002a78",
+        "secondary-fixed-dim": "#b4c5ff",
+        "on-tertiary-fixed": "#002113",
+        "on-error-container": "#ffdad6",
+        "on-secondary-fixed": "#00174b",
+        "surface-container-lowest": "#060910",
+        "on-surface": "#f8fafc",
+        "surface-dim": "#090d16",
+        "surface-variant": "#161f30",
+        "terminal-fg": "#f1f5f9",
+        "terminal-bg": "#05080f",
+        "terminal-cursor": "#38bdf8",
+        "prod-crimson": "#f43f5e",
+        "staging-amber": "#f59e0b",
+        "dev-emerald": "#10b981"
+      },
+      "borderRadius": {
+        "DEFAULT": "0.125rem",
+        "lg": "0.25rem",
+        "xl": "0.5rem",
+        "full": "0.75rem"
+      },
+      "spacing": {
+        "space-lg": "1.25rem",
+        "margin-tablet": "1.5rem",
+        "space-md": "0.75rem",
+        "space-sm": "0.5rem",
+        "gutter": "0.75rem",
+        "space-xs": "0.25rem",
+        "gutter-tablet": "1rem",
+        "space-xl": "2rem",
+        "margin": "1rem"
+      },
+      "fontFamily": {
+        "headline-lg": ["Space Grotesk"],
+        "label-md": ["JetBrains Mono"],
+        "label-sm": ["JetBrains Mono"],
+        "code-md": ["JetBrains Mono"],
+        "headline-sm": ["Space Grotesk"],
+        "body-lg": ["Geist", "sans-serif"],
+        "headline-lg-mobile": ["Space Grotesk"],
+        "headline-md": ["Space Grotesk"],
+        "body-md": ["Geist", "sans-serif"],
+        "code-lg": ["JetBrains Mono"],
+        "body-sm": ["Geist", "sans-serif"],
+        "code-sm": ["JetBrains Mono"],
+        "mono-terminal": ["JetBrains Mono"],
+        "mono-badge": ["JetBrains Mono"]
+      },
+      "fontSize": {
+        "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+        "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "500"}],
+        "label-sm": ["10px", {"lineHeight": "14px", "letterSpacing": "0.06em", "fontWeight": "600"}],
+        "code-md": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+        "headline-sm": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+        "headline-lg-mobile": ["26px", {"lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+        "headline-md": ["22px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+        "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+        "code-lg": ["14px", {"lineHeight": "20px", "fontWeight": "500"}],
+        "body-sm": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+        "code-sm": ["11px", {"lineHeight": "16px", "fontWeight": "400"}],
+        "mono-terminal": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+        "mono-badge": ["11px", {"lineHeight": "15px", "fontWeight": "500"}],
+        "label-caps": ["10px", {"lineHeight": "14px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+        "label-lg": ["12px", {"lineHeight": "16px", "letterSpacing": "0", "fontWeight": "500"}]
+      }
+    }
+  }
+};</script><style>@layer base{html,body{width:100%;margin:0;padding:0;min-height:100%;}body{overscroll-behavior-y:none;font-family:'Geist',sans-serif;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style></head><body class="bg-background text-on-surface antialiased min-h-screen flex flex-col selection:bg-primary/30 selection:text-primary"><header class="fixed top-0 w-full z-50 pt-safe bg-[#090d16]/90 backdrop-blur-xl border-b border-outline-variant/60"><div class="h-14 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="flex items-center justify-center w-8 h-8 rounded-lg bg-primary/15 text-primary border border-primary/30 font-mono-terminal font-semibold text-headline-sm">ST</div><div class="flex flex-col"><div class="flex items-center gap-1.5"><span class="font-headline-sm text-[16px] text-on-surface font-semibold tracking-tight">STerm</span><span class="font-mono-badge text-[10px] px-1.5 py-0.5 rounded bg-surface-container text-primary font-medium tracking-wide uppercase border border-outline-variant">v2.4</span></div><div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-dev-emerald shadow-[0_0_8px_rgba(16,185,129,0.7)] animate-pulse"></span><span class="font-mono-badge text-[10px] text-on-surface-variant font-medium">Engine Online</span></div></div></div><div class="flex items-center gap-space-xs"><button aria-label="Search and Filter" class="w-11 h-11 flex items-center justify-center rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"><span class="material-symbols-outlined text-[20px]">filter_list</span></button><button aria-label="Emergency Vault Lock" class="w-11 h-11 flex items-center justify-center rounded-lg text-prod-crimson hover:bg-error-container/20 transition-colors"><span class="material-symbols-outlined text-[20px]">lock</span></button><div class="w-8 h-8 rounded-full bg-primary/20 border border-primary/40 flex items-center justify-center ml-0.5"><span class="material-symbols-outlined text-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 w-full pt-14 pb-20 bg-background flex flex-col"><div class="flex flex-col w-full pb-8">
+<!-- Search & Title Hero Block -->
+<div class="px-gutter pt-2 pb-4">
+<div class="flex items-center justify-between mb-1">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface tracking-tight">Settings</h1>
+<span class="font-mono-badge text-mono-badge px-2 py-0.5 rounded bg-surface-container text-primary font-semibold uppercase tracking-wider border border-primary/30">Config Mode</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1.5 mb-3">
+<span>STerm v2.4 (Build 842)</span>
+<span class="w-1 h-1 rounded-full bg-outline-variant"></span>
+<span class="text-primary font-semibold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-dev-emerald shadow-[0_0_6px_rgba(16,185,129,0.8)]"></span>
+        Pro Tier Active
+      </span>
+</p>
+<!-- Instant Preference Search Filter -->
+<div class="relative w-full">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">search</span>
+</div>
+<input class="w-full pl-9 pr-8 py-2 bg-[#0e1726] text-on-surface font-body-md text-body-md rounded-xl border border-outline-variant/80 focus:border-primary/60 focus:outline-none focus:ring-1 focus:ring-primary/40 transition-all placeholder:text-on-surface-variant/50 shadow-inner" id="settingsSearch" placeholder="Search preferences (e.g. font, keepalive, vault)..." type="text"/>
+<div class="absolute inset-y-0 right-0 pr-2.5 flex items-center">
+<kbd class="font-mono-badge text-mono-badge text-on-surface-variant bg-[#161f30] border border-outline-variant px-1.5 py-0.5 rounded">⌘K</kbd>
+</div>
+</div>
+</div>
+<!-- User Account & Sync Capsule Card -->
+<div class="px-gutter mb-5">
+<div class="bg-[#0e1726] border border-outline-variant/70 rounded-xl p-space-lg shadow-lg shadow-black/40">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-3">
+<div class="relative w-11 h-11 rounded-xl bg-gradient-to-br from-primary/30 to-primary/10 border border-primary/40 text-primary flex items-center justify-center font-headline-sm text-headline-sm overflow-hidden">
+<span class="font-bold">AR</span>
+<div class="absolute bottom-0.5 right-0.5 w-2.5 h-2.5 bg-dev-emerald border-2 border-[#0e1726] rounded-full"></div>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-[16px] text-on-surface font-semibold">Alex Rivera</span>
+<span class="font-mono-badge text-mono-badge bg-primary/20 border border-primary/40 text-primary px-1.5 py-0.5 rounded font-semibold">PRO</span>
+</div>
+<span class="font-mono-terminal text-body-sm text-on-surface-variant">lead-ops@sterm.io</span>
+</div>
+</div>
+<button class="w-8 h-8 rounded-lg bg-[#161f30] border border-outline-variant flex items-center justify-center text-on-surface hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[18px]">badge</span>
+</button>
+</div>
+<!-- Sync Status Telemetry Pill -->
+<div class="mt-3.5 pt-3 bg-[#161f30] border border-outline-variant/60 rounded-lg p-2.5 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-dev-emerald text-[18px]">verified_user</span>
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-on-surface font-bold tracking-wider">Relay Connected</span>
+<span class="font-mono-badge text-mono-badge text-on-surface-variant">Sync: 2m ago via e2ee-relay-04</span>
+</div>
+</div>
+<span class="font-mono-badge text-mono-badge bg-[#090d16] text-primary border border-primary/30 font-semibold px-2 py-1 rounded">
+          3 Devices Active
+        </span>
+</div>
+<div class="mt-3 flex items-center justify-between">
+<button class="flex items-center gap-1 text-primary font-label-lg text-label-lg font-medium hover:text-primary-fixed-dim transition-colors">
+          Manage Synced Enclaves
+          <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</button>
+<span class="font-mono-badge text-mono-badge text-on-surface-variant">Zero-Knowledge V2</span>
+</div>
+</div>
+</div>
+<!-- Settings Category Selector Chips (Horizontal Scrollable) -->
+<div class="px-gutter mb-4 overflow-x-auto no-scrollbar flex items-center gap-2">
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary text-on-primary font-label-lg text-label-lg font-semibold shadow-md shadow-primary/20 flex-shrink-0">
+<span class="material-symbols-outlined text-[16px]">palette</span>
+<span>Appearance</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0e1726] border border-outline-variant text-on-surface-variant font-label-lg text-label-lg font-medium flex-shrink-0 hover:text-on-surface hover:border-primary/40 transition-colors">
+<span class="material-symbols-outlined text-[16px]">key</span>
+<span>Vault &amp; Enclave</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0e1726] border border-outline-variant text-on-surface-variant font-label-lg text-label-lg font-medium flex-shrink-0 hover:text-on-surface hover:border-primary/40 transition-colors">
+<span class="material-symbols-outlined text-[16px]">lan</span>
+<span>SSH Engine</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0e1726] border border-outline-variant text-on-surface-variant font-label-lg text-label-lg font-medium flex-shrink-0 hover:text-on-surface hover:border-primary/40 transition-colors">
+<span class="material-symbols-outlined text-[16px]">build_circle</span>
+<span>Maintenance</span>
+</button>
+</div>
+<!-- SECTION 1: Appearance & Display Engine -->
+<div class="px-gutter mb-5 flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[18px]">format_paint</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">Appearance &amp; Themes</h2>
+</div>
+<span class="font-mono-badge text-mono-badge text-on-surface-variant">Studio Canvas</span>
+</div>
+<div class="bg-[#0e1726] border border-outline-variant/70 rounded-xl p-space-lg shadow-lg flex flex-col gap-4">
+<!-- Theme Tri-State Selector -->
+<div>
+<label class="block font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider mb-2">Workbench Theme</label>
+<div class="grid grid-cols-3 gap-2 p-1 bg-[#090d16] border border-outline-variant/80 rounded-xl">
+<!-- Light Day Studio (Inactive) -->
+<button class="flex flex-col items-center justify-center py-2 px-1 rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:text-on-surface transition-all">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] mb-0.5">light_mode</span>
+<span>Day Studio</span>
+<span class="font-mono-badge text-mono-badge text-on-surface-variant">Standard</span>
+</button>
+<!-- Dark Obsidian (Active with high-contrast accent ring/badge) -->
+<button class="flex flex-col items-center justify-center py-2 px-1 rounded-lg bg-[#161f30] text-on-surface ring-2 ring-primary shadow-lg shadow-primary/20 font-label-lg text-label-lg font-semibold transition-all">
+<span class="material-symbols-outlined text-primary text-[20px] mb-0.5">dark_mode</span>
+<span>Obsidian</span>
+<span class="font-mono-badge text-mono-badge text-primary bg-primary/20 border border-primary/50 px-1.5 py-0.2 rounded font-semibold mt-0.5">Active High-Cont</span>
+</button>
+<!-- System -->
+<button class="flex flex-col items-center justify-center py-2 px-1 rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:text-on-surface transition-all">
+<span class="material-symbols-outlined text-[20px] mb-0.5">brightness_auto</span>
+<span>OS Match</span>
+<span class="font-mono-badge text-mono-badge text-on-surface-variant">Auto</span>
+</button>
+</div>
+</div>
+<!-- Terminal Typeface Selection -->
+<div>
+<div class="flex items-center justify-between mb-2">
+<label class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider">Terminal Typeface</label>
+<span class="font-mono-badge text-mono-badge text-primary bg-[#161f30] border border-primary/30 px-1.5 py-0.5 rounded font-medium">13px • Fixed Pitch</span>
+</div>
+<div class="space-y-2">
+<!-- JetBrains Mono Active -->
+<div class="flex items-center justify-between p-2.5 rounded-lg bg-[#161f30] border border-primary/30">
+<div class="flex items-center gap-2.5">
+<span class="w-4 h-4 rounded-full bg-primary flex items-center justify-center">
+<span class="w-1.5 h-1.5 rounded-full bg-[#090d16]"></span>
+</span>
+<div class="flex flex-col">
+<span class="font-mono-terminal text-mono-terminal font-semibold text-on-surface">JetBrains Mono</span>
+<span class="font-mono-badge text-mono-badge text-on-surface-variant font-normal">0O 1lI === &gt;= != --&gt;</span>
+</div>
+</div>
+<span class="font-mono-badge text-mono-badge bg-primary/15 text-primary border border-primary/40 px-2 py-0.5 rounded">Ligatures ON</span>
+</div>
+<!-- Fira Code Option -->
+<div class="flex items-center justify-between p-2.5 rounded-lg bg-[#090d16] border border-outline-variant hover:border-outline transition-colors">
+<div class="flex items-center gap-2.5">
+<span class="w-4 h-4 rounded-full border border-outline-variant bg-[#161f30]"></span>
+<div class="flex flex-col">
+<span class="font-mono-terminal text-mono-terminal text-on-surface">Fira Code Nerd Font</span>
+<span class="font-mono-badge text-mono-badge text-on-surface-variant font-normal">Devicons glyphs embedded</span>
+</div>
+</div>
+<span class="font-mono-badge text-mono-badge text-on-surface-variant">v6.2</span>
+</div>
+</div>
+</div>
+<!-- Live Terminal Font & Cursor Sandbox Preview -->
+<div class="rounded-xl bg-[#05080f] border border-outline-variant p-3 shadow-inner">
+<div class="flex items-center justify-between pb-2 mb-2 border-b border-outline-variant/40">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-prod-crimson"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-staging-amber"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-dev-emerald"></span>
+<span class="font-mono-badge text-mono-badge text-on-surface-variant/80 ml-1.5">preview@sterm-node: ~</span>
+</div>
+<span class="font-mono-badge text-mono-badge text-primary">GPU: Metal 3</span>
+</div>
+<div class="font-mono-terminal text-mono-terminal text-terminal-fg leading-relaxed">
+<span class="text-tertiary-fixed-dim">ops@bastion-01</span>:<span class="text-primary">~/prod</span>$ curl -sI https://api.sterm.internal<br/>
+<span class="text-dev-emerald">HTTP/2 200 OK</span> • 12ms RTT <span class="inline-block w-2 h-3.5 bg-primary animate-pulse align-middle ml-0.5 shadow-[0_0_8px_rgba(56,189,248,0.9)]"></span>
+</div>
+</div>
+<!-- Terminal Cursor Style -->
+<div>
+<label class="block font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider mb-2">Cursor Render Format</label>
+<div class="grid grid-cols-3 gap-2">
+<button class="py-2 px-2 rounded-lg bg-[#161f30] text-primary border border-primary/40 font-mono-badge text-mono-badge font-semibold text-center shadow-xs">
+            ▋ Solid Block
+          </button>
+<button class="py-2 px-2 rounded-lg bg-[#090d16] border border-outline-variant text-on-surface-variant font-mono-badge text-mono-badge font-normal text-center hover:bg-[#161f30] hover:text-on-surface transition-colors">
+            ❘ I-Beam Bar
+          </button>
+<button class="py-2 px-2 rounded-lg bg-[#090d16] border border-outline-variant text-on-surface-variant font-mono-badge text-mono-badge font-normal text-center hover:bg-[#161f30] hover:text-on-surface transition-colors">
+            _ Underline
+          </button>
+</div>
+</div>
+<!-- GPU Hardware Acceleration Toggle -->
+<div class="pt-2 flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-headline-sm text-[16px] text-on-surface font-semibold">Metal Hardware Renderer</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Zero-latency 120Hz ProMotion pipeline</span>
+</div>
+<button class="w-11 h-6 bg-primary rounded-full relative p-0.5 transition-colors focus:outline-none shadow-[0_0_10px_rgba(56,189,248,0.4)]">
+<div class="w-5 h-5 bg-[#090d16] rounded-full shadow-md ml-auto"></div>
+</button>
+</div>
+</div>
+</div>
+<!-- SECTION 2: Vault & Cryptography Safe -->
+<div class="px-gutter mb-5 flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[18px]">lock_clock</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">Vault &amp; Cryptography</h2>
+</div>
+<span class="font-mono-badge text-mono-badge text-primary font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">shield</span> Hardware Enclave
+      </span>
+</div>
+<div class="bg-[#0e1726] border border-outline-variant/70 rounded-xl p-space-lg shadow-lg flex flex-col gap-4">
+<!-- Biometric Lock Toggle -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-[#161f30] border border-outline-variant flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">fingerprint</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-[16px] text-on-surface font-semibold">Face ID / Biometric Lock</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Require instant scan on app foreground</span>
+</div>
+</div>
+<button class="w-11 h-6 bg-primary rounded-full relative p-0.5 transition-colors focus:outline-none shadow-[0_0_10px_rgba(56,189,248,0.4)]">
+<div class="w-5 h-5 bg-[#090d16] rounded-full shadow-md ml-auto"></div>
+</button>
+</div>
+<!-- Auto-Lock Inactivity Timeout Selector -->
+<div class="p-3 bg-[#161f30] border border-outline-variant/60 rounded-lg flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-on-surface uppercase tracking-wider">Vault Inactivity Guard</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Zero-memory wipe after timeout</span>
+</div>
+<div class="flex items-center gap-1.5 bg-[#090d16] border border-outline-variant px-2.5 py-1 rounded-md shadow-xs">
+<span class="font-mono-badge text-mono-badge font-semibold text-primary">5 Minutes</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+</div>
+</div>
+<!-- Argon2id KDF Parameter Pill -->
+<div class="p-3 bg-[#161f30] border border-outline-variant/60 rounded-lg flex items-start gap-2.5">
+<span class="material-symbols-outlined text-primary text-[20px] mt-0.5">memory</span>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-[16px] text-on-surface font-semibold">KDF Hardening</span>
+<span class="font-mono-badge text-mono-badge text-primary font-semibold bg-primary/20 border border-primary/40 px-1.5 py-0.5 rounded">Argon2id</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+            Key derivation: 64 MB memory cost, 3 iterations, 4 parallel threads. Resists offline FPGA/ASIC attacks.
+          </p>
+</div>
+</div>
+<!-- Encrypted Backup Action Button -->
+<div class="pt-1 flex flex-col gap-2">
+<button class="w-full h-11 bg-[#161f30] hover:bg-surface-container-high border border-outline-variant text-on-surface rounded-xl font-label-lg text-label-lg font-semibold flex items-center justify-center gap-2 transition-colors">
+<span class="material-symbols-outlined text-primary text-[18px]">cloud_download</span>
+          Export Encrypted Vault (.sterm-vault)
+        </button>
+<span class="font-body-sm text-body-sm text-on-surface-variant text-center">Encrypted with ChaCha20-Poly1305 recipient keys</span>
+</div>
+</div>
+</div>
+<!-- SECTION 3: SSH & Networking Engine -->
+<div class="px-gutter mb-5 flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[18px]">terminal</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">SSH &amp; Protocol Engine</h2>
+</div>
+<span class="font-mono-badge text-mono-badge text-on-surface-variant">OpenSSH 9.6 Spec</span>
+</div>
+<div class="bg-[#0e1726] border border-outline-variant/70 rounded-xl p-space-lg shadow-lg flex flex-col gap-3.5">
+<!-- Auto Reconnect Switch -->
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-headline-sm text-[16px] text-on-surface font-semibold">Auto-Resume On Drop</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Seamless handover between Wi-Fi and 5G cellular</span>
+</div>
+<button class="w-11 h-6 bg-primary rounded-full relative p-0.5 transition-colors focus:outline-none shadow-[0_0_10px_rgba(56,189,248,0.4)]">
+<div class="w-5 h-5 bg-[#090d16] rounded-full shadow-md ml-auto"></div>
+</button>
+</div>
+<!-- KeepAlive Interval Config -->
+<div class="p-3 bg-[#161f30] border border-outline-variant/60 rounded-lg flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-on-surface uppercase tracking-wider">KeepAlive Heartbeat</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">ServerAliveInterval / ServerAliveCountMax</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-mono-badge text-mono-badge font-semibold text-on-surface">15s • 3 pings</span>
+<button class="w-7 h-7 rounded bg-[#090d16] border border-outline-variant flex items-center justify-center text-primary shadow-xs">
+<span class="material-symbols-outlined text-[16px]">tune</span>
+</button>
+</div>
+</div>
+<!-- Strict Host Key Checking Selector -->
+<div class="p-3 bg-[#161f30] border border-outline-variant/60 rounded-lg flex items-start justify-between">
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-on-surface uppercase tracking-wider">Strict Host Key Checking</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Verification algorithm for unknown hosts</span>
+<div class="mt-1 flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-dev-emerald shadow-[0_0_6px_rgba(16,185,129,0.7)]"></span>
+<span class="font-mono-badge text-mono-badge text-dev-emerald font-semibold">Interactive Fingerprint Verify</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-primary text-[20px]">verified</span>
+</div>
+<!-- Global ProxyJump / SOCKS5 Link -->
+<div class="p-3 bg-[#161f30] border border-outline-variant/60 rounded-lg flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-primary text-[20px]">hub</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-[16px] text-on-surface font-semibold">Global ProxyJump Route</span>
+<span class="font-mono-badge text-mono-badge text-on-surface-variant">bastion.ops.internal:2222</span>
+</div>
+</div>
+<span class="font-mono-badge text-mono-badge bg-primary/20 border border-primary/40 text-primary font-semibold px-2 py-0.5 rounded">Active</span>
+</div>
+</div>
+</div>
+<!-- SECTION 4: Danger Zone / Local Storage Maintenance -->
+<div class="px-gutter mb-2 flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-prod-crimson text-[18px]">warning</span>
+<h2 class="font-headline-sm text-headline-sm text-prod-crimson font-semibold tracking-tight">Maintenance &amp; Safety Zone</h2>
+</div>
+<span class="font-mono-badge text-mono-badge text-prod-crimson font-semibold bg-error-container/20 border border-prod-crimson/30 px-2 py-0.5 rounded">Guarded</span>
+</div>
+<div class="bg-[#0e1726] border border-outline-variant/70 rounded-xl p-space-lg shadow-lg flex flex-col gap-3">
+<!-- Flush Scrollback Cache Button -->
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-headline-sm text-[16px] text-on-surface font-semibold">Clear Terminal Buffer</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Purges ephemeral history logs</span>
+</div>
+<button class="px-3 py-1.5 rounded-lg bg-[#161f30] border border-outline-variant text-on-surface font-label-lg text-label-lg font-medium hover:bg-surface-container-high transition-colors flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">cleaning_services</span>
+<span>Flush (14.2 MB)</span>
+</button>
+</div>
+<!-- Emergency Master Key Rotation -->
+<div class="pt-2 bg-[#161f30] border border-outline-variant/60 rounded-lg p-3 flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-prod-crimson text-[20px]">published_with_changes</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-[16px] text-prod-crimson font-semibold">Emergency Master Key Re-wrap</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Re-encrypt all credentials with a fresh master key</span>
+</div>
+</div>
+<button class="w-8 h-8 rounded-lg bg-error-container/30 border border-prod-crimson/40 text-prod-crimson flex items-center justify-center hover:bg-error-container/50 transition-colors">
+<span class="material-symbols-outlined text-[18px]">lock_reset</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Micro Footer Build Info -->
+<div class="px-gutter text-center pt-3">
+<p class="font-mono-badge text-mono-badge text-on-surface-variant uppercase tracking-widest">
+      STerm Engine • Secure Cryptographic Module FIPS-140-3 Compliant
+    </p>
+</div>
+</div>
+<script>
+  // Instant Preferences Search Filter Interaction
+  const searchInput = document.getElementById('settingsSearch');
+  if (searchInput) {
+    searchInput.addEventListener('input', function(e) {
+      const query = e.target.value.toLowerCase().trim();
+      const sections = document.querySelectorAll('.bg-\\[\\#0e1726\\]');
+      sections.forEach(section => {
+        const text = section.innerText.toLowerCase();
+        if (query === '' || text.includes(query)) {
+          section.parentElement.style.display = 'flex';
+          section.style.opacity = '1';
+        } else {
+          section.style.opacity = '0.35';
+        }
+      });
+    });
+  }
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-[#090d16]/95 backdrop-blur-xl border-t border-outline-variant/70 shadow-[0_-1px_12px_rgba(0,0,0,0.5)]" data-active-classes="text-primary font-semibold"><div class="flex justify-around items-center h-16 px-space-xs"><a class="flex flex-col items-center justify-center flex-1 h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="dashboard" href="#"><span class="material-symbols-outlined text-[22px]">grid_view</span><span class="font-label-caps text-label-caps tracking-wider uppercase mt-1">Hosts</span></a><a class="flex flex-col items-center justify-center flex-1 h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="terminal" href="#"><span class="material-symbols-outlined text-[22px]">terminal</span><span class="font-label-caps text-label-caps tracking-wider uppercase mt-1">Terminal</span></a><a class="flex flex-col items-center justify-center flex-1 h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="sftp" href="#"><span class="material-symbols-outlined text-[22px]">sync_alt</span><span class="font-label-caps text-label-caps tracking-wider uppercase mt-1">SFTP</span></a><a class="flex flex-col items-center justify-center flex-1 h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="tunnels" href="#"><span class="material-symbols-outlined text-[22px]">hub</span><span class="font-label-caps text-label-caps tracking-wider uppercase mt-1">Tunnels</span></a><a class="flex flex-col items-center justify-center flex-1 h-12 text-primary font-semibold transition-colors" data-path="security" href="#"><span class="material-symbols-outlined text-[22px]">settings</span><span class="font-label-caps text-label-caps tracking-wider uppercase mt-1 text-primary">Settings</span></a></div></nav></body></html>

@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+
+<html class="h-full dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<meta content="mobile_tab" name="shell-type"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface": "#0a0e17",
+            "surface-dim": "#090d16",
+            "surface-bright": "#1a2233",
+            "surface-container-lowest": "#060910",
+            "surface-container-low": "#0e1420",
+            "surface-container": "#121826",
+            "surface-container-high": "#182133",
+            "surface-container-highest": "#1f2b40",
+            "surface-variant": "#1c2538",
+            "on-surface": "#f1f5f9",
+            "on-surface-variant": "#94a3b8",
+            "outline": "#334155",
+            "outline-variant": "#1e293b",
+            "primary": "#38bdf8",
+            "primary-container": "#0284c7",
+            "on-primary": "#001e2c",
+            "secondary": "#818cf8",
+            "tertiary": "#34d399",
+            "tertiary-container": "#065f46",
+            "error": "#f87171",
+            "error-container": "rgba(239, 68, 68, 0.15)",
+            "warning": "#fbbf24",
+            "warning-container": "rgba(245, 158, 11, 0.15)"
+          },
+          "fontFamily": {
+            "headline": ["Space Grotesk", "sans-serif"],
+            "body": ["Geist", "sans-serif"],
+            "mono": ["JetBrains Mono", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    @layer base {
+      html, body {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background-color: #090d16;
+        color: #f1f5f9;
+        font-family: 'Geist', sans-serif;
+      }
+      body {
+        overscroll-behavior-y: none;
+      }
+      .pb-safe {
+        padding-bottom: env(safe-area-inset-bottom, 16px);
+      }
+      .pt-safe {
+        padding-top: env(safe-area-inset-top, 0px);
+      }
+    }
+    ::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-[#090d16] text-on-surface antialiased min-h-screen flex flex-col selection:bg-primary/20 selection:text-primary">
+<!-- Top Navigation Header -->
+<header class="fixed top-0 w-full z-50 pt-safe bg-[#090d16]/85 backdrop-blur-xl border-b border-outline-variant/60 shadow-[0_4px_20px_rgba(0,0,0,0.5)]">
+<div class="h-14 px-4 flex items-center justify-between">
+<!-- STerm Brand Lockup -->
+<div class="flex items-center gap-3">
+<div class="flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-blue-600 text-on-primary font-mono font-bold text-sm shadow-[0_0_12px_rgba(56,189,248,0.35)]">
+          ST
+        </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-headline text-[15px] font-bold text-white tracking-tight">STerm</span>
+<span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-surface-container-high border border-outline-variant text-primary font-medium tracking-wider uppercase">v2.4</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)] animate-pulse"></span>
+<span class="font-mono text-[10px] text-slate-400 font-medium">Engine Online</span>
+</div>
+</div>
+</div>
+<!-- Header Action Icons -->
+<div class="flex items-center gap-1">
+<button aria-label="Search and Filter" class="w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-surface-container-high/80 transition-colors">
+<span class="material-symbols-outlined text-[20px]">filter_list</span>
+</button>
+<button aria-label="Emergency Vault Lock" class="w-9 h-9 flex items-center justify-center rounded-lg text-rose-400/90 hover:text-rose-400 hover:bg-rose-500/10 transition-colors">
+<span class="material-symbols-outlined text-[20px]">lock</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-surface-container-highest border border-outline-variant flex items-center justify-center ml-1 text-primary ring-1 ring-primary/20">
+<span class="material-symbols-outlined text-[18px]">person</span>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Content Area -->
+<main class="flex-1 w-full pt-16 pb-24 bg-[#090d16] flex flex-col">
+<div class="flex flex-col w-full px-4 pt-2">
+<!-- Dynamic Transfer Island / Live Network Telemetry Banner -->
+<div class="mb-4 bg-[#0d131f] border border-cyan-900/40 rounded-xl p-3.5 shadow-lg relative overflow-hidden backdrop-blur-md">
+<!-- Ambient Glow -->
+<div class="absolute -right-8 -top-8 w-32 h-32 bg-primary/10 rounded-full blur-2xl pointer-events-none"></div>
+<div class="flex items-center justify-between mb-3 relative z-10">
+<div class="flex items-center gap-2">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,1)]"></span>
+</span>
+<span class="font-headline text-sm font-semibold text-white tracking-tight">3 Tunnels Running</span>
+<span class="font-mono text-[9px] px-1.5 py-0.5 rounded bg-emerald-950/70 border border-emerald-500/30 text-emerald-400 font-semibold tracking-wider">STABLE</span>
+</div>
+<button class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-container-high/90 hover:bg-surface-variant border border-outline-variant/80 text-slate-200 transition-all active:scale-95 text-xs font-mono" id="pause-all-btn">
+<span class="material-symbols-outlined text-[15px] text-amber-400">pause_circle</span>
+<span class="text-slate-300 font-medium">Pause All</span>
+</button>
+</div>
+<!-- Live Telemetry Sparkline & Bandwidth -->
+<div class="flex items-end justify-between relative z-10 pt-0.5">
+<div class="flex flex-col">
+<div class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Total Throughput</div>
+<div class="flex items-center gap-2 mt-1">
+<span class="font-mono text-xs font-medium text-slate-100 flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[13px] text-primary">arrow_upward</span> 4.2 MB/s
+              </span>
+<span class="text-slate-600">•</span>
+<span class="font-mono text-xs font-medium text-slate-100 flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[13px] text-emerald-400">arrow_downward</span> 12.8 MB/s
+              </span>
+</div>
+</div>
+<!-- Mini Sparkline Activity SVG -->
+<div class="w-28 h-7 flex items-center">
+<svg class="w-full h-full overflow-visible" fill="none" viewbox="0 0 96 28">
+<defs>
+<lineargradient id="cyber-gradient" x1="0%" x2="0%" y1="0%" y2="100%">
+<stop offset="0%" stop-color="#38bdf8" stop-opacity="0.35"></stop>
+<stop offset="100%" stop-color="#38bdf8" stop-opacity="0"></stop>
+</lineargradient>
+</defs>
+<path class="drop-shadow-[0_0_6px_rgba(56,189,248,0.6)]" d="M0 20 L12 18 L24 23 L36 11 L48 16 L60 6 L72 14 L84 8 L96 4" stroke="#38bdf8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<path d="M0 20 L12 18 L24 23 L36 11 L48 16 L60 6 L72 14 L84 8 L96 4 L96 28 L0 28 Z" fill="url(#cyber-gradient)"></path>
+</svg>
+</div>
+</div>
+</div>
+<!-- Segmented Filter Pills -->
+<div class="flex items-center gap-2 overflow-x-auto pb-1 mb-3.5 no-scrollbar">
+<button class="filter-tab active px-3 py-1.5 rounded-lg bg-primary text-[#001e2c] font-mono text-xs font-semibold shadow-[0_0_12px_rgba(56,189,248,0.35)] whitespace-nowrap transition-transform active:scale-95" data-filter="all">
+          All (4)
+        </button>
+<button class="filter-tab px-3 py-1.5 rounded-lg bg-surface-container border border-outline-variant/60 text-slate-400 hover:text-slate-200 font-mono text-xs font-medium whitespace-nowrap transition-transform active:scale-95" data-filter="local">
+          Local -L (2)
+        </button>
+<button class="filter-tab px-3 py-1.5 rounded-lg bg-surface-container border border-outline-variant/60 text-slate-400 hover:text-slate-200 font-mono text-xs font-medium whitespace-nowrap transition-transform active:scale-95" data-filter="remote">
+          Remote -R (1)
+        </button>
+<button class="filter-tab px-3 py-1.5 rounded-lg bg-surface-container border border-outline-variant/60 text-slate-400 hover:text-slate-200 font-mono text-xs font-medium whitespace-nowrap transition-transform active:scale-95" data-filter="socks">
+          Dynamic SOCKS5 (1)
+        </button>
+</div>
+<!-- Tunnel Cards Stack -->
+<div class="flex flex-col gap-3" id="tunnel-list">
+<!-- Tunnel 1: Local Forward (PROD DB) -->
+<div class="tunnel-card bg-[#111622] border border-slate-800/80 hover:border-slate-700 rounded-xl p-3.5 shadow-sm transition-all duration-200" data-type="local">
+<div class="flex items-start justify-between gap-3 mb-2.5">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-sky-950/60 border border-sky-500/30 flex items-center justify-center text-primary flex-shrink-0 shadow-[0_0_8px_rgba(56,189,248,0.15)]">
+<span class="material-symbols-outlined text-[19px]">database</span>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5">
+<h2 class="font-headline text-[14px] text-white font-semibold truncate">Postgres Production DB</h2>
+<span class="font-mono text-[9px] px-1.5 py-0.5 rounded bg-rose-950/60 border border-rose-500/40 text-rose-400 font-semibold uppercase tracking-wider">PROD</span>
+</div>
+<span class="font-mono text-[10px] text-slate-400 tracking-wider uppercase font-medium">LOCAL -L FORWARD</span>
+</div>
+</div>
+<div class="flex items-center gap-1 flex-shrink-0">
+<!-- Real-time toggle -->
+<button aria-checked="true" class="toggle-btn w-11 h-6 rounded-full bg-primary p-0.5 transition-colors relative flex items-center shadow-[0_0_10px_rgba(56,189,248,0.4)]" role="switch">
+<span class="toggle-dot w-5 h-5 rounded-full bg-[#04111d] shadow-sm transform translate-x-5 transition-transform"></span>
+</button>
+<button aria-label="Tunnel Options" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</div>
+<!-- Network Path Blueprint -->
+<div class="bg-[#0b0f19] border border-slate-800/80 rounded-lg p-2.5 mb-2.5 font-mono">
+<div class="flex items-center justify-between text-xs text-slate-200">
+<span class="font-semibold text-primary">localhost:5433</span>
+<div class="flex-1 flex items-center justify-center px-2">
+<span class="w-2 h-0.5 bg-slate-700"></span>
+<span class="material-symbols-outlined text-[14px] text-primary px-0.5">arrow_forward</span>
+<span class="w-2 h-0.5 bg-slate-700"></span>
+</div>
+<span class="font-medium text-slate-300">10.0.4.12:5432</span>
+</div>
+<div class="mt-1.5 flex items-center gap-1 text-[11px] text-slate-400">
+<span class="material-symbols-outlined text-[13px] text-slate-500">dns</span>
+<span>Gateway: <span class="font-mono font-medium text-slate-300">bastion-east.infra.internal</span></span>
+</div>
+</div>
+<!-- Telemetry Footer -->
+<div class="flex items-center justify-between pt-0.5">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]"></span>
+<span class="font-mono text-xs font-medium text-emerald-400">Active</span>
+</div>
+<div class="flex items-center gap-3 font-mono text-[11px] text-slate-400">
+<span class="flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[13px] text-emerald-400">speed</span> 14ms
+              </span>
+<span class="flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[13px] text-primary">swap_horiz</span> 148 MB
+              </span>
+</div>
+</div>
+</div>
+<!-- Tunnel 2: Dynamic SOCKS5 Proxy -->
+<div class="tunnel-card bg-[#111622] border border-slate-800/80 hover:border-slate-700 rounded-xl p-3.5 shadow-sm transition-all duration-200" data-type="socks">
+<div class="flex items-start justify-between gap-3 mb-2.5">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-indigo-950/60 border border-indigo-500/30 flex items-center justify-center text-indigo-400 flex-shrink-0 shadow-[0_0_8px_rgba(129,140,248,0.15)]">
+<span class="material-symbols-outlined text-[19px]">vpn_lock</span>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5">
+<h2 class="font-headline text-[14px] text-white font-semibold truncate">Corporate Internal D...</h2>
+<span class="font-mono text-[9px] px-1.5 py-0.5 rounded bg-indigo-950/60 border border-indigo-500/40 text-indigo-300 font-semibold uppercase tracking-wider">DYNAMIC</span>
+</div>
+<span class="font-mono text-[10px] text-slate-400 tracking-wider uppercase font-medium">SOCKS5 PROXY -D</span>
+</div>
+</div>
+<div class="flex items-center gap-1 flex-shrink-0">
+<button aria-checked="true" class="toggle-btn w-11 h-6 rounded-full bg-primary p-0.5 transition-colors relative flex items-center shadow-[0_0_10px_rgba(56,189,248,0.4)]" role="switch">
+<span class="toggle-dot w-5 h-5 rounded-full bg-[#04111d] shadow-sm transform translate-x-5 transition-transform"></span>
+</button>
+<button aria-label="Tunnel Options" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</div>
+<!-- Network Path Blueprint -->
+<div class="bg-[#0b0f19] border border-slate-800/80 rounded-lg p-2.5 mb-2.5 font-mono">
+<div class="flex items-center justify-between text-xs text-slate-200">
+<span class="font-semibold text-indigo-300">socks5://127.0.0.1:1080</span>
+<span class="material-symbols-outlined text-[15px] text-indigo-400">hub</span>
+<span class="font-medium text-slate-300">Global Routing</span>
+</div>
+<div class="mt-1.5 flex items-center gap-1 text-[11px] text-slate-400">
+<span class="material-symbols-outlined text-[13px] text-slate-500">dns</span>
+<span>Relay: <span class="font-mono font-medium text-slate-300">proxy-dmz-02.corp.net</span></span>
+</div>
+</div>
+<!-- Telemetry Footer -->
+<div class="flex items-center justify-between pt-0.5">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]"></span>
+<span class="font-mono text-xs font-medium text-emerald-400">Active</span>
+</div>
+<div class="flex items-center gap-3 font-mono text-[11px] text-slate-400">
+<span class="flex items-center gap-1 text-slate-300">
+<span class="material-symbols-outlined text-[13px] text-indigo-400">group</span> 3 Active Clients
+              </span>
+</div>
+</div>
+</div>
+<!-- Tunnel 3: Remote Forward (Webhook Relay) -->
+<div class="tunnel-card bg-[#111622] border border-slate-800/80 hover:border-slate-700 rounded-xl p-3.5 shadow-sm transition-all duration-200" data-type="remote">
+<div class="flex items-start justify-between gap-3 mb-2.5">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-amber-950/50 border border-amber-500/30 flex items-center justify-center text-amber-400 flex-shrink-0 shadow-[0_0_8px_rgba(251,191,36,0.15)]">
+<span class="material-symbols-outlined text-[19px]">call_received</span>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5">
+<h2 class="font-headline text-[14px] text-white font-semibold truncate">Webhook Relay</h2>
+<span class="font-mono text-[9px] px-1.5 py-0.5 rounded bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 font-semibold uppercase tracking-wider">INGRESS</span>
+</div>
+<span class="font-mono text-[10px] text-slate-400 tracking-wider uppercase font-medium">REMOTE -R FORWARD</span>
+</div>
+</div>
+<div class="flex items-center gap-1 flex-shrink-0">
+<button aria-checked="true" class="toggle-btn w-11 h-6 rounded-full bg-primary p-0.5 transition-colors relative flex items-center shadow-[0_0_10px_rgba(56,189,248,0.4)]" role="switch">
+<span class="toggle-dot w-5 h-5 rounded-full bg-[#04111d] shadow-sm transform translate-x-5 transition-transform"></span>
+</button>
+<button aria-label="Tunnel Options" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</div>
+<!-- Network Path Blueprint -->
+<div class="bg-[#0b0f19] border border-slate-800/80 rounded-lg p-2.5 mb-2.5 font-mono">
+<div class="flex items-center justify-between text-xs text-slate-200">
+<span class="font-medium text-slate-300">remote:8080</span>
+<div class="flex-1 flex items-center justify-center px-2">
+<span class="w-2 h-0.5 bg-slate-700"></span>
+<span class="material-symbols-outlined text-[14px] text-amber-400 px-0.5">arrow_forward</span>
+<span class="w-2 h-0.5 bg-slate-700"></span>
+</div>
+<span class="font-semibold text-amber-300">localhost:3000</span>
+</div>
+<div class="mt-1.5 flex items-center gap-1 text-[11px] text-slate-400">
+<span class="material-symbols-outlined text-[13px] text-slate-500">dns</span>
+<span>Target: <span class="font-mono font-medium text-slate-300">prod-web-01.eu-central</span></span>
+</div>
+</div>
+<!-- Telemetry Footer -->
+<div class="flex items-center justify-between pt-0.5">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]"></span>
+<span class="font-mono text-xs font-medium text-emerald-400">Active</span>
+</div>
+<div class="flex items-center gap-3 font-mono text-[11px] text-slate-400">
+<span class="flex items-center gap-0.5 text-slate-300">
+<span class="material-symbols-outlined text-[13px] text-amber-400">bolt</span> 42 req/min
+              </span>
+</div>
+</div>
+</div>
+<!-- Tunnel 4: Inactive (Staging Redis Cache) -->
+<div class="tunnel-card bg-[#111622]/70 border border-slate-800/60 rounded-xl p-3.5 shadow-sm transition-all duration-200 opacity-65" data-type="local">
+<div class="flex items-start justify-between gap-3 mb-2.5">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-container border border-slate-800 flex items-center justify-center text-slate-500 flex-shrink-0">
+<span class="material-symbols-outlined text-[19px]">layers</span>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5">
+<h2 class="font-headline text-[14px] text-slate-300 font-semibold truncate">Staging Redis Cache</h2>
+<span class="font-mono text-[9px] px-1.5 py-0.5 rounded bg-surface-container-high border border-slate-800 text-slate-400 font-semibold uppercase tracking-wider">STAGING</span>
+</div>
+<span class="font-mono text-[10px] text-slate-500 tracking-wider uppercase font-medium">LOCAL -L FORWARD</span>
+</div>
+</div>
+<div class="flex items-center gap-1 flex-shrink-0">
+<button aria-checked="false" class="toggle-btn w-11 h-6 rounded-full bg-slate-800 border border-slate-700 p-0.5 transition-colors relative flex items-center" role="switch">
+<span class="toggle-dot w-5 h-5 rounded-full bg-slate-400 shadow-sm transform translate-x-0 transition-transform"></span>
+</button>
+<button aria-label="Tunnel Options" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:text-white hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</div>
+<!-- Network Path Blueprint -->
+<div class="bg-[#0b0f19]/70 border border-slate-800/50 rounded-lg p-2.5 mb-2.5 font-mono">
+<div class="flex items-center justify-between text-xs text-slate-500">
+<span>localhost:6380</span>
+<div class="flex-1 flex items-center justify-center px-2">
+<span class="w-2 h-0.5 bg-slate-800"></span>
+<span class="material-symbols-outlined text-[14px] text-slate-600 px-0.5">arrow_forward</span>
+<span class="w-2 h-0.5 bg-slate-800"></span>
+</div>
+<span>10.0.12.88:6379</span>
+</div>
+<div class="mt-1.5 flex items-center gap-1 text-[11px] text-slate-500">
+<span class="material-symbols-outlined text-[13px] text-slate-600">dns</span>
+<span>Target: <span class="font-mono font-medium text-slate-500">staging-redis.vpc.internal</span></span>
+</div>
+</div>
+<!-- Telemetry Footer -->
+<div class="flex items-center justify-between pt-0.5">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-slate-600"></span>
+<span class="font-mono text-xs font-medium text-slate-500">Stopped</span>
+</div>
+<div class="flex items-center gap-3 font-mono text-[11px] text-slate-500">
+<span>Standby</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Primary Floating Action / Bottom CTA -->
+<div class="mt-5 mb-2">
+<button class="w-full h-12 bg-gradient-to-r from-blue-600 to-primary hover:from-blue-500 hover:to-sky-400 text-[#001e2c] rounded-xl flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(56,189,248,0.3)] font-headline text-[15px] font-bold tracking-tight transition-all active:scale-[0.98]">
+<span class="material-symbols-outlined text-[20px] font-semibold">add_circle</span>
+<span>New Tunnel Forward</span>
+</button>
+</div>
+</div>
+</main>
+<!-- Bottom Navigation Chrome -->
+<nav class="fixed bottom-0 w-full z-50 pb-safe bg-[#090d16]/90 backdrop-blur-xl border-t border-outline-variant/60 shadow-[0_-4px_24px_rgba(0,0,0,0.6)]">
+<div class="flex justify-around items-center h-16 px-1">
+<a class="flex flex-col items-center justify-center flex-1 h-12 text-slate-400 hover:text-slate-200 transition-colors group" data-path="dashboard" href="#">
+<span class="material-symbols-outlined text-[22px] group-hover:scale-110 transition-transform">grid_view</span>
+<span class="font-mono text-[10px] tracking-wider uppercase mt-1">Hosts</span>
+</a>
+<a class="flex flex-col items-center justify-center flex-1 h-12 text-slate-400 hover:text-slate-200 transition-colors group" data-path="terminal" href="#">
+<span class="material-symbols-outlined text-[22px] group-hover:scale-110 transition-transform">terminal</span>
+<span class="font-mono text-[10px] tracking-wider uppercase mt-1">Terminal</span>
+</a>
+<a class="flex flex-col items-center justify-center flex-1 h-12 text-slate-400 hover:text-slate-200 transition-colors group" data-path="sftp" href="#">
+<span class="material-symbols-outlined text-[22px] group-hover:scale-110 transition-transform">sync_alt</span>
+<span class="font-mono text-[10px] tracking-wider uppercase mt-1">SFTP</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center flex-1 h-12 transition-colors text-primary font-semibold relative" data-path="tunnels" href="#">
+<span class="material-symbols-outlined text-[22px] drop-shadow-[0_0_8px_rgba(56,189,248,0.5)]">hub</span>
+<span class="font-mono text-[10px] tracking-wider uppercase mt-1">Tunnels</span>
+<span class="w-1 h-1 rounded-full bg-primary absolute bottom-0 shadow-[0_0_6px_rgba(56,189,248,1)]"></span>
+</a>
+<a class="flex flex-col items-center justify-center flex-1 h-12 text-slate-400 hover:text-slate-200 transition-colors group" data-path="security" href="#">
+<span class="material-symbols-outlined text-[22px] group-hover:scale-110 transition-transform">verified_user</span>
+<span class="font-mono text-[10px] tracking-wider uppercase mt-1">Vault</span>
+</a>
+</div>
+</nav>
+<script>
+    // Interactive Toggle Switch Logic
+    document.querySelectorAll('.toggle-btn').forEach(button => {
+      button.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isChecked = button.getAttribute('aria-checked') === 'true';
+        const newChecked = !isChecked;
+        button.setAttribute('aria-checked', newChecked);
+        
+        const dot = button.querySelector('.toggle-dot');
+        const card = button.closest('.tunnel-card');
+        const statusBadge = card ? card.querySelector('.font-mono.text-xs') : null;
+        const statusDot = statusBadge ? statusBadge.previousElementSibling : null;
+
+        if (newChecked) {
+          button.classList.remove('bg-slate-800', 'border', 'border-slate-700');
+          button.classList.add('bg-primary', 'shadow-[0_0_10px_rgba(56,189,248,0.4)]');
+          dot.classList.remove('translate-x-0', 'bg-slate-400');
+          dot.classList.add('translate-x-5', 'bg-[#04111d]');
+          if (card) {
+            card.classList.remove('opacity-65', 'border-slate-800/60');
+            card.classList.add('border-slate-800/80');
+          }
+          if (statusBadge) {
+            statusBadge.textContent = 'Active';
+            statusBadge.classList.remove('text-slate-500');
+            statusBadge.classList.add('text-emerald-400');
+          }
+          if (statusDot) {
+            statusDot.classList.remove('bg-slate-600');
+            statusDot.classList.add('bg-emerald-400', 'shadow-[0_0_6px_rgba(52,211,153,0.8)]');
+          }
+        } else {
+          button.classList.remove('bg-primary', 'shadow-[0_0_10px_rgba(56,189,248,0.4)]');
+          button.classList.add('bg-slate-800', 'border', 'border-slate-700');
+          dot.classList.remove('translate-x-5', 'bg-[#04111d]');
+          dot.classList.add('translate-x-0', 'bg-slate-400');
+          if (card) {
+            card.classList.add('opacity-65');
+            card.classList.remove('border-slate-800/80');
+          }
+          if (statusBadge) {
+            statusBadge.textContent = 'Stopped';
+            statusBadge.classList.remove('text-emerald-400');
+            statusBadge.classList.add('text-slate-500');
+          }
+          if (statusDot) {
+            statusDot.classList.remove('bg-emerald-400', 'shadow-[0_0_6px_rgba(52,211,153,0.8)]');
+            statusDot.classList.add('bg-slate-600');
+          }
+        }
+      });
+    });
+
+    // Global "Pause All" Interaction
+    const pauseAllBtn = document.getElementById('pause-all-btn');
+    if (pauseAllBtn) {
+      let allPaused = false;
+      pauseAllBtn.addEventListener('click', () => {
+        allPaused = !allPaused;
+        const label = pauseAllBtn.querySelector('.text-slate-300');
+        const icon = pauseAllBtn.querySelector('.material-symbols-outlined');
+        if (allPaused) {
+          label.textContent = 'Resume All';
+          icon.textContent = 'play_circle';
+          icon.classList.remove('text-amber-400');
+          icon.classList.add('text-emerald-400');
+          document.querySelectorAll('.toggle-btn').forEach(btn => {
+            if (btn.getAttribute('aria-checked') === 'true') {
+              btn.click();
+            }
+          });
+        } else {
+          label.textContent = 'Pause All';
+          icon.textContent = 'pause_circle';
+          icon.classList.remove('text-emerald-400');
+          icon.classList.add('text-amber-400');
+          document.querySelectorAll('.tunnel-card').forEach((card, index) => {
+            if (index < 3) {
+              const btn = card.querySelector('.toggle-btn');
+              if (btn && btn.getAttribute('aria-checked') === 'false') {
+                btn.click();
+              }
+            }
+          });
+        }
+      });
+    }
+
+    // Filter Tab Logic
+    const tabs = document.querySelectorAll('.filter-tab');
+    const cards = document.querySelectorAll('.tunnel-card');
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => {
+          t.classList.remove('bg-primary', 'text-[#001e2c]', 'shadow-[0_0_12px_rgba(56,189,248,0.35)]');
+          t.classList.add('bg-surface-container', 'border', 'border-outline-variant/60', 'text-slate-400');
+        });
+        tab.classList.add('bg-primary', 'text-[#001e2c]', 'shadow-[0_0_12px_rgba(56,189,248,0.35)]');
+        tab.classList.remove('bg-surface-container', 'border', 'border-outline-variant/60', 'text-slate-400');
+
+        const filter = tab.getAttribute('data-filter');
+        cards.forEach(card => {
+          const type = card.getAttribute('data-type');
+          if (filter === 'all' || filter === type) {
+            card.classList.remove('hidden');
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+      });
+    });
+  </script>
+</body></html>

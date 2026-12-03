@@ -638,7 +638,7 @@ impl StermAdminApp {
             .ok()
             .and_then(|v| v.get_meta_string("server_url").ok().flatten())
             .or_else(|| sync_status.server_url.clone())
-            .unwrap_or_else(|| "http://127.0.0.1:8787".to_string());
+            .unwrap_or_else(|| DEFAULT_SYNC_RELAY.to_string());
         let ssh_auto_import_enabled = services
             .vault
             .lock()
@@ -649,7 +649,7 @@ impl StermAdminApp {
 
         let auth_email = cx.new(|cx| TextField::new("Email", cx).with_value(saved_email.clone()));
         let auth_server_url = cx.new(|cx| {
-            TextField::new("http://127.0.0.1:8787", cx).with_value(saved_server.clone())
+            TextField::new(DEFAULT_SYNC_RELAY, cx).with_value(saved_server.clone())
         });
         let unlock_password = cx.new(|cx| TextField::new("Password", cx).with_masked(true));
         let unlock_confirm =
@@ -765,11 +765,11 @@ impl StermAdminApp {
         });
 
         let sync_url = cx.new(|cx| {
-            TextField::new("http://127.0.0.1:8787", cx).with_value(
+            TextField::new(DEFAULT_SYNC_RELAY, cx).with_value(
                 sync_status
                     .server_url
                     .clone()
-                    .unwrap_or_else(|| "http://127.0.0.1:8787".to_string()),
+                    .unwrap_or(saved_server),
             )
         });
         let sync_email = cx.new(|cx| {
@@ -8367,6 +8367,8 @@ fn empty_snapshot() -> VaultSnapshot {
         port_forwards: Vec::new(),
     }
 }
+
+const DEFAULT_SYNC_RELAY: &str = "https://sterm-sync.panick.my.id";
 
 impl Render for StermAdminApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {

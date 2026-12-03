@@ -1,6 +1,6 @@
 use crate::ConnectionEndpoint;
 use std::net::{Ipv4Addr, Ipv6Addr};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -12,13 +12,14 @@ use russh::client::{
     Session,
 };
 use russh::keys::{
-    agent::{
-        client::{AgentClient, AgentStream},
-        AgentIdentity,
-    },
     decode_secret_key,
     key::PrivateKeyWithHashAlg,
     Certificate, HashAlg, PublicKeyBase64, PublicKeyOrCertificate,
+};
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+use russh::keys::agent::{
+    client::{AgentClient, AgentStream},
+    AgentIdentity,
 };
 use russh::{Channel, ChannelMsg, ChannelStream};
 use socket2::{SockRef, TcpKeepalive};
@@ -234,7 +235,7 @@ impl client::Handler for StermClientHandler {
         reply.accept().await;
         tokio::spawn(async move {
             let mut ssh_stream = channel.into_stream();
-            #[cfg(unix)]
+            #[cfg(all(unix, not(any(target_os = "android", target_os = "ios"))))]
             {
                 let Ok(sock_path) = std::env::var("SSH_AUTH_SOCK") else {
                     warn!("Agent forwarding channel opened, but SSH_AUTH_SOCK is unset");
@@ -260,7 +261,7 @@ impl client::Handler for StermClientHandler {
                     }
                 }
             }
-            #[cfg(not(any(unix, windows)))]
+            #[cfg(any(target_os = "android", target_os = "ios", not(any(unix, windows))))]
             {
                 let _ = &mut ssh_stream;
             }
@@ -310,6 +311,7 @@ struct ActiveSession {
     _jump_handles: Vec<Handle<StermClientHandler>>,
     shell_tx: Option<mpsc::Sender<ShellControl>>,
     remote_forwards: RemoteForwardMap,
+    retain_transport: Arc<AtomicBool>,
 }
 
 struct ActiveTunnel {
@@ -593,6 +595,7 @@ impl SshSessionManager {
 
     /// Lists identities currently loaded in the local OS SSH Agent (OpenSSH / Pageant / macOS Keychain Agent).
     pub async fn list_local_agent_identities() -> Result<Vec<AgentIdentityInfo>, String> {
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         fn map_identities(raw: Vec<AgentIdentity>) -> Vec<AgentIdentityInfo> {
             raw.into_iter()
                 .map(|id| match id {
@@ -618,7 +621,7 @@ impl SshSessionManager {
                 .collect()
         }
 
-        #[cfg(unix)]
+        #[cfg(all(unix, not(any(target_os = "android", target_os = "ios"))))]
         {
             let mut agent = AgentClient::connect_env()
                 .await
@@ -647,10 +650,9 @@ impl SshSessionManager {
             Err("No local SSH agent running (start Windows OpenSSH Authentication Agent or Pageant).".into())
         }
 
-        #[cfg(not(any(unix, windows)))]
+        #[cfg(any(target_os = "android", target_os = "ios", not(any(unix, windows))))]
         {
-            let _ = map_identities;
-            Err("Local SSH agent inspection is not supported on this platform.".into())
+            Err("Local OS SSH agent is not available on mobile; import or sync keys in STerm Vault.".into())
         }
     }
 
@@ -753,6 +755,7 @@ impl SshSessionManager {
         Ok((handle, disconnect_reason, remote_forwards, peer))
     }
 
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     async fn try_agent_identities<S>(
         handle: &mut Handle<StermClientHandler>,
         target: &SshTarget,
@@ -813,7 +816,7 @@ impl SshSessionManager {
         handle: &mut Handle<StermClientHandler>,
         target: &SshTarget,
     ) -> SshResult<bool> {
-        #[cfg(unix)]
+        #[cfg(all(unix, not(any(target_os = "android", target_os = "ios"))))]
         {
             let mut agent = AgentClient::connect_env().await.map_err(|e| {
                 SshError::Auth(format!(
@@ -874,11 +877,11 @@ impl SshSessionManager {
             }
         }
 
-        #[cfg(not(any(unix, windows)))]
+        #[cfg(any(target_os = "android", target_os = "ios", not(any(unix, windows))))]
         {
             let _ = (handle, target);
             Err(SshError::Auth(
-                "SSH agent authentication is not supported on this platform".into(),
+                "Local OS SSH agent is not available on mobile; select a Vault key, password, or 2FA.".into(),
             ))
         }
     }
@@ -1075,6 +1078,7 @@ impl SshSessionManager {
         let (ctrl_tx, mut ctrl_rx) = mpsc::channel::<ShellControl>(256);
         let session_id = Uuid::now_v7().to_string();
 
+        let retain_transport = Arc::new(AtomicBool::new(false));
         self.sessions.insert(
             session_id.clone(),
             ActiveSession {
@@ -1083,11 +1087,13 @@ impl SshSessionManager {
                 _jump_handles: jump_handles,
                 shell_tx: Some(ctrl_tx),
                 remote_forwards,
+                retain_transport: Arc::clone(&retain_transport),
             },
         );
 
         let sid_log = session_id.clone();
         let sessions = Arc::clone(&self.sessions);
+        let handle_watch = Arc::clone(&target_handle);
         tokio::spawn(async move {
             loop {
                 tokio::select! {
@@ -1139,7 +1145,13 @@ impl SshSessionManager {
                     }
                 }
             }
-            sessions.remove(&sid_log);
+            if retain_transport.load(Ordering::Relaxed) && !handle_watch.is_closed() {
+                if let Some(mut entry) = sessions.get_mut(&sid_log) {
+                    entry.shell_tx = None;
+                }
+            } else {
+                sessions.remove(&sid_log);
+            }
         });
 
         Ok(session_id)
@@ -1162,6 +1174,7 @@ impl SshSessionManager {
                 _jump_handles: jump_handles,
                 shell_tx: None,
                 remote_forwards,
+                retain_transport: Arc::new(AtomicBool::new(true)),
             },
         );
         Ok(session_id)
@@ -1605,6 +1618,34 @@ impl SshSessionManager {
                 }
             })
             .collect()
+    }
+
+    pub fn set_retain_transport(&self, session_id: &str, retain: bool) {
+        if let Some(entry) = self.sessions.get(session_id) {
+            entry.retain_transport.store(retain, Ordering::Relaxed);
+        }
+    }
+
+    pub fn is_session_alive(&self, session_id: &str) -> bool {
+        self.sessions
+            .get(session_id)
+            .is_some_and(|entry| !entry.handle.is_closed())
+    }
+
+    /// Closes only the interactive PTY shell channel while keeping the underlying SSH transport open
+    /// when shared with SFTP or port-forwarding consumers.
+    pub async fn close_shell_channel(&self, session_id: &str) -> SshResult<()> {
+        let tx = {
+            let Some(mut entry) = self.sessions.get_mut(session_id) else {
+                return Ok(());
+            };
+            entry.retain_transport.store(true, Ordering::Relaxed);
+            entry.shell_tx.take()
+        };
+        if let Some(tx) = tx {
+            let _ = tx.send(ShellControl::Close).await;
+        }
+        Ok(())
     }
 
     pub async fn close_session(&self, session_id: &str) -> SshResult<()> {

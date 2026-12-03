@@ -1,0 +1,150 @@
+name: Mobile CI (Flutter & Rust FFI)
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'mobile/**'
+      - 'crates/core-crypto/**'
+      - 'crates/core-vault/**'
+      - 'crates/core-ssh/**'
+      - 'crates/core-sftp/**'
+      - 'crates/core-sync/**'
+      - 'crates/core-mobile-ffi/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/mobile-ci.yml'
+      - '.github/workflows/mobile-release.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'mobile/**'
+      - 'crates/core-crypto/**'
+      - 'crates/core-vault/**'
+      - 'crates/core-ssh/**'
+      - 'crates/core-sftp/**'
+      - 'crates/core-sync/**'
+      - 'crates/core-mobile-ffi/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/mobile-ci.yml'
+      - '.github/workflows/mobile-release.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android FFI, Analyze, Test & Debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          cache: true
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2.9.3
+
+      - name: Install cargo-ndk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+
+      - name: Run core-mobile-ffi unit and integration tests
+        run: cargo test --locked -p core-mobile-ffi
+
+      - name: Run core-mobile-ffi clippy
+        run: cargo clippy --locked -p core-mobile-ffi --all-targets -- -D warnings
+
+      - name: Verify Android ARM64 NDK target check
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk
+        run: |
+          NDK_DIR=$(ls -d "$ANDROID_HOME/ndk/"* | sort -V | tail -n 1)
+          ANDROID_NDK_HOME="$NDK_DIR" cargo ndk -t arm64-v8a check -p core-mobile-ffi
+
+      - name: Install Flutter dependencies
+        working-directory: mobile
+        run: flutter pub get
+
+      - name: Run Flutter static analysis
+        working-directory: mobile
+        run: flutter analyze
+
+      - name: Test native build artifact discovery
+        working-directory: mobile/rust_builder/cargokit/build_tool
+        run: |
+          dart pub get
+          dart run tool/check_artifact_names.dart
+
+      - name: Run Flutter unit, mapper, and widget tests
+        working-directory: mobile
+        run: flutter test
+
+      - name: Build Android debug APK
+        working-directory: mobile
+        run: flutter build apk --debug
+
+      - name: Verify Rust bridge is packaged for each Flutter ABI
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('mobile/build/app/outputs/flutter-apk/app-debug.apk') as apk:
+              names = set(apk.namelist())
+              assert any(b'Lorg/rustls/platformverifier/CertificateVerifier;' in apk.read(name)
+                         for name in names if name.endswith('.dex')), 'Missing Android TLS verifier'
+          engines = [name for name in names if name.startswith('lib/') and name.endswith('/libflutter.so')]
+          assert engines, 'APK contains no Flutter engine'
+          for engine in engines:
+              bridge = engine.rsplit('/', 1)[0] + '/libcore_mobile_ffi.so'
+              assert bridge in names, f'Missing Rust bridge: {bridge}'
+          PY
+
+  ios:
+    name: iOS FFI & No-Codesign Build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          cache: true
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+
+      - uses: Swatinem/rust-cache@v2.9.3
+
+      - name: Verify iOS ARM64 target check
+        run: cargo check --locked -p core-mobile-ffi --target aarch64-apple-ios
+
+      - name: Install Flutter dependencies
+        working-directory: mobile
+        run: flutter pub get
+
+      - name: Build iOS app (no codesign)
+        working-directory: mobile
+        run: flutter build ios --no-codesign
