@@ -3,10 +3,14 @@ name = "core-vault"
 version.workspace = true
 edition.workspace = true
 
+[features]
+default = ["desktop-keychain"]
+desktop-keychain = ["core-crypto/desktop-keychain"]
+
 [dependencies]
 base64.workspace = true
 chrono.workspace = true
-core-crypto = { path = "../core-crypto" }
+core-crypto = { path = "../core-crypto", default-features = false }
 dirs.workspace = true
 rusqlite.workspace = true
 serde.workspace = true

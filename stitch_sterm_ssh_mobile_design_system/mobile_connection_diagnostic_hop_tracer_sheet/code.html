@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      "colors": {
+        "terminal-fg": "#e2e8f0",
+        "terminal-bg": "#0b0f19",
+        "on-background": "#0b1c30",
+        "on-surface-variant": "#434655",
+        "secondary-fixed": "#e1e0ff",
+        "on-secondary-fixed": "#07006c",
+        "tertiary": "#006242",
+        "on-tertiary-container": "#bdffdb",
+        "inverse-on-surface": "#eaf1ff",
+        "on-primary": "#ffffff",
+        "surface": "#f8f9ff",
+        "on-tertiary-fixed": "#002113",
+        "surface-variant": "#d3e4fe",
+        "tertiary-fixed-dim": "#4edea3",
+        "inverse-primary": "#b4c5ff",
+        "background": "#f8f9ff",
+        "on-error": "#ffffff",
+        "outline": "#737686",
+        "surface-container-lowest": "#ffffff",
+        "primary": "#004ac6",
+        "surface-container": "#e5eeff",
+        "error": "#ba1a1a",
+        "surface-dim": "#cbdbf5",
+        "on-secondary": "#ffffff",
+        "on-primary-container": "#eeefff",
+        "on-tertiary": "#ffffff",
+        "surface-container-low": "#eff4ff",
+        "inverse-surface": "#213145",
+        "outline-variant": "#c3c6d7",
+        "on-tertiary-fixed-variant": "#005236",
+        "prod-crimson": "#dc2626",
+        "on-secondary-fixed-variant": "#2f2ebe",
+        "dev-emerald": "#16a34a",
+        "tertiary-fixed": "#6ffbbe",
+        "primary-fixed-dim": "#b4c5ff",
+        "surface-container-high": "#dce9ff",
+        "primary-fixed": "#dbe1ff",
+        "secondary-container": "#6063ee",
+        "surface-tint": "#0053db",
+        "surface-bright": "#f8f9ff",
+        "on-secondary-container": "#fffbff",
+        "on-surface": "#0b1c30",
+        "secondary": "#4648d4",
+        "error-container": "#ffdad6",
+        "primary-container": "#2563eb",
+        "on-primary-fixed": "#00174b",
+        "terminal-cursor": "#60a5fa",
+        "on-primary-fixed-variant": "#003ea8",
+        "on-error-container": "#93000a",
+        "secondary-fixed-dim": "#c0c1ff",
+        "staging-amber": "#d97706",
+        "island-bg": "#0f172a",
+        "tertiary-container": "#007d55",
+        "surface-container-highest": "#d3e4fe"
+      },
+      "borderRadius": {
+        "DEFAULT": "0.25rem",
+        "lg": "0.5rem",
+        "xl": "0.75rem",
+        "full": "9999px"
+      },
+      "spacing": {
+        "space-lg": "1rem",
+        "gutter": "0.875rem",
+        "margin": "1.5rem",
+        "space-sm": "0.5rem",
+        "space-xs": "0.25rem",
+        "space-md": "0.75rem",
+        "space-xl": "1.5rem"
+      },
+      "fontFamily": {
+        "headline-lg": ["Inter"],
+        "headline-sm": ["Inter"],
+        "body-lg": ["Inter"],
+        "mono-terminal": ["JetBrains Mono"],
+        "headline-lg-mobile": ["Inter"],
+        "label-lg": ["Inter"],
+        "mono-badge": ["JetBrains Mono"],
+        "body-sm": ["Inter"],
+        "headline-md": ["Inter"],
+        "label-caps": ["Inter"],
+        "body-md": ["Inter"]
+      },
+      "fontSize": {
+        "headline-lg": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+        "headline-sm": ["14px", {"lineHeight": "20px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+        "body-lg": ["14px", {"lineHeight": "20px", "letterSpacing": "0", "fontWeight": "400"}],
+        "mono-terminal": ["13px", {"lineHeight": "18px", "letterSpacing": "0", "fontWeight": "400"}],
+        "headline-lg-mobile": ["26px", {"lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+        "label-lg": ["12px", {"lineHeight": "16px", "letterSpacing": "0", "fontWeight": "500"}],
+        "mono-badge": ["10px", {"lineHeight": "14px", "letterSpacing": "0", "fontWeight": "500"}],
+        "body-sm": ["11px", {"lineHeight": "16px", "letterSpacing": "0", "fontWeight": "400"}],
+        "headline-md": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600"}],
+        "label-caps": ["10px", {"lineHeight": "14px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+        "body-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0", "fontWeight": "400"}]
+      }
+    }
+  }
+};</script><style>@layer base{html,body{width:100%;margin:0;padding:0;min-height:100%;}body{overscroll-behavior-y:none;font-family:'Inter',sans-serif;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.03)]"><div class="h-14 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-container text-on-primary font-mono-terminal font-semibold text-headline-sm">ST</div><div class="flex flex-col"><div class="flex items-center gap-1.5"><span class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">STerm</span><span class="font-mono-badge text-mono-badge px-1.5 py-0.5 rounded-full bg-surface-container-high text-primary font-medium tracking-wide uppercase">v2.4</span></div><div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-dev-emerald animate-pulse"></span><span class="font-mono-badge text-mono-badge text-on-surface-variant font-medium">Engine Online</span></div></div></div><div class="flex items-center gap-space-xs"><button aria-label="Search and Filter" class="w-11 h-11 flex items-center justify-center rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"><span class="material-symbols-outlined text-[20px]">filter_list</span></button><button aria-label="Emergency Vault Lock" class="w-11 h-11 flex items-center justify-center rounded-lg text-prod-crimson hover:bg-error-container/30 transition-colors"><span class="material-symbols-outlined text-[20px]">lock</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ml-0.5"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 w-full pt-14 pb-20 bg-surface flex flex-col"><div class="flex flex-col w-full relative">
+<!-- Backdrop scrim creating bottom-sheet modal context over underlying active hosts view -->
+<div class="fixed inset-0 z-40 bg-island-bg/60 backdrop-blur-sm transition-opacity duration-300" id="diagnostic-backdrop"></div>
+<!-- Simulated Parent View Peek (gives depth and reality to the sheet popover) -->
+<div class="w-full px-gutter pt-space-md opacity-40 blur-[1px] pointer-events-none select-none flex flex-col gap-space-sm mb-4">
+<div class="flex items-center justify-between bg-surface-container-low p-space-md rounded-xl">
+<div class="flex items-center gap-space-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-prod-crimson"></span>
+<span class="font-headline-sm text-headline-sm text-on-surface">prod-db-cluster-01</span>
+</div>
+<span class="font-mono-badge text-mono-badge text-prod-crimson bg-error-container/50 px-2 py-0.5 rounded-full">OFFLINE</span>
+</div>
+<div class="h-20 bg-surface-container-lowest rounded-xl"></div>
+</div>
+<!-- Bottom Sheet Modal Container -->
+<div class="fixed inset-x-0 bottom-16 z-50 max-h-[760px] flex flex-col bg-surface-container-lowest rounded-t-[28px] shadow-2xl overflow-hidden transition-transform transform translate-y-0" id="diagnostic-sheet">
+<!-- Drag Handle / Grasp Pill with Haptic Cue -->
+<div class="w-full pt-3 pb-1 flex flex-col items-center justify-center cursor-grab active:cursor-grabbing">
+<div class="w-10 h-1.5 rounded-full bg-outline-variant/60"></div>
+</div>
+<!-- Sheet Header -->
+<div class="px-space-lg pt-space-xs pb-space-sm flex items-start justify-between">
+<div class="flex flex-col min-w-0 pr-space-sm">
+<div class="flex items-center gap-1.5 mb-1">
+<span class="font-mono-badge text-mono-badge uppercase tracking-wider px-1.5 py-0.5 rounded bg-surface-container-high text-primary font-semibold">Diagnostic</span>
+<span class="font-mono-badge text-mono-badge uppercase tracking-wider px-1.5 py-0.5 rounded bg-prod-crimson/15 text-prod-crimson font-semibold">PROD</span>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-surface tracking-tight truncate">Connection Diagnostic</h2>
+<div class="flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[14px] text-outline">dns</span>
+<span class="font-mono-terminal text-body-sm text-on-surface-variant truncate">prod-db-cluster-01 (10.0.4.12:22)</span>
+</div>
+</div>
+<button aria-label="Close Diagnostic" class="w-9 h-9 flex items-center justify-center rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" id="close-sheet-btn">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Failure Status Ribbon -->
+<div class="mx-space-lg mb-space-md p-space-sm bg-error-container/30 rounded-xl flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-prod-crimson text-on-error flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">error</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-headline-sm text-headline-sm text-prod-crimson font-semibold leading-tight">Handshake Failed</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Timeout / Rejected at Bastion Channel</span>
+</div>
+<span class="ml-auto font-mono-badge text-mono-badge bg-surface-container-lowest text-prod-crimson font-semibold px-2 py-1 rounded-lg shrink-0">ERR_111</span>
+</div>
+<!-- Scrollable Sheet Content -->
+<div class="flex-1 overflow-y-auto px-space-lg pb-space-lg flex flex-col gap-space-lg">
+<!-- Visual Hop Tracer (Step-by-Step Chain) -->
+<section class="flex flex-col">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-caps text-label-caps uppercase text-on-surface-variant tracking-wider">Hop Route Tracer (4 nodes)</span>
+<span class="font-mono-badge text-mono-badge text-tertiary font-semibold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-dev-emerald"></span>
+            Bastion Reached
+          </span>
+</div>
+<div class="bg-surface-container-low p-space-md rounded-2xl flex flex-col">
+<!-- Hop 1: Local Device -->
+<div class="flex items-start gap-space-md relative pb-4">
+<div class="absolute left-3.5 top-7 bottom-0 w-0.5 bg-dev-emerald/50"></div>
+<div class="w-7 h-7 rounded-full bg-dev-emerald text-on-tertiary flex items-center justify-center shrink-0 shadow-sm z-10">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="flex-1 min-w-0 pt-0.5">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold truncate">Hop 1: Local Device</span>
+<span class="font-mono-badge text-mono-badge text-dev-emerald font-semibold bg-surface-container-lowest px-1.5 py-0.5 rounded">0ms</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">iPhone 15 Pro • Secure Enclave Active</p>
+</div>
+</div>
+<!-- Hop 2: ProxyJump Bastion -->
+<div class="flex items-start gap-space-md relative pb-4">
+<div class="absolute left-3.5 top-7 bottom-0 w-0.5 bg-dev-emerald/50"></div>
+<div class="w-7 h-7 rounded-full bg-dev-emerald text-on-tertiary flex items-center justify-center shrink-0 shadow-sm z-10">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="flex-1 min-w-0 pt-0.5">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold truncate">Hop 2: ProxyJump Bastion</span>
+<span class="font-mono-badge text-mono-badge text-dev-emerald font-semibold bg-surface-container-lowest px-1.5 py-0.5 rounded">14ms</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">bastion-gateway-east • 54.210.88.9:2222</p>
+<span class="inline-block font-mono-badge text-mono-badge text-tertiary bg-surface-container-high px-1.5 py-0.5 rounded mt-1">Auth: Ed25519 Verified</span>
+</div>
+</div>
+<!-- Hop 3: VPC Internal Gateway -->
+<div class="flex items-start gap-space-md relative pb-4">
+<div class="absolute left-3.5 top-7 bottom-0 w-0.5 bg-prod-crimson/50"></div>
+<div class="w-7 h-7 rounded-full bg-dev-emerald text-on-tertiary flex items-center justify-center shrink-0 shadow-sm z-10">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="flex-1 min-w-0 pt-0.5">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold truncate">Hop 3: VPC Gateway</span>
+<span class="font-mono-badge text-mono-badge text-dev-emerald font-semibold bg-surface-container-lowest px-1.5 py-0.5 rounded">3ms</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">internal-vpc-router • 10.0.0.1</p>
+<span class="inline-block font-mono-badge text-mono-badge text-on-surface-variant bg-surface-container-high px-1.5 py-0.5 rounded mt-1">Route Resolved</span>
+</div>
+</div>
+<!-- Hop 4: Target Node (FAIL) -->
+<div class="flex items-start gap-space-md relative">
+<div class="w-7 h-7 rounded-full bg-prod-crimson text-on-error flex items-center justify-center shrink-0 shadow-sm z-10 animate-pulse">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</div>
+<div class="flex-1 min-w-0 pt-0.5">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-prod-crimson font-semibold truncate">Hop 4: Target Node</span>
+<span class="font-mono-badge text-mono-badge text-prod-crimson font-semibold bg-error-container/60 px-1.5 py-0.5 rounded">FAILED</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface font-medium truncate">prod-db-cluster-01 • 10.0.4.12:22</p>
+<div class="mt-1 p-2 bg-error-container/40 rounded-lg">
+<p class="font-body-sm text-body-sm text-on-error-container font-medium">Connection Refused: Port 22 unreachable or Security Group dropped SYN packet.</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Redacted Diagnostic Terminal Log -->
+<section class="flex flex-col">
+<div class="flex items-center justify-between mb-space-xs">
+<div class="flex items-center gap-1.5">
+<span class="font-label-caps text-label-caps uppercase text-on-surface-variant tracking-wider">Diagnostic Shell Log</span>
+<span class="font-mono-badge text-mono-badge text-on-secondary-fixed bg-secondary-fixed px-1.5 py-0.5 rounded">Safe Mask On</span>
+</div>
+<button class="font-mono-badge text-mono-badge text-primary hover:underline" id="toggle-timestamps-btn">Toggle Epoch</button>
+</div>
+<!-- Terminal Card -->
+<div class="bg-terminal-bg text-terminal-fg rounded-2xl p-space-md font-mono-terminal text-mono-terminal shadow-inner overflow-x-auto relative">
+<div class="flex items-center justify-between pb-2 mb-2 bg-white/5 rounded-t px-2 -mx-2 -mt-2">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-prod-crimson/80"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-staging-amber/80"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-dev-emerald/80"></span>
+<span class="text-[11px] text-terminal-fg/60 ml-1">ssh -vvv target-trace</span>
+</div>
+<span class="text-[10px] text-terminal-fg/50">UTF-8 • LF</span>
+</div>
+<div class="space-y-1 text-[11px] leading-relaxed select-text" id="terminal-log-content">
+<p class="text-terminal-fg/70">debug1: Connecting to 54.210.88.9 [54.210.88.9] port 2222.</p>
+<p class="text-terminal-fg/70">debug1: Connection established.</p>
+<p class="text-dev-emerald">debug1: Authenticated with key <span class="bg-surface-container-highest/20 text-tertiary-fixed-dim px-1 rounded">[REDACTED_FINGERPRINT]</span>.</p>
+<p class="text-terminal-fg/70">debug1: channel 0: open confirm rwindow 2097152 rmax 32768</p>
+<p class="text-terminal-cursor font-medium">debug1: Connecting to 10.0.4.12 [10.0.4.12] port 22 via channel 0...</p>
+<p class="text-prod-crimson bg-prod-crimson/10 px-1 py-0.5 rounded">debug1: channel 0: connection failed: connect failed: Connection refused (111)</p>
+<p class="text-prod-crimson font-semibold">ssh: connect to host 10.0.4.12 port 22: Connection refused</p>
+</div>
+</div>
+</section>
+<!-- Diagnostic Recommendations & Playful Insight Box -->
+<section class="bg-surface-container p-space-md rounded-2xl flex flex-col gap-space-sm relative overflow-hidden">
+<div class="flex items-center gap-space-sm">
+<div class="w-7 h-7 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[16px]">lightbulb</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold">STerm Root Cause Analysis</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+          The Bastion Jump succeeded seamlessly, but the target refused the TCP handshake. Verify if <code class="font-mono-badge text-mono-badge bg-surface-container-high px-1 py-0.5 rounded text-primary font-semibold">sshd</code> is running on target or if AWS Security Group allows inbound port 22 from bastion private IP <code class="font-mono-badge text-mono-badge bg-surface-container-high px-1 py-0.5 rounded text-primary font-semibold">10.0.0.5</code>.
+        </p>
+<!-- Quick Assist Actions -->
+<div class="flex flex-wrap gap-2 pt-1">
+<button class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container-high text-on-surface text-label-lg font-label-lg shadow-sm transition-colors">
+<span class="material-symbols-outlined text-[14px] text-primary">terminal</span>
+<span>SSH to Bastion Only</span>
+</button>
+<button class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container-high text-on-surface text-label-lg font-label-lg shadow-sm transition-colors">
+<span class="material-symbols-outlined text-[14px] text-tertiary">security</span>
+<span>Check AWS SG Rules</span>
+</button>
+</div>
+</section>
+</div>
+<!-- Action Sticky Footer -->
+<div class="p-space-lg bg-surface-container-lowest shadow-[0_-4px_16px_rgba(0,0,0,0.04)] flex items-center gap-space-md">
+<button class="flex-1 h-11 px-space-md rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface font-label-lg text-label-lg flex items-center justify-center gap-1.5 transition-colors active:scale-[0.98]" id="copy-log-btn">
+<span class="material-symbols-outlined text-[18px]">content_copy</span>
+<span id="copy-text">Copy Redacted Log</span>
+</button>
+<button class="flex-1 h-11 px-space-md rounded-xl bg-primary text-on-primary hover:bg-primary-container font-label-lg text-label-lg flex items-center justify-center gap-1.5 shadow-md shadow-primary/20 transition-all active:scale-[0.98]" id="retry-btn">
+<span class="material-symbols-outlined text-[18px]" id="retry-icon">refresh</span>
+<span id="retry-text">Retry Connection</span>
+</button>
+</div>
+</div>
+<script>
+    // Sheet Micro-Interactions & Delight
+    const sheet = document.getElementById('diagnostic-sheet');
+    const backdrop = document.getElementById('diagnostic-backdrop');
+    const closeBtn = document.getElementById('close-sheet-btn');
+    const copyBtn = document.getElementById('copy-log-btn');
+    const copyText = document.getElementById('copy-text');
+    const retryBtn = document.getElementById('retry-btn');
+    const retryIcon = document.getElementById('retry-icon');
+    const retryText = document.getElementById('retry-text');
+    const toggleTimestampsBtn = document.getElementById('toggle-timestamps-btn');
+    let showingTimestamps = false;
+
+    // Dismiss Sheet Handlers
+    function closeDiagnosticSheet() {
+      sheet.classList.add('translate-y-full');
+      backdrop.classList.add('opacity-0');
+      setTimeout(() => {
+        sheet.style.display = 'none';
+        backdrop.style.display = 'none';
+      }, 250);
+    }
+
+    if (closeBtn) closeBtn.addEventListener('click', closeDiagnosticSheet);
+    if (backdrop) backdrop.addEventListener('click', closeDiagnosticSheet);
+
+    // Copy Redacted Logs with Toast State
+    if (copyBtn) {
+      copyBtn.addEventListener('click', () => {
+        const textToCopy = `debug1: Connecting to 54.210.88.9 [54.210.88.9] port 2222.\ndebug1: Connection established. Authenticated with key [REDACTED_FINGERPRINT].\ndebug1: channel 0: open confirm rwindow 2097152 rmax 32768\ndebug1: Connecting to 10.0.4.12 [10.0.4.12] port 22 via channel 0...\ndebug1: channel 0: connection failed: connect failed: Connection refused (111)\nssh: connect to host 10.0.4.12 port 22: Connection refused`;
+        
+        navigator.clipboard.writeText(textToCopy).then(() => {
+          copyText.textContent = 'Copied to Clipboard!';
+          copyBtn.classList.add('bg-tertiary-container', 'text-on-tertiary-container');
+          setTimeout(() => {
+            copyText.textContent = 'Copy Redacted Log';
+            copyBtn.classList.remove('bg-tertiary-container', 'text-on-tertiary-container');
+          }, 2000);
+        }).catch(() => {
+          copyText.textContent = 'Copied!';
+          setTimeout(() => { copyText.textContent = 'Copy Redacted Log'; }, 2000);
+        });
+      });
+    }
+
+    // Playful Retry Trigger Simulation
+    if (retryBtn) {
+      retryBtn.addEventListener('click', () => {
+        retryIcon.classList.add('animate-spin');
+        retryText.textContent = 'Probing Hops...';
+        retryBtn.disabled = true;
+
+        setTimeout(() => {
+          retryIcon.classList.remove('animate-spin');
+          retryText.textContent = 'Still Refused';
+          retryBtn.classList.remove('bg-primary');
+          retryBtn.classList.add('bg-prod-crimson');
+
+          setTimeout(() => {
+            retryText.textContent = 'Retry Connection';
+            retryBtn.classList.remove('bg-prod-crimson');
+            retryBtn.classList.add('bg-primary');
+            retryBtn.disabled = false;
+          }, 2200);
+        }, 1400);
+      });
+    }
+
+    // Toggle Timestamps in Terminal View
+    if (toggleTimestampsBtn) {
+      toggleTimestampsBtn.addEventListener('click', () => {
+        showingTimestamps = !showingTimestamps;
+        const lines = document.querySelectorAll('#terminal-log-content p');
+        lines.forEach(line => {
+          if (showingTimestamps) {
+            if (!line.dataset.original) line.dataset.original = line.innerHTML;
+            const now = new Date().toISOString().substring(11, 19);
+            line.innerHTML = `<span class="opacity-40 text-[9px] mr-1.5">[${now}]</span>` + line.dataset.original;
+          } else {
+            if (line.dataset.original) line.innerHTML = line.dataset.original;
+          }
+        });
+        toggleTimestampsBtn.textContent = showingTimestamps ? 'Hide Epoch' : 'Toggle Epoch';
+      });
+    }
+  </script>
+</div></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-1px_12px_rgba(0,0,0,0.04)]" data-active-classes="text-primary-container font-semibold"><div class="flex justify-around items-center h-16 px-space-xs"><a class="flex flex-col items-center justify-center flex-1 h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="dashboard" href="#"><span class="material-symbols-outlined text-[22px]">grid_view</span><span class="font-label-caps text-label-caps tracking-wider uppercase mt-1">Hosts</span></a><a class="flex flex-col items-center justify-center flex-1 h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="terminal" href="#"><span class="material-symbols-outlined text-[22px]">terminal</span><span class="font-label-caps text-label-caps tracking-wider uppercase mt-1">Terminal</span></a><a class="flex flex-col items-center justify-center flex-1 h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="sftp" href="#"><span class="material-symbols-outlined text-[22px]">sync_alt</span><span class="font-label-caps text-label-caps tracking-wider uppercase mt-1">SFTP</span></a><a class="flex flex-col items-center justify-center flex-1 h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="tunnels" href="#"><span class="material-symbols-outlined text-[22px]">hub</span><span class="font-label-caps text-label-caps tracking-wider uppercase mt-1">Tunnels</span></a><a class="flex flex-col items-center justify-center flex-1 h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="security" href="#"><span class="material-symbols-outlined text-[22px]">verified_user</span><span class="font-label-caps text-label-caps tracking-wider uppercase mt-1">Vault</span></a></div></nav></body></html>

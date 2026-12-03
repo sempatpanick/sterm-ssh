@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "secondary-fixed-dim": "#c0c1ff",
+          "inverse-on-surface": "#eaf1ff",
+          "on-surface-variant": "#434655",
+          "staging-amber": "#d97706",
+          "prod-crimson": "#dc2626",
+          "outline": "#737686",
+          "on-surface": "#0b1c30",
+          "on-secondary": "#ffffff",
+          "on-secondary-fixed": "#07006c",
+          "on-secondary-container": "#fffbff",
+          "background": "#f8f9ff",
+          "error": "#dc2626",
+          "on-tertiary-fixed": "#002113",
+          "island-bg": "#0f172a",
+          "surface-container-low": "#eff4ff",
+          "secondary-container": "#6063ee",
+          "terminal-fg": "#e2e8f0",
+          "inverse-primary": "#b4c5ff",
+          "surface-dim": "#cbdbf5",
+          "on-background": "#0b1c30",
+          "on-secondary-fixed-variant": "#2f2ebe",
+          "surface-container": "#e5eeff",
+          "primary-fixed-dim": "#b4c5ff",
+          "surface-container-highest": "#d3e4fe",
+          "on-primary-fixed": "#00174b",
+          "surface-bright": "#f8f9ff",
+          "tertiary-fixed-dim": "#4edea3",
+          "surface": "#f8f9ff",
+          "primary": "#004ac6",
+          "on-error-container": "#93000a",
+          "surface-tint": "#0053db",
+          "on-primary-container": "#eeefff",
+          "outline-variant": "#c3c6d7",
+          "primary-fixed": "#dbe1ff",
+          "error-container": "#fee2e2",
+          "on-error": "#ffffff",
+          "on-primary": "#ffffff",
+          "secondary": "#4648d4",
+          "primary-container": "#2563eb",
+          "tertiary-container": "#007d55",
+          "surface-variant": "#d3e4fe",
+          "tertiary-fixed": "#6ffbbe",
+          "inverse-surface": "#213145",
+          "on-tertiary": "#ffffff",
+          "on-tertiary-fixed-variant": "#005236",
+          "secondary-fixed": "#e1e0ff",
+          "on-tertiary-container": "#bdffdb",
+          "terminal-bg": "#0b0f19",
+          "surface-container-lowest": "#ffffff",
+          "surface-container-high": "#dce9ff",
+          "on-primary-fixed-variant": "#003ea8",
+          "tertiary": "#006242",
+          "dev-emerald": "#16a34a",
+          "terminal-cursor": "#60a5fa"
+        },
+        borderRadius: {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        spacing: {
+          "margin": "1.5rem",
+          "space-lg": "1rem",
+          "space-xs": "0.25rem",
+          "gutter": "0.875rem",
+          "space-sm": "0.5rem",
+          "space-xl": "1.5rem",
+          "space-md": "0.75rem"
+        },
+        fontFamily: {
+          "headline-lg-mobile": ["Inter"],
+          "headline-md": ["Inter"],
+          "mono-badge": ["JetBrains Mono"],
+          "body-sm": ["Inter"],
+          "headline-sm": ["Inter"],
+          "label-lg": ["Inter"],
+          "body-md": ["Inter"],
+          "label-caps": ["Inter"],
+          "mono-terminal": ["JetBrains Mono"],
+          "body-lg": ["Inter"],
+          "headline-lg": ["Inter"],
+          "code-lg": ["JetBrains Mono"],
+          "code-md": ["JetBrains Mono"],
+          "code-sm": ["JetBrains Mono"],
+          "label-sm": ["JetBrains Mono"]
+        },
+        fontSize: {
+          "headline-lg-mobile": ["26px", { lineHeight: "32px", letterSpacing: "-0.02em", fontWeight: "600" }],
+          "headline-md": ["20px", { lineHeight: "28px", letterSpacing: "-0.015em", fontWeight: "600" }],
+          "mono-badge": ["10px", { lineHeight: "14px", letterSpacing: "0", fontWeight: "500" }],
+          "body-sm": ["11px", { lineHeight: "16px", letterSpacing: "0", fontWeight: "400" }],
+          "headline-sm": ["14px", { lineHeight: "20px", letterSpacing: "-0.01em", fontWeight: "600" }],
+          "label-lg": ["12px", { lineHeight: "16px", letterSpacing: "0", fontWeight: "500" }],
+          "body-md": ["12px", { lineHeight: "16px", letterSpacing: "0", fontWeight: "400" }],
+          "label-caps": ["10px", { lineHeight: "14px", letterSpacing: "0.05em", fontWeight: "600" }],
+          "mono-terminal": ["13px", { lineHeight: "18px", letterSpacing: "0", fontWeight: "400" }],
+          "body-lg": ["14px", { lineHeight: "20px", letterSpacing: "0", fontWeight: "400" }],
+          "headline-lg": ["36px", { lineHeight: "44px", letterSpacing: "-0.02em", fontWeight: "600" }],
+          "code-lg": ["14px", { lineHeight: "20px", fontWeight: "500" }],
+          "code-md": ["13px", { lineHeight: "18px", fontWeight: "400" }],
+          "code-sm": ["11px", { lineHeight: "16px", fontWeight: "400" }],
+          "label-sm": ["10px", { lineHeight: "14px", letterSpacing: "0.06em", fontWeight: "600" }]
+        }
+      }
+    }
+  };
+</script><style>@layer base{html,body{width:100vw;margin:0;padding:0;background-color:#f8f9ff;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head><body class="bg-background text-slate-900 flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 bg-white/90 backdrop-blur-xl pt-safe border-b border-slate-200/80 shadow-sm"><div class="h-14 px-margin flex items-center justify-between"><div class="flex items-center gap-space-xs"><button aria-label="Go Back" class="w-11 h-11 flex items-center justify-center text-slate-500 hover:text-primary transition-colors" onclick="history.back()"><span class="material-symbols-outlined text-[20px]">arrow_back</span></button><h1 class="font-headline-sm text-headline-sm text-slate-900 tracking-tight truncate max-w-[200px]">Host Configuration</h1></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-1 text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full"><span class="material-symbols-outlined text-[15px]">shield</span><span class="font-label-sm text-[10px] tracking-wider font-semibold">SECURE</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-white text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-14 bg-background min-h-screen"><div class="flex flex-col w-full relative pb-safe">
+<!-- Obscured Host Infrastructure Background Simulation -->
+<div aria-hidden="true" class="px-margin pt-space-md opacity-35 filter blur-[1px] pointer-events-none select-none flex flex-col gap-space-md">
+<div class="flex justify-between items-center py-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-slate-500">ACTIVE ENCLAVE POOL (8 HOSTS)</span>
+</div>
+<span class="font-code-sm text-code-sm text-primary font-medium">v4.19.2-enc</span>
+</div>
+<!-- Mock Background Host Tile 1 -->
+<div class="bg-white rounded-xl p-space-md border border-slate-200 shadow-sm">
+<div class="flex justify-between items-start mb-space-xs">
+<span class="font-headline-sm text-headline-sm text-slate-900">prod-db-cluster-01</span>
+<span class="bg-rose-100 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full font-label-sm text-label-sm font-semibold">LIVE SESSION</span>
+</div>
+<div class="font-code-md text-code-md text-primary font-medium">postgres@10.0.4.12:2222</div>
+<div class="flex gap-space-md mt-space-sm text-slate-500 font-code-sm text-code-sm">
+<span>RTT: 18ms</span>
+<span>UPTIME: 142d 08h</span>
+<span>ED25519</span>
+</div>
+</div>
+<!-- Mock Background Host Tile 2 -->
+<div class="bg-white rounded-xl p-space-md border border-slate-200 shadow-sm">
+<div class="flex justify-between items-start mb-space-xs">
+<span class="font-headline-sm text-headline-sm text-slate-900">bastion-gateway-west</span>
+<span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-label-sm text-label-sm font-semibold">IDLE</span>
+</div>
+<div class="font-code-md text-code-md text-slate-500">ops@52.34.120.19:22</div>
+</div>
+<!-- Visual Mock Keyvault Card -->
+<div class="bg-slate-100 rounded-xl p-space-md flex items-center justify-between border border-slate-200">
+<div class="flex items-center gap-space-md">
+<span class="material-symbols-outlined text-slate-400">key</span>
+<div>
+<p class="font-body-md text-body-md text-slate-900 font-medium">Hardware Vault (YubiKey 5C NFC)</p>
+<p class="font-code-sm text-code-sm text-slate-500">SLOT 0x02 • SECP256R1</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-slate-400">lock</span>
+</div>
+</div>
+<!-- Destructive Overlay Backing -->
+<div class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-30 pointer-events-auto"></div>
+<!-- Destructive Modal Sheet Surface -->
+<div class="relative z-40 mx-margin -mt-44 mb-space-xl bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
+<!-- Hazard Ambient Top Scrim -->
+<div class="h-1.5 w-full bg-gradient-to-r from-red-600 via-rose-500 to-red-600 animate-pulse"></div>
+<div class="p-space-lg flex flex-col gap-space-md">
+<!-- Target Scope Pills -->
+<div class="flex items-center gap-space-xs overflow-x-auto pb-space-xs no-scrollbar">
+<button class="action-tab px-space-md py-1 rounded bg-red-600 text-white font-label-sm text-label-sm uppercase tracking-wider flex items-center gap-1 shadow-sm transition-all" id="tab-host" onclick="switchAction('host')">
+<span class="material-symbols-outlined text-[14px]">dns</span>
+          Host
+        </button>
+<button class="action-tab px-space-md py-1 rounded bg-slate-100 border border-slate-200 text-slate-600 hover:bg-slate-200 font-label-sm text-label-sm uppercase tracking-wider flex items-center gap-1 transition-all" id="tab-key" onclick="switchAction('key')">
+<span class="material-symbols-outlined text-[14px]">vpn_key</span>
+          Private Key
+        </button>
+<button class="action-tab px-space-md py-1 rounded bg-slate-100 border border-slate-200 text-slate-600 hover:bg-slate-200 font-label-sm text-label-sm uppercase tracking-wider flex items-center gap-1 transition-all" id="tab-file" onclick="switchAction('file')">
+<span class="material-symbols-outlined text-[14px]">folder_delete</span>
+          Remote File
+        </button>
+<button class="action-tab px-space-md py-1 rounded bg-slate-100 border border-slate-200 text-slate-600 hover:bg-slate-200 font-label-sm text-label-sm uppercase tracking-wider flex items-center gap-1 transition-all" id="tab-vault" onclick="switchAction('vault')">
+<span class="material-symbols-outlined text-[14px]">delete_forever</span>
+          Reset Vault
+        </button>
+</div>
+<!-- Modal Header -->
+<div class="flex items-start justify-between gap-space-sm pt-space-xs">
+<div class="flex items-center gap-space-md">
+<div class="relative flex items-center justify-center w-10 h-10 rounded-full bg-rose-100 text-red-600 border border-rose-200">
+<span class="material-symbols-outlined text-[24px]">shield</span>
+<div class="absolute inset-0 rounded-full bg-red-500/20 animate-ping"></div>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-slate-900 leading-tight font-semibold" id="modal-title">Confirm Host Deletion</h2>
+<p class="font-label-sm text-label-sm text-red-600 uppercase tracking-wider font-semibold">Irreversible Enclave Purge</p>
+</div>
+</div>
+<button aria-label="Dismiss Sheet" class="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-200 flex items-center justify-center transition-colors" onclick="history.back()">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<!-- Destructive Target Card -->
+<div class="bg-slate-50 border border-slate-200 rounded-xl p-space-md flex flex-col gap-space-sm">
+<div class="flex justify-between items-baseline">
+<span class="font-label-sm text-label-sm text-slate-500 uppercase tracking-wider font-semibold">Target Endpoint</span>
+<span class="font-label-sm text-label-sm text-red-700 bg-rose-100 border border-rose-200 px-2 py-0.5 rounded font-semibold" id="target-badge">PORT 2222 ACTIVE</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-slate-900 font-semibold" id="target-name">prod-db-cluster-01</span>
+<span class="font-code-md text-code-md text-primary font-medium mt-0.5" id="target-address">user@10.0.4.12:2222 (Bastion via US-West)</span>
+</div>
+<!-- Dynamic Impact Summary Box (Destructive Alert Light Danger Surface) -->
+<div class="bg-red-50 border border-red-300 rounded-lg p-space-md mt-space-xs flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-xs text-red-700">
+<span class="material-symbols-outlined text-[17px]">warning</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-bold">Destruction Cascade</span>
+</div>
+<ul class="flex flex-col gap-1.5 pl-5 list-disc font-body-sm text-body-sm text-slate-700 marker:text-red-600" id="impact-list">
+<li>Active SSH shell session <code class="font-code-sm text-code-sm text-slate-900 bg-red-100/70 px-1 py-0.5 rounded border border-red-200">pts/3</code> will be instantly killed.</li>
+<li>2 active forwarded tunnels (<code class="font-code-sm text-code-sm text-primary font-semibold">5433:5432</code>, <code class="font-code-sm text-code-sm text-primary font-semibold">8080:8080</code>) will terminate.</li>
+<li>Stored bastion keys, proxy commands, and cached host fingerprint purged.</li>
+</ul>
+</div>
+</div>
+<!-- Inline Visual Telemetry / Terminal Status Indicator -->
+<div class="flex items-center justify-between px-space-sm py-1.5 bg-slate-100 border border-slate-200/80 rounded">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+<span class="font-code-sm text-code-sm text-slate-700 font-medium">TLS Session Token</span>
+</div>
+<span class="font-code-sm text-code-sm text-slate-500 font-medium">SHA256:4f8e...bc91</span>
+</div>
+<!-- Cryptographic Confirmation Typing Input -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-body-sm text-body-sm text-slate-700 flex justify-between" for="confirmation-input">
+<span>Type <span class="font-code-md text-code-md text-red-600 font-semibold select-all" id="required-match-text">prod-db-cluster-01</span> to authorize:</span>
+<span class="font-label-sm text-label-sm text-slate-500 font-semibold" id="validation-pill">REQUIRED</span>
+</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-slate-400 text-[18px]">terminal</span>
+<input autocapitalize="off" autocomplete="off" autocorrect="off" class="w-full bg-white text-slate-900 border border-slate-300 font-code-md text-code-md pl-10 pr-10 py-2.5 rounded-lg focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100 transition-colors placeholder:text-slate-400 shadow-sm" id="confirmation-input" oninput="validateMatch()" placeholder="Type target label exactly..." spellcheck="false" type="text"/>
+<span class="material-symbols-outlined absolute right-3 text-slate-400 text-[20px] transition-colors" id="match-indicator">check_circle</span>
+</div>
+</div>
+<!-- Safety Checkbox Options -->
+<div class="flex flex-col gap-space-sm bg-slate-50 border border-slate-200 p-space-md rounded-lg">
+<label class="flex items-start gap-space-sm cursor-pointer select-none">
+<input checked="" class="mt-0.5 accent-red-600 text-red-600 w-4 h-4 rounded border-slate-300 focus:ring-red-500 cursor-pointer" id="chk-known-hosts" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-body-md text-body-md text-slate-900 font-medium">Purge from <code class="font-code-sm text-code-sm text-primary font-semibold">known_hosts</code></span>
+<span class="font-body-sm text-body-sm text-slate-500">Prevent future MITM warnings if IP is reassigned.</span>
+</div>
+</label>
+<label class="flex items-start gap-space-sm cursor-pointer select-none">
+<input class="mt-0.5 accent-red-600 text-red-600 w-4 h-4 rounded border-slate-300 focus:ring-red-500 cursor-pointer" id="chk-audit" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-body-md text-body-md text-slate-900 font-medium">Erase session logs from audit vault</span>
+<span class="font-body-sm text-body-sm text-slate-500">Overwrites 4 session replays with zero-fill.</span>
+</div>
+</label>
+</div>
+<!-- Action Footer Buttons -->
+<div class="flex flex-col gap-space-xs pt-space-xs">
+<button class="w-full py-3 px-space-md rounded-lg bg-slate-200 text-slate-400 font-headline-sm text-headline-sm tracking-tight flex items-center justify-center gap-space-sm opacity-60 cursor-not-allowed transition-all" disabled="" id="btn-delete" onclick="triggerDestructionAnimation()">
+<span class="material-symbols-outlined text-[20px]">delete_forever</span>
+<span id="delete-btn-label">Permanently Delete Host</span>
+</button>
+<button class="w-full py-2.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-body-md text-body-md font-semibold transition-colors shadow-sm" onclick="history.back()" type="button">
+          Cancel Operation
+        </button>
+</div>
+</div>
+</div>
+</div>
+<script>
+  const presets = {
+    host: {
+      title: 'Confirm Host Deletion',
+      badge: 'PORT 2222 ACTIVE',
+      name: 'prod-db-cluster-01',
+      address: 'user@10.0.4.12:2222 (Bastion via US-West)',
+      btnLabel: 'Permanently Delete Host',
+      impact: [
+        'Active SSH shell session <code class="font-code-sm text-code-sm text-slate-900 bg-red-100/70 px-1 py-0.5 rounded border border-red-200">pts/3</code> will be instantly killed.',
+        '2 active forwarded tunnels (<code class="font-code-sm text-code-sm text-primary font-semibold">5433:5432</code>, <code class="font-code-sm text-code-sm text-primary font-semibold">8080:8080</code>) will terminate.',
+        'Stored bastion keys, proxy commands, and cached host fingerprint purged.'
+      ]
+    },
+    key: {
+      title: 'Revoke Private Key',
+      badge: 'HARDWARE LINKED',
+      name: 'id_ed25519_deploy',
+      address: 'SHA256:x4T7Q...9P10 (Secure Enclave Slot 3)',
+      btnLabel: 'Shred Private Key',
+      impact: [
+        'Key will be permanently cleared from STerm keychain hardware enclave.',
+        '4 saved host connections using this key will immediately fail auth.',
+        'Public key export file and identity tokens will be discarded.'
+      ]
+    },
+    file: {
+      title: 'Force Delete Remote File',
+      badge: 'ROOT OWNER',
+      name: '/var/log/audit.tar.gz',
+      address: 'prod-db-cluster-01 • 4.82 GB (Inode #109401)',
+      btnLabel: 'Delete Remote File',
+      impact: [
+        'Immediate unlink execution (<code class="font-code-sm text-code-sm text-red-600 bg-red-100/70 px-1 py-0.5 rounded border border-red-200">rm -rf</code>) on the remote cluster node.',
+        'No remote recycle bin or journaling recovery is available.',
+        'Local SFTP cached blocks will be expunged immediately.'
+      ]
+    },
+    vault: {
+      title: 'Emergency Vault Purge',
+      badge: 'CRITICAL HAZARD',
+      name: 'ENCLAVE_MASTER_RESET',
+      address: 'Zero-Fill All Encrypted Databases and Identities',
+      btnLabel: 'Purge Entire Vault',
+      impact: [
+        'All 14 hosts, 6 private keys, and encrypted snippets wiped to zero.',
+        'Secure cryptographic seeds in the OS Secure Enclave shredded.',
+        'Application will reset to factory initial setup wizard state.'
+      ]
+    }
+  };
+
+  let currentTarget = 'host';
+
+  function switchAction(type) {
+    currentTarget = type;
+    const data = presets[type];
+
+    // Update Tab Styles
+    ['host', 'key', 'file', 'vault'].forEach(t => {
+      const tab = document.getElementById(`tab-${t}`);
+      if (t === type) {
+        tab.className = 'action-tab px-space-md py-1 rounded bg-red-600 text-white font-label-sm text-label-sm uppercase tracking-wider flex items-center gap-1 shadow-sm transition-all';
+      } else {
+        tab.className = 'action-tab px-space-md py-1 rounded bg-slate-100 border border-slate-200 text-slate-600 hover:bg-slate-200 font-label-sm text-label-sm uppercase tracking-wider flex items-center gap-1 transition-all';
+      }
+    });
+
+    // Update Elements
+    document.getElementById('modal-title').innerText = data.title;
+    document.getElementById('target-badge').innerText = data.badge;
+    document.getElementById('target-name').innerText = data.name;
+    document.getElementById('target-address').innerHTML = data.address;
+    document.getElementById('required-match-text').innerText = data.name;
+    document.getElementById('delete-btn-label').innerText = data.btnLabel;
+
+    const listContainer = document.getElementById('impact-list');
+    listContainer.innerHTML = '';
+    data.impact.forEach(item => {
+      const li = document.createElement('li');
+      li.innerHTML = item;
+      listContainer.appendChild(li);
+    });
+
+    // Reset validation input
+    const input = document.getElementById('confirmation-input');
+    input.value = '';
+    validateMatch();
+    input.focus();
+  }
+
+  function validateMatch() {
+    const input = document.getElementById('confirmation-input');
+    const target = presets[currentTarget].name;
+    const btn = document.getElementById('btn-delete');
+    const indicator = document.getElementById('match-indicator');
+    const pill = document.getElementById('validation-pill');
+
+    if (input.value.trim() === target) {
+      btn.disabled = false;
+      btn.className = 'w-full py-3 px-space-md rounded-lg bg-prod-crimson text-white font-headline-sm text-headline-sm tracking-tight flex items-center justify-center gap-space-sm shadow-md shadow-red-500/30 cursor-pointer active:scale-[0.99] transition-all';
+      indicator.className = 'material-symbols-outlined absolute right-3 text-emerald-600 text-[20px] transition-colors';
+      pill.innerText = 'MATCH VERIFIED';
+      pill.className = 'font-label-sm text-label-sm text-emerald-600 font-semibold';
+    } else {
+      btn.disabled = true;
+      btn.className = 'w-full py-3 px-space-md rounded-lg bg-slate-200 text-slate-400 font-headline-sm text-headline-sm tracking-tight flex items-center justify-center gap-space-sm opacity-60 cursor-not-allowed transition-all';
+      indicator.className = 'material-symbols-outlined absolute right-3 text-slate-400 text-[20px] transition-colors';
+      pill.innerText = 'REQUIRED';
+      pill.className = 'font-label-sm text-label-sm text-slate-500 font-semibold';
+    }
+  }
+
+  function triggerDestructionAnimation() {
+    const btn = document.getElementById('btn-delete');
+    btn.innerHTML = '<span class="material-symbols-outlined text-[20px] animate-spin">refresh</span><span>Purging Enclave Data...</span>';
+    btn.disabled = true;
+    btn.className = 'w-full py-3 px-space-md rounded-lg bg-red-100 text-red-700 font-headline-sm text-headline-sm tracking-tight flex items-center justify-center gap-space-sm border border-red-300';
+    
+    setTimeout(() => {
+      btn.innerHTML = '<span class="material-symbols-outlined text-[20px]">check_circle</span><span>Purge Completed</span>';
+      btn.className = 'w-full py-3 px-space-md rounded-lg bg-emerald-600 text-white font-headline-sm text-headline-sm tracking-tight flex items-center justify-center gap-space-sm shadow-sm';
+      setTimeout(() => {
+        history.back();
+      }, 700);
+    }, 1200);
+  }
+</script></main></body></html>

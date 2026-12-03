@@ -6,8 +6,8 @@ edition.workspace = true
 [dependencies]
 base64.workspace = true
 chrono.workspace = true
-core-crypto = { path = "../core-crypto" }
-core-vault = { path = "../core-vault" }
+core-crypto = { path = "../core-crypto", default-features = false }
+core-vault = { path = "../core-vault", default-features = false }
 reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true

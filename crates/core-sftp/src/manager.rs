@@ -5,8 +5,8 @@ use std::time::UNIX_EPOCH;
 use core_ssh::manager::SshSessionManager;
 use core_ssh::types::SshPeer;
 use dashmap::{DashMap, DashSet};
-use russh_sftp::client::SftpSession;
 use russh_sftp::client::error::Error as SftpProtocolError;
+use russh_sftp::client::SftpSession;
 use russh_sftp::protocol::{FileAttributes, OpenFlags, StatusCode};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio_util::sync::CancellationToken;
@@ -22,6 +22,7 @@ pub struct SftpManager {
     sessions: DashMap<String, (Arc<SftpSession>, SshPeer)>,
     transfers: DashMap<String, CancellationToken>,
     file_destinations: DashSet<FileDestination>,
+    local_root: PathBuf,
 }
 
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -51,11 +52,24 @@ impl Default for SftpManager {
 
 impl SftpManager {
     pub fn new() -> Self {
+        Self::with_local_root(default_desktop_root())
+    }
+
+    pub fn with_local_root(local_root: impl Into<PathBuf>) -> Self {
         Self {
             sessions: DashMap::new(),
             transfers: DashMap::new(),
             file_destinations: DashSet::new(),
+            local_root: local_root.into(),
         }
+    }
+
+    pub fn local_root(&self) -> &Path {
+        &self.local_root
+    }
+
+    pub fn local_root_dir(&self) -> String {
+        self.local_root.to_string_lossy().to_string()
     }
 
     pub async fn attach_to_ssh(
@@ -104,65 +118,21 @@ impl SftpManager {
     }
 
     pub fn default_local_dir() -> String {
-        dirs::home_dir()
-            .unwrap_or_else(|| PathBuf::from("."))
-            .to_string_lossy()
-            .to_string()
+        default_desktop_root().to_string_lossy().to_string()
+    }
+
+    pub async fn list_local_dir_from_root(
+        &self,
+        path: &str,
+    ) -> SftpResult<(String, Vec<FileEntry>)> {
+        let dir_path = normalize_local_dir_path_with_root(path, &self.local_root);
+        list_local_dir_at(dir_path).await
     }
 
     pub async fn list_local_dir(path: &str) -> SftpResult<(String, Vec<FileEntry>)> {
-        let dir_path = normalize_local_dir_path(path);
-        let canonical = tokio::fs::canonicalize(&dir_path)
-            .await
-            .unwrap_or(dir_path.clone());
-        let mut rd = tokio::fs::read_dir(&canonical).await?;
-        let mut entries = Vec::new();
-
-        while let Some(ent) = rd.next_entry().await? {
-            let meta = match ent.metadata().await {
-                Ok(m) => m,
-                Err(_) => continue,
-            };
-            let ft = ent.file_type().await.ok();
-            let modified_at = meta
-                .modified()
-                .ok()
-                .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-                .map(|d| d.as_secs());
-
-            #[cfg(unix)]
-            let permissions = {
-                use std::os::unix::fs::PermissionsExt;
-                Some(meta.permissions().mode() & 0o7777)
-            };
-            #[cfg(not(unix))]
-            let permissions = None;
-
-            entries.push(FileEntry {
-                name: ent.file_name().to_string_lossy().to_string(),
-                path: ent.path().to_string_lossy().to_string(),
-                is_dir: meta.is_dir(),
-                is_symlink: ft.map(|f| f.is_symlink()).unwrap_or(false),
-                size: meta.len(),
-                modified_at,
-                permissions,
-            });
-        }
-
-        entries.sort_by(|a, b| {
-            b.is_dir
-                .cmp(&a.is_dir)
-                .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
-        });
-
-        // Strip Windows verbatim prefix `\\?\` for clean display
-        let display_path = canonical
-            .to_string_lossy()
-            .strip_prefix(r"\\?\")
-            .map(|s| s.to_string())
-            .unwrap_or_else(|| canonical.to_string_lossy().to_string());
-
-        Ok((display_path, entries))
+        let root = default_desktop_root();
+        let dir_path = normalize_local_dir_path_with_root(path, &root);
+        list_local_dir_at(dir_path).await
     }
 
     pub async fn list_remote_dir(
@@ -370,7 +340,11 @@ impl SftpManager {
             .map_err(|e| SftpError::Protocol(e.to_string()))
     }
 
-    pub async fn read_remote_text(&self, session_id: &str, remote_path: &str) -> SftpResult<String> {
+    pub async fn read_remote_text(
+        &self,
+        session_id: &str,
+        remote_path: &str,
+    ) -> SftpResult<String> {
         let sftp = self.get_session(session_id)?;
         let meta = sftp
             .metadata(remote_path)
@@ -383,11 +357,22 @@ impl SftpManager {
                 max: MAX_INLINE_EDIT_BYTES,
             });
         }
-        let bytes = sftp
-            .read(remote_path)
+        let file = sftp
+            .open(remote_path)
             .await
             .map_err(|e| SftpError::Protocol(e.to_string()))?;
-        Ok(String::from_utf8_lossy(&bytes).to_string())
+        let mut bytes = Vec::new();
+        file.take(MAX_INLINE_EDIT_BYTES + 1)
+            .read_to_end(&mut bytes)
+            .await?;
+        if bytes.len() as u64 > MAX_INLINE_EDIT_BYTES {
+            return Err(SftpError::FileTooLarge {
+                size: bytes.len() as u64,
+                max: MAX_INLINE_EDIT_BYTES,
+            });
+        }
+        String::from_utf8(bytes)
+            .map_err(|_| SftpError::Protocol("This file is not valid UTF-8 text.".into()))
     }
 
     pub async fn write_remote_text(
@@ -944,24 +929,79 @@ async fn copy_file_data(
 #[path = "resume_tests.rs"]
 mod resume_tests;
 
-fn normalize_local_dir_path(path: &str) -> PathBuf {
+fn default_desktop_root() -> PathBuf {
+    dirs::home_dir().unwrap_or_else(|| PathBuf::from("."))
+}
+
+async fn list_local_dir_at(dir_path: PathBuf) -> SftpResult<(String, Vec<FileEntry>)> {
+    let canonical = tokio::fs::canonicalize(&dir_path).await.unwrap_or(dir_path);
+    let mut rd = tokio::fs::read_dir(&canonical).await?;
+    let mut entries = Vec::new();
+
+    while let Some(ent) = rd.next_entry().await? {
+        let meta = match ent.metadata().await {
+            Ok(m) => m,
+            Err(_) => continue,
+        };
+        let ft = ent.file_type().await.ok();
+        let modified_at = meta
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+            .map(|d| d.as_secs());
+
+        #[cfg(unix)]
+        let permissions = {
+            use std::os::unix::fs::PermissionsExt;
+            Some(meta.permissions().mode() & 0o7777)
+        };
+        #[cfg(not(unix))]
+        let permissions = None;
+
+        entries.push(FileEntry {
+            name: ent.file_name().to_string_lossy().to_string(),
+            path: ent.path().to_string_lossy().to_string(),
+            is_dir: meta.is_dir(),
+            is_symlink: ft.map(|f| f.is_symlink()).unwrap_or(false),
+            size: meta.len(),
+            modified_at,
+            permissions,
+        });
+    }
+
+    entries.sort_by(|a, b| {
+        b.is_dir
+            .cmp(&a.is_dir)
+            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+    });
+
+    // Strip Windows verbatim prefix `\\?\` for clean display.
+    let display_path = canonical
+        .to_string_lossy()
+        .strip_prefix(r"\\?\")
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| canonical.to_string_lossy().to_string());
+
+    Ok((display_path, entries))
+}
+
+fn normalize_local_dir_path_with_root(path: &str, local_root: &Path) -> PathBuf {
     let trimmed = strip_surrounding_quotes(path.trim()).trim();
     if trimmed.is_empty() || trimmed == "~" {
-        return dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
+        return local_root.to_path_buf();
     }
     if let Some(rest) = trimmed
         .strip_prefix("~/")
         .or_else(|| trimmed.strip_prefix("~\\"))
     {
-        let home = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
         let rest = rest.trim_start_matches(['/', '\\']);
         return if rest.is_empty() {
-            home
+            local_root.to_path_buf()
         } else {
-            home.join(rest)
+            local_root.join(rest)
         };
     }
-    // Windows bare drive shorthand like "C:" -> "C:\\"
+    // Windows bare drive shorthand like "C:" -> "C:\\".
     let bytes = trimmed.as_bytes();
     if bytes.len() == 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
         return PathBuf::from(format!("{trimmed}\\"));
@@ -979,14 +1019,23 @@ mod tests {
         assert_eq!(strip_surrounding_quotes("'/var/log'"), "/var/log");
         assert_eq!(strip_surrounding_quotes("/var/log"), "/var/log");
 
-        let home = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
-        assert_eq!(normalize_local_dir_path(""), home);
-        assert_eq!(normalize_local_dir_path("  ~  "), home);
-        assert_eq!(normalize_local_dir_path("~/Documents"), home.join("Documents"));
-        assert_eq!(normalize_local_dir_path(r"~\Downloads"), home.join("Downloads"));
-        assert_eq!(normalize_local_dir_path("C:"), PathBuf::from(r"C:\"));
+        let root = PathBuf::from("/data/user/0/app.sterm.ssh/files");
+        assert_eq!(normalize_local_dir_path_with_root("", &root), root);
+        assert_eq!(normalize_local_dir_path_with_root("  ~  ", &root), root);
         assert_eq!(
-            normalize_local_dir_path(r#" "C:\Temp" "#),
+            normalize_local_dir_path_with_root("~/Documents", &root),
+            root.join("Documents")
+        );
+        assert_eq!(
+            normalize_local_dir_path_with_root(r"~\Downloads", &root),
+            root.join("Downloads")
+        );
+        assert_eq!(
+            normalize_local_dir_path_with_root("C:", &root),
+            PathBuf::from(r"C:\")
+        );
+        assert_eq!(
+            normalize_local_dir_path_with_root(r#" "C:\Temp" "#, &root),
             PathBuf::from(r"C:\Temp")
         );
     }

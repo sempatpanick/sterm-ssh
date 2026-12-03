@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      "colors": {
+        "terminal-fg": "#e2e8f0",
+        "terminal-bg": "#0b0f19",
+        "on-background": "#0b1c30",
+        "on-surface-variant": "#434655",
+        "secondary-fixed": "#e1e0ff",
+        "on-secondary-fixed": "#07006c",
+        "tertiary": "#006242",
+        "on-tertiary-container": "#bdffdb",
+        "inverse-on-surface": "#eaf1ff",
+        "on-primary": "#ffffff",
+        "surface": "#f8f9ff",
+        "on-tertiary-fixed": "#002113",
+        "surface-variant": "#d3e4fe",
+        "tertiary-fixed-dim": "#4edea3",
+        "inverse-primary": "#b4c5ff",
+        "background": "#f8f9ff",
+        "on-error": "#ffffff",
+        "outline": "#737686",
+        "surface-container-lowest": "#ffffff",
+        "primary": "#004ac6",
+        "surface-container": "#e5eeff",
+        "error": "#ba1a1a",
+        "surface-dim": "#cbdbf5",
+        "on-secondary": "#ffffff",
+        "on-primary-container": "#eeefff",
+        "on-tertiary": "#ffffff",
+        "surface-container-low": "#eff4ff",
+        "inverse-surface": "#213145",
+        "outline-variant": "#c3c6d7",
+        "on-tertiary-fixed-variant": "#005236",
+        "prod-crimson": "#dc2626",
+        "on-secondary-fixed-variant": "#2f2ebe",
+        "dev-emerald": "#16a34a",
+        "tertiary-fixed": "#6ffbbe",
+        "primary-fixed-dim": "#b4c5ff",
+        "surface-container-high": "#dce9ff",
+        "primary-fixed": "#dbe1ff",
+        "secondary-container": "#6063ee",
+        "surface-tint": "#0053db",
+        "surface-bright": "#f8f9ff",
+        "on-secondary-container": "#fffbff",
+        "on-surface": "#0b1c30",
+        "secondary": "#4648d4",
+        "error-container": "#ffdad6",
+        "primary-container": "#2563eb",
+        "on-primary-fixed": "#00174b",
+        "terminal-cursor": "#60a5fa",
+        "on-primary-fixed-variant": "#003ea8",
+        "on-error-container": "#93000a",
+        "secondary-fixed-dim": "#c0c1ff",
+        "staging-amber": "#d97706",
+        "island-bg": "#0f172a",
+        "tertiary-container": "#007d55",
+        "surface-container-highest": "#d3e4fe"
+      },
+      "borderRadius": {
+        "DEFAULT": "0.25rem",
+        "lg": "0.5rem",
+        "xl": "0.75rem",
+        "full": "9999px"
+      },
+      "spacing": {
+        "space-lg": "1rem",
+        "gutter": "0.875rem",
+        "margin": "1.5rem",
+        "space-sm": "0.5rem",
+        "space-xs": "0.25rem",
+        "space-md": "0.75rem",
+        "space-xl": "1.5rem"
+      },
+      "fontFamily": {
+        "headline-lg": ["Inter"],
+        "headline-sm": ["Inter"],
+        "body-lg": ["Inter"],
+        "mono-terminal": ["JetBrains Mono"],
+        "headline-lg-mobile": ["Inter"],
+        "label-lg": ["Inter"],
+        "mono-badge": ["JetBrains Mono"],
+        "body-sm": ["Inter"],
+        "headline-md": ["Inter"],
+        "label-caps": ["Inter"],
+        "body-md": ["Inter"]
+      },
+      "fontSize": {
+        "headline-lg": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+        "headline-sm": ["14px", {"lineHeight": "20px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+        "body-lg": ["14px", {"lineHeight": "20px", "letterSpacing": "0", "fontWeight": "400"}],
+        "mono-terminal": ["13px", {"lineHeight": "18px", "letterSpacing": "0", "fontWeight": "400"}],
+        "headline-lg-mobile": ["26px", {"lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+        "label-lg": ["12px", {"lineHeight": "16px", "letterSpacing": "0", "fontWeight": "500"}],
+        "mono-badge": ["10px", {"lineHeight": "14px", "letterSpacing": "0", "fontWeight": "500"}],
+        "body-sm": ["11px", {"lineHeight": "16px", "letterSpacing": "0", "fontWeight": "400"}],
+        "headline-md": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "600"}],
+        "label-caps": ["10px", {"lineHeight": "14px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+        "body-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0", "fontWeight": "400"}]
+      }
+    }
+  }
+};</script><style>@layer base{html,body{width:100%;margin:0;padding:0;min-height:100%;}body{overscroll-behavior-y:none;font-family:'Inter',sans-serif;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.03)]"><div class="h-14 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-container text-on-primary font-mono-terminal font-semibold text-headline-sm">ST</div><div class="flex flex-col"><div class="flex items-center gap-1.5"><span class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">STerm</span><span class="font-mono-badge text-mono-badge px-1.5 py-0.5 rounded-full bg-surface-container-high text-primary font-medium tracking-wide uppercase">v2.4</span></div><div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-dev-emerald animate-pulse"></span><span class="font-mono-badge text-mono-badge text-on-surface-variant font-medium">Engine Online</span></div></div></div><div class="flex items-center gap-space-xs"><button aria-label="Search and Filter" class="w-11 h-11 flex items-center justify-center rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"><span class="material-symbols-outlined text-[20px]">filter_list</span></button><button aria-label="Emergency Vault Lock" class="w-11 h-11 flex items-center justify-center rounded-lg text-prod-crimson hover:bg-error-container/30 transition-colors"><span class="material-symbols-outlined text-[20px]">lock</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ml-0.5"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 w-full pt-14 pb-20 bg-surface flex flex-col"><div class="flex flex-col w-full px-gutter pb-space-xl">
+<!-- Dynamic Transfer Island / Live Network Telemetry Banner -->
+<div class="mt-space-sm mb-space-md bg-island-bg text-terminal-fg rounded-xl p-space-md shadow-md relative overflow-hidden">
+<div class="flex items-center justify-between mb-space-sm">
+<div class="flex items-center gap-space-xs">
+<span class="w-2.5 h-2.5 rounded-full bg-dev-emerald animate-ping opacity-75"></span>
+<span class="font-headline-sm text-headline-sm text-terminal-fg font-semibold tracking-tight">3 Tunnels Running</span>
+<span class="font-mono-badge text-mono-badge px-1.5 py-0.5 rounded-full bg-tertiary/40 text-tertiary-fixed font-medium ml-1">STABLE</span>
+</div>
+<button class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container-low/10 hover:bg-surface-container-low/20 text-terminal-fg transition-all active:scale-95" id="pause-all-btn">
+<span class="material-symbols-outlined text-[15px] text-staging-amber">pause_circle</span>
+<span class="font-label-lg text-label-lg font-medium text-slate-200">Pause All</span>
+</button>
+</div>
+<!-- Live Telemetry Sparkline & Bandwidth -->
+<div class="flex items-end justify-between pt-1">
+<div class="flex flex-col">
+<div class="font-body-sm text-body-sm text-slate-400">Total Throughput</div>
+<div class="flex items-center gap-space-xs mt-0.5">
+<span class="font-mono-terminal text-mono-terminal font-medium text-slate-100 flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[13px] text-terminal-cursor">arrow_upward</span> 4.2 MB/s
+          </span>
+<span class="text-slate-500">•</span>
+<span class="font-mono-terminal text-mono-terminal font-medium text-slate-100 flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[13px] text-dev-emerald">arrow_downward</span> 12.8 MB/s
+          </span>
+</div>
+</div>
+<!-- Mini Sparkline Activity SVG -->
+<div class="w-24 h-7 flex items-center">
+<svg class="w-full h-full overflow-visible" fill="none" viewbox="0 0 96 28">
+<path d="M0 20 L12 18 L24 23 L36 11 L48 16 L60 6 L72 14 L84 8 L96 4" stroke="#60a5fa" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<path d="M0 20 L12 18 L24 23 L36 11 L48 16 L60 6 L72 14 L84 8 L96 4 L96 28 L0 28 Z" fill="#60a5fa" fill-opacity="0.12"></path>
+</svg>
+</div>
+</div>
+</div>
+<!-- Segmented Filter Pills -->
+<div class="flex items-center gap-space-xs overflow-x-auto pb-1 mb-space-md no-scrollbar">
+<button class="filter-tab active px-3 py-1.5 rounded-full bg-primary text-on-primary font-label-lg text-label-lg shadow-sm whitespace-nowrap transition-transform active:scale-95" data-filter="all">
+      All (4)
+    </button>
+<button class="filter-tab px-3 py-1.5 rounded-full bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-lg text-label-lg whitespace-nowrap transition-transform active:scale-95" data-filter="local">
+      Local -L (2)
+    </button>
+<button class="filter-tab px-3 py-1.5 rounded-full bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-lg text-label-lg whitespace-nowrap transition-transform active:scale-95" data-filter="remote">
+      Remote -R (1)
+    </button>
+<button class="filter-tab px-3 py-1.5 rounded-full bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-lg text-label-lg whitespace-nowrap transition-transform active:scale-95" data-filter="socks">
+      Dynamic SOCKS5 (1)
+    </button>
+</div>
+<!-- Tunnel Cards Stack -->
+<div class="flex flex-col gap-space-sm" id="tunnel-list">
+<!-- Tunnel 1: Local Forward (PROD DB) -->
+<div class="tunnel-card bg-surface-container-lowest rounded-xl p-space-md shadow-sm transition-all duration-200" data-type="local">
+<div class="flex items-start justify-between gap-space-sm mb-space-sm">
+<div class="flex items-center gap-space-xs min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary flex-shrink-0">
+<span class="material-symbols-outlined text-[19px]">database</span>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold truncate">Postgres Production DB</h2>
+<span class="font-mono-badge text-mono-badge px-1.5 py-0.2 rounded bg-error-container text-prod-crimson font-semibold uppercase">PROD</span>
+</div>
+<span class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase font-medium">LOCAL -L FORWARD</span>
+</div>
+</div>
+<div class="flex items-center gap-space-xs flex-shrink-0">
+<!-- Real-time toggle -->
+<button aria-checked="true" class="toggle-btn w-11 h-6 rounded-full bg-primary-container p-0.5 transition-colors relative flex items-center" role="switch">
+<span class="toggle-dot w-5 h-5 rounded-full bg-surface-container-lowest shadow-sm transform translate-x-5 transition-transform"></span>
+</button>
+<button aria-label="Tunnel Options" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</div>
+<!-- Network Path Blueprint -->
+<div class="bg-surface-container-low rounded-lg p-2.5 mb-space-sm">
+<div class="flex items-center justify-between font-mono-terminal text-mono-terminal text-on-surface">
+<span class="font-semibold text-primary">localhost:5433</span>
+<div class="flex-1 flex items-center justify-center px-2">
+<span class="w-2 h-0.5 bg-outline-variant"></span>
+<span class="material-symbols-outlined text-[14px] text-primary px-0.5">arrow_forward</span>
+<span class="w-2 h-0.5 bg-outline-variant"></span>
+</div>
+<span class="font-medium text-on-surface-variant">10.0.4.12:5432</span>
+</div>
+<div class="mt-1 flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[13px] text-outline">dns</span>
+<span>Gateway: <span class="font-mono-terminal font-medium text-on-surface">bastion-east.infra.internal</span></span>
+</div>
+</div>
+<!-- Telemetry Footer -->
+<div class="flex items-center justify-between pt-0.5">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-dev-emerald"></span>
+<span class="font-label-lg text-label-lg font-medium text-dev-emerald">Active</span>
+</div>
+<div class="flex items-center gap-space-md font-mono-badge text-mono-badge text-on-surface-variant">
+<span class="flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[13px] text-tertiary">speed</span> 14ms
+          </span>
+<span class="flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[13px] text-primary">swap_horiz</span> 148 MB
+          </span>
+</div>
+</div>
+</div>
+<!-- Tunnel 2: Dynamic SOCKS5 Proxy -->
+<div class="tunnel-card bg-surface-container-lowest rounded-xl p-space-md shadow-sm transition-all duration-200" data-type="socks">
+<div class="flex items-start justify-between gap-space-sm mb-space-sm">
+<div class="flex items-center gap-space-xs min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-secondary-container flex-shrink-0">
+<span class="material-symbols-outlined text-[19px]">vpn_lock</span>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold truncate">Corporate Internal DMZ</h2>
+<span class="font-mono-badge text-mono-badge px-1.5 py-0.2 rounded bg-surface-container-high text-secondary font-medium uppercase">DYNAMIC</span>
+</div>
+<span class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase font-medium">SOCKS5 PROXY -D</span>
+</div>
+</div>
+<div class="flex items-center gap-space-xs flex-shrink-0">
+<button aria-checked="true" class="toggle-btn w-11 h-6 rounded-full bg-primary-container p-0.5 transition-colors relative flex items-center" role="switch">
+<span class="toggle-dot w-5 h-5 rounded-full bg-surface-container-lowest shadow-sm transform translate-x-5 transition-transform"></span>
+</button>
+<button aria-label="Tunnel Options" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</div>
+<!-- Network Path Blueprint -->
+<div class="bg-surface-container-low rounded-lg p-2.5 mb-space-sm">
+<div class="flex items-center justify-between font-mono-terminal text-mono-terminal text-on-surface">
+<span class="font-semibold text-secondary">socks5://127.0.0.1:1080</span>
+<span class="material-symbols-outlined text-[15px] text-secondary">hub</span>
+<span class="font-medium text-on-surface-variant">Global Routing</span>
+</div>
+<div class="mt-1 flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[13px] text-outline">dns</span>
+<span>Relay: <span class="font-mono-terminal font-medium text-on-surface">proxy-dmz-02.corp.net</span></span>
+</div>
+</div>
+<!-- Telemetry Footer -->
+<div class="flex items-center justify-between pt-0.5">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-dev-emerald"></span>
+<span class="font-label-lg text-label-lg font-medium text-dev-emerald">Active</span>
+</div>
+<div class="flex items-center gap-space-md font-mono-badge text-mono-badge text-on-surface-variant">
+<span class="flex items-center gap-1 text-on-surface">
+<span class="material-symbols-outlined text-[13px] text-secondary">group</span> 3 Active Clients
+          </span>
+</div>
+</div>
+</div>
+<!-- Tunnel 3: Remote Forward (Webhook Relay) -->
+<div class="tunnel-card bg-surface-container-lowest rounded-xl p-space-md shadow-sm transition-all duration-200" data-type="remote">
+<div class="flex items-start justify-between gap-space-sm mb-space-sm">
+<div class="flex items-center gap-space-xs min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-staging-amber flex-shrink-0">
+<span class="material-symbols-outlined text-[19px]">call_received</span>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold truncate">Webhook Relay</h2>
+<span class="font-mono-badge text-mono-badge px-1.5 py-0.2 rounded bg-surface-container text-tertiary font-medium uppercase">INGRESS</span>
+</div>
+<span class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase font-medium">REMOTE -R FORWARD</span>
+</div>
+</div>
+<div class="flex items-center gap-space-xs flex-shrink-0">
+<button aria-checked="true" class="toggle-btn w-11 h-6 rounded-full bg-primary-container p-0.5 transition-colors relative flex items-center" role="switch">
+<span class="toggle-dot w-5 h-5 rounded-full bg-surface-container-lowest shadow-sm transform translate-x-5 transition-transform"></span>
+</button>
+<button aria-label="Tunnel Options" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</div>
+<!-- Network Path Blueprint -->
+<div class="bg-surface-container-low rounded-lg p-2.5 mb-space-sm">
+<div class="flex items-center justify-between font-mono-terminal text-mono-terminal text-on-surface">
+<span class="font-medium text-on-surface-variant">remote:8080</span>
+<div class="flex-1 flex items-center justify-center px-2">
+<span class="w-2 h-0.5 bg-outline-variant"></span>
+<span class="material-symbols-outlined text-[14px] text-staging-amber px-0.5">arrow_forward</span>
+<span class="w-2 h-0.5 bg-outline-variant"></span>
+</div>
+<span class="font-semibold text-staging-amber">localhost:3000</span>
+</div>
+<div class="mt-1 flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[13px] text-outline">dns</span>
+<span>Target: <span class="font-mono-terminal font-medium text-on-surface">prod-web-01.eu-central</span></span>
+</div>
+</div>
+<!-- Telemetry Footer -->
+<div class="flex items-center justify-between pt-0.5">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-dev-emerald"></span>
+<span class="font-label-lg text-label-lg font-medium text-dev-emerald">Active</span>
+</div>
+<div class="flex items-center gap-space-md font-mono-badge text-mono-badge text-on-surface-variant">
+<span class="flex items-center gap-0.5 text-on-surface">
+<span class="material-symbols-outlined text-[13px] text-staging-amber">bolt</span> 42 req/min
+          </span>
+</div>
+</div>
+</div>
+<!-- Tunnel 4: Inactive (Staging Redis Cache) -->
+<div class="tunnel-card bg-surface-container-lowest rounded-xl p-space-md shadow-sm transition-all duration-200 opacity-80" data-type="local">
+<div class="flex items-start justify-between gap-space-sm mb-space-sm">
+<div class="flex items-center gap-space-xs min-w-0">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-outline flex-shrink-0">
+<span class="material-symbols-outlined text-[19px]">layers</span>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold truncate">Staging Redis Cache</h2>
+<span class="font-mono-badge text-mono-badge px-1.5 py-0.2 rounded bg-surface-container text-on-surface-variant font-medium uppercase">STAGING</span>
+</div>
+<span class="font-label-caps text-label-caps text-on-surface-variant tracking-wider uppercase font-medium">LOCAL -L FORWARD</span>
+</div>
+</div>
+<div class="flex items-center gap-space-xs flex-shrink-0">
+<button aria-checked="false" class="toggle-btn w-11 h-6 rounded-full bg-surface-variant p-0.5 transition-colors relative flex items-center" role="switch">
+<span class="toggle-dot w-5 h-5 rounded-full bg-surface-container-lowest shadow-sm transform translate-x-0 transition-transform"></span>
+</button>
+<button aria-label="Tunnel Options" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</div>
+<!-- Network Path Blueprint -->
+<div class="bg-surface-container-low rounded-lg p-2.5 mb-space-sm">
+<div class="flex items-center justify-between font-mono-terminal text-mono-terminal text-outline">
+<span>localhost:6380</span>
+<div class="flex-1 flex items-center justify-center px-2">
+<span class="w-2 h-0.5 bg-outline-variant"></span>
+<span class="material-symbols-outlined text-[14px] text-outline px-0.5">arrow_forward</span>
+<span class="w-2 h-0.5 bg-outline-variant"></span>
+</div>
+<span>10.0.12.88:6379</span>
+</div>
+<div class="mt-1 flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[13px] text-outline">dns</span>
+<span>Target: <span class="font-mono-terminal font-medium text-outline">staging-redis.vpc.internal</span></span>
+</div>
+</div>
+<!-- Telemetry Footer -->
+<div class="flex items-center justify-between pt-0.5">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-outline"></span>
+<span class="font-label-lg text-label-lg font-medium text-outline">Stopped</span>
+</div>
+<div class="flex items-center gap-space-md font-mono-badge text-mono-badge text-outline">
+<span>Standby</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Primary Floating Action / Bottom CTA -->
+<div class="mt-space-lg pt-space-xs">
+<button class="w-full h-12 bg-primary hover:bg-primary-container text-on-primary rounded-xl flex items-center justify-center gap-space-xs shadow-md font-headline-sm text-headline-sm font-semibold transition-all active:scale-[0.98]">
+<span class="material-symbols-outlined text-[20px]">add_circle</span>
+<span>New Tunnel Forward</span>
+</button>
+</div>
+</div>
+<script>
+  // Interactive Toggle Switch Logic
+  document.querySelectorAll('.toggle-btn').forEach(button => {
+    button.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isChecked = button.getAttribute('aria-checked') === 'true';
+      const newChecked = !isChecked;
+      button.setAttribute('aria-checked', newChecked);
+      
+      const dot = button.querySelector('.toggle-dot');
+      const card = button.closest('.tunnel-card');
+      const statusBadge = card ? card.querySelector('.font-label-lg') : null;
+      const statusDot = statusBadge ? statusBadge.previousElementSibling : null;
+
+      if (newChecked) {
+        button.classList.remove('bg-surface-variant');
+        button.classList.add('bg-primary-container');
+        dot.classList.remove('translate-x-0');
+        dot.classList.add('translate-x-5');
+        if (card) card.classList.remove('opacity-80');
+        if (statusBadge) {
+          statusBadge.textContent = 'Active';
+          statusBadge.classList.remove('text-outline');
+          statusBadge.classList.add('text-dev-emerald');
+        }
+        if (statusDot) {
+          statusDot.classList.remove('bg-outline');
+          statusDot.classList.add('bg-dev-emerald');
+        }
+      } else {
+        button.classList.remove('bg-primary-container');
+        button.classList.add('bg-surface-variant');
+        dot.classList.remove('translate-x-5');
+        dot.classList.add('translate-x-0');
+        if (card) card.classList.add('opacity-80');
+        if (statusBadge) {
+          statusBadge.textContent = 'Stopped';
+          statusBadge.classList.remove('text-dev-emerald');
+          statusBadge.classList.add('text-outline');
+        }
+        if (statusDot) {
+          statusDot.classList.remove('bg-dev-emerald');
+          statusDot.classList.add('bg-outline');
+        }
+      }
+    });
+  });
+
+  // Global "Pause All" Interaction
+  const pauseAllBtn = document.getElementById('pause-all-btn');
+  if (pauseAllBtn) {
+    let allPaused = false;
+    pauseAllBtn.addEventListener('click', () => {
+      allPaused = !allPaused;
+      const label = pauseAllBtn.querySelector('.font-label-lg');
+      const icon = pauseAllBtn.querySelector('.material-symbols-outlined');
+      if (allPaused) {
+        label.textContent = 'Resume All';
+        icon.textContent = 'play_circle';
+        icon.classList.remove('text-staging-amber');
+        icon.classList.add('text-dev-emerald');
+        document.querySelectorAll('.toggle-btn').forEach(btn => {
+          if (btn.getAttribute('aria-checked') === 'true') {
+            btn.click();
+          }
+        });
+      } else {
+        label.textContent = 'Pause All';
+        icon.textContent = 'pause_circle';
+        icon.classList.remove('text-dev-emerald');
+        icon.classList.add('text-staging-amber');
+        document.querySelectorAll('.tunnel-card').forEach((card, index) => {
+          if (index < 3) {
+            const btn = card.querySelector('.toggle-btn');
+            if (btn && btn.getAttribute('aria-checked') === 'false') {
+              btn.click();
+            }
+          }
+        });
+      }
+    });
+  }
+
+  // Filter Tab Logic
+  const tabs = document.querySelectorAll('.filter-tab');
+  const cards = document.querySelectorAll('.tunnel-card');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => {
+        t.classList.remove('bg-primary', 'text-on-primary', 'shadow-sm');
+        t.classList.add('bg-surface-container-high', 'text-on-surface-variant');
+      });
+      tab.classList.add('bg-primary', 'text-on-primary', 'shadow-sm');
+      tab.classList.remove('bg-surface-container-high', 'text-on-surface-variant');
+
+      const filter = tab.getAttribute('data-filter');
+      cards.forEach(card => {
+        const type = card.getAttribute('data-type');
+        if (filter === 'all' || filter === type) {
+          card.classList.remove('hidden');
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+    });
+  });
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-1px_12px_rgba(0,0,0,0.04)]" data-active-classes="text-primary-container font-semibold"><div class="flex justify-around items-center h-16 px-space-xs"><a class="flex flex-col items-center justify-center flex-1 h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="dashboard" href="#"><span class="material-symbols-outlined text-[22px]">grid_view</span><span class="font-label-caps text-label-caps tracking-wider uppercase mt-1">Hosts</span></a><a class="flex flex-col items-center justify-center flex-1 h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="terminal" href="#"><span class="material-symbols-outlined text-[22px]">terminal</span><span class="font-label-caps text-label-caps tracking-wider uppercase mt-1">Terminal</span></a><a class="flex flex-col items-center justify-center flex-1 h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="sftp" href="#"><span class="material-symbols-outlined text-[22px]">sync_alt</span><span class="font-label-caps text-label-caps tracking-wider uppercase mt-1">SFTP</span></a><a aria-current="page" class="flex flex-col items-center justify-center flex-1 h-12 transition-colors text-primary-container font-semibold" data-path="tunnels" href="#"><span class="material-symbols-outlined text-[22px]">hub</span><span class="font-label-caps text-label-caps tracking-wider uppercase mt-1">Tunnels</span></a><a class="flex flex-col items-center justify-center flex-1 h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="security" href="#"><span class="material-symbols-outlined text-[22px]">verified_user</span><span class="font-label-caps text-label-caps tracking-wider uppercase mt-1">Vault</span></a></div></nav></body></html>

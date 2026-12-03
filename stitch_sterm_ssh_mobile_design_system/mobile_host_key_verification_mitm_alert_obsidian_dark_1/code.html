@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "secondary-fixed-dim": "#c0c1ff",
+          "inverse-on-surface": "#eaf1ff",
+          "on-surface-variant": "#434655",
+          "staging-amber": "#d97706",
+          "prod-crimson": "#dc2626",
+          "outline": "#737686",
+          "on-surface": "#0b1c30",
+          "on-secondary": "#ffffff",
+          "on-secondary-fixed": "#07006c",
+          "on-secondary-container": "#fffbff",
+          "background": "#f8f9ff",
+          "error": "#dc2626",
+          "on-tertiary-fixed": "#002113",
+          "island-bg": "#0f172a",
+          "surface-container-low": "#eff4ff",
+          "secondary-container": "#6063ee",
+          "terminal-fg": "#e2e8f0",
+          "inverse-primary": "#b4c5ff",
+          "surface-dim": "#cbdbf5",
+          "on-background": "#0b1c30",
+          "on-secondary-fixed-variant": "#2f2ebe",
+          "surface-container": "#e5eeff",
+          "primary-fixed-dim": "#b4c5ff",
+          "surface-container-highest": "#d3e4fe",
+          "on-primary-fixed": "#00174b",
+          "surface-bright": "#f8f9ff",
+          "tertiary-fixed-dim": "#4edea3",
+          "surface": "#f8f9ff",
+          "primary": "#004ac6",
+          "on-error-container": "#93000a",
+          "surface-tint": "#0053db",
+          "on-primary-container": "#eeefff",
+          "outline-variant": "#c3c6d7",
+          "primary-fixed": "#dbe1ff",
+          "error-container": "#ffdad6",
+          "on-error": "#ffffff",
+          "on-primary": "#ffffff",
+          "secondary": "#4648d4",
+          "primary-container": "#2563eb",
+          "tertiary-container": "#007d55",
+          "surface-variant": "#d3e4fe",
+          "tertiary-fixed": "#6ffbbe",
+          "inverse-surface": "#213145",
+          "on-tertiary": "#ffffff",
+          "on-tertiary-fixed-variant": "#005236",
+          "secondary-fixed": "#e1e0ff",
+          "on-tertiary-container": "#bdffdb",
+          "terminal-bg": "#0b0f19",
+          "surface-container-lowest": "#ffffff",
+          "surface-container-high": "#dce9ff",
+          "on-primary-fixed-variant": "#003ea8",
+          "tertiary": "#006242",
+          "dev-emerald": "#16a34a",
+          "terminal-cursor": "#60a5fa"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "margin": "1.5rem",
+          "space-lg": "1rem",
+          "space-xs": "0.25rem",
+          "gutter": "0.875rem",
+          "space-sm": "0.5rem",
+          "space-xl": "1.5rem",
+          "space-md": "0.75rem"
+        },
+        "fontFamily": {
+          "headline-lg-mobile": ["Inter"],
+          "headline-md": ["Inter"],
+          "mono-badge": ["JetBrains Mono"],
+          "body-sm": ["Inter"],
+          "headline-sm": ["Inter"],
+          "label-lg": ["Inter"],
+          "body-md": ["Inter"],
+          "label-caps": ["Inter"],
+          "mono-terminal": ["JetBrains Mono"],
+          "body-lg": ["Inter"],
+          "headline-lg": ["Inter"]
+        },
+        "fontSize": {
+          "headline-lg-mobile": ["26px", { lineHeight: "32px", letterSpacing: "-0.02em", fontWeight: "600" }],
+          "headline-md": ["20px", { lineHeight: "28px", letterSpacing: "-0.015em", fontWeight: "600" }],
+          "mono-badge": ["10px", { lineHeight: "14px", letterSpacing: "0", fontWeight: "500" }],
+          "body-sm": ["11px", { lineHeight: "16px", letterSpacing: "0", fontWeight: "400" }],
+          "headline-sm": ["14px", { lineHeight: "20px", letterSpacing: "-0.01em", fontWeight: "600" }],
+          "label-lg": ["12px", { lineHeight: "16px", letterSpacing: "0", fontWeight: "500" }],
+          "body-md": ["12px", { lineHeight: "16px", letterSpacing: "0", fontWeight: "400" }],
+          "label-caps": ["10px", { lineHeight: "14px", letterSpacing: "0.05em", fontWeight: "600" }],
+          "mono-terminal": ["13px", { lineHeight: "18px", letterSpacing: "0", fontWeight: "400" }],
+          "body-lg": ["14px", { lineHeight: "20px", letterSpacing: "0", fontWeight: "400" }],
+          "headline-lg": ["36px", { lineHeight: "44px", letterSpacing: "-0.02em", fontWeight: "600" }]
+        }
+      }
+    }
+  };
+</script><style>@layer base{html,body{width:100vw;margin:0;padding:0;background-color:#f8f9ff;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head><body class="bg-background text-on-surface flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 bg-white/90 backdrop-blur-xl pt-safe border-b border-slate-200/80 shadow-sm"><div class="h-14 px-margin flex items-center justify-between"><div class="flex items-center gap-space-xs"><button aria-label="Go Back" class="w-10 h-10 -ml-2 rounded-lg flex items-center justify-center text-slate-500 hover:text-primary hover:bg-slate-100 transition-colors" onclick="history.back()"><span class="material-symbols-outlined text-[20px]">arrow_back</span></button><h1 class="font-headline-sm text-headline-sm text-[#0f172a] font-semibold tracking-tight truncate max-w-[200px]">Host Configuration</h1></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-1.5 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/80"><span class="material-symbols-outlined text-[15px]">shield</span><span class="font-mono-badge text-mono-badge font-semibold tracking-wider">SECURE</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white shadow-sm"><span class="material-symbols-outlined text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-14 bg-background min-h-screen"><div class="flex flex-col w-full relative pb-safe">
+<!-- Backdrop Simulated Host Manager Stack (Dimmed Context Behind Sheet) -->
+<div class="px-margin pt-space-md flex flex-col gap-space-sm opacity-25 filter blur-[2px] pointer-events-none select-none">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-[#0f172a]">Active Clusters</span>
+<span class="font-mono-badge text-mono-badge text-primary">SSH_SESSION://v2.4</span>
+</div>
+<div class="bg-white p-space-md rounded-xl border border-slate-200 flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
+<div>
+<p class="font-body-md text-body-md text-[#0f172a] font-semibold">k8s-edge-ingress</p>
+<p class="font-mono-badge text-mono-badge text-slate-500">10.0.1.4:22</p>
+</div>
+</div>
+<span class="font-mono-badge text-mono-badge text-emerald-700 bg-emerald-50 border border-emerald-200 px-space-xs py-0.5 rounded">ONLINE</span>
+</div>
+<div class="bg-white p-space-md rounded-xl border border-slate-200 flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></div>
+<div>
+<p class="font-body-md text-body-md text-[#0f172a] font-semibold">prod-db-cluster-01.internal</p>
+<p class="font-mono-badge text-mono-badge text-primary">10.0.4.12:2222</p>
+</div>
+</div>
+<span class="font-mono-badge text-mono-badge text-red-700 bg-red-50 border border-red-200 px-space-xs py-0.5 rounded">HANDSHAKE_HALTED</span>
+</div>
+</div>
+<!-- Deep Scrim Layer -->
+<div class="fixed inset-0 bg-slate-900/35 backdrop-blur-sm pointer-events-none z-10"></div>
+<!-- Interactive Security Modal Sheet -->
+<div class="relative z-20 flex flex-col w-full bg-white rounded-t-2xl mt-space-md shadow-[0_-8px_30px_rgba(15,23,42,0.14)] border-t border-slate-200">
+<!-- Drag Handle & Top Controls -->
+<div class="w-full flex flex-col items-center pt-space-sm pb-space-xs px-margin">
+<div class="w-12 h-1.5 bg-slate-200 rounded-full mb-space-sm"></div>
+<div class="w-full flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-red-600 text-[22px] animate-pulse">crisis_alert</span>
+<span class="font-headline-md text-[18px] text-[#0f172a] font-bold">Host Key Verification</span>
+</div>
+<button aria-label="Close dialog" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors" id="dismissBtn">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+</div>
+<!-- Security Warning Badge Tagline -->
+<div class="px-margin pt-space-xs pb-space-sm">
+<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-red-50 border border-red-200 text-red-800">
+<span class="material-symbols-outlined text-[15px] text-red-600">gpp_bad</span>
+<span class="font-mono-badge text-mono-badge tracking-wider font-semibold">SECURITY WARNING: FINGERPRINT_MISMATCH</span>
+</div>
+</div>
+<!-- Severe Alert Banner (Soft light red container with deep crimson text) -->
+<div class="mx-margin mb-space-md p-space-md rounded-xl bg-[#fef2f2] border border-[#fecaca] shadow-sm">
+<div class="flex items-start gap-space-sm">
+<div class="w-7 h-7 rounded-lg bg-red-600 flex-shrink-0 flex items-center justify-center text-white mt-0.5 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">warning</span>
+</div>
+<div class="flex flex-col min-w-0">
+<h2 class="font-headline-sm text-headline-sm text-[#991b1b] font-bold leading-tight tracking-tight">POSSIBLE MAN-IN-THE-MIDDLE ATTACK!</h2>
+<p class="font-body-sm text-body-sm text-[#334155] mt-1.5 leading-snug">
+            The remote identity for <span class="font-mono-badge text-mono-badge text-primary font-medium">prod-db-cluster-01.internal</span> (<span class="font-mono-badge text-mono-badge text-slate-600">10.0.4.12:2222</span>) differs from the cryptographic key stored in your local <span class="font-mono-badge text-mono-badge text-secondary font-medium">~/.ssh/known_hosts</span> cache.
+          </p>
+</div>
+</div>
+</div>
+<!-- Bastion & TOFU Context Chip -->
+<div class="mx-margin mb-space-md bg-[#eff4ff] border border-blue-100 p-space-sm rounded-lg flex items-center justify-between">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-primary text-[18px]">hub</span>
+<div class="truncate">
+<p class="font-mono-badge text-mono-badge text-slate-500 font-medium">PROXY ORIGIN JUMP</p>
+<p class="font-mono-badge text-mono-badge text-[#0f172a] truncate font-medium">bastion-east-02.gw → 10.0.4.12:2222</p>
+</div>
+</div>
+<div class="flex-shrink-0 bg-white border border-blue-200 px-2 py-0.5 rounded text-right shadow-2xs">
+<span class="font-mono-badge text-mono-badge text-emerald-700 font-semibold">TOFU PROTOCOL</span>
+</div>
+</div>
+<!-- Fingerprint Comparison Grid -->
+<div class="px-margin flex flex-col gap-space-sm">
+<!-- Expected (Known Safe) Fingerprint Card -->
+<div class="bg-[#f0fdf4] border border-[#bbf7d0] rounded-xl p-space-md flex flex-col gap-space-xs shadow-2xs">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-emerald-600 text-[18px]">verified</span>
+<span class="font-mono-badge text-mono-badge text-green-800 font-bold uppercase tracking-wider">EXPECTED LOCAL CACHE</span>
+</div>
+<span class="font-mono-badge text-mono-badge text-slate-600 bg-white/90 border border-emerald-200 px-2 py-0.5 rounded">CACHED 2024-03-12</span>
+</div>
+<div class="flex items-baseline justify-between mt-1">
+<span class="font-mono-badge text-mono-badge text-slate-600">ED25519 256-BIT</span>
+<span class="font-mono-badge text-mono-badge text-emerald-700 font-semibold">STATUS: KNOWN_TRUSTED</span>
+</div>
+<!-- Fingerprint hash container -->
+<div class="bg-white border border-emerald-200 p-2 rounded-lg flex items-center justify-between shadow-2xs">
+<span class="font-mono-badge text-mono-badge text-[#0f172a] select-all break-all font-mono">SHA256:7fx9+M4Qe4yVzBpx6XnK90LtQmUv2WkY</span>
+<button class="ml-2 text-slate-500 hover:text-primary transition-colors p-1" onclick="navigator.clipboard?.writeText('SHA256:7fx9+M4Qe4yVzBpx6XnK90LtQmUv2WkY')" title="Copy Fingerprint">
+<span class="material-symbols-outlined text-[16px]">content_copy</span>
+</button>
+</div>
+<!-- Collapsible Randomart visual key -->
+<div class="mt-1">
+<button class="flex items-center gap-1.5 text-slate-600 hover:text-emerald-700 transition-colors" onclick="toggleVisualKey('expectedArt')">
+<span class="material-symbols-outlined text-[15px]">visibility</span>
+<span class="font-mono-badge text-mono-badge font-semibold">VIEW VISUAL HOST ART (ASCII)</span>
+</button>
+<pre class="hidden mt-2 p-2.5 bg-[#f8fafc] border border-[#e2e8f0] rounded-lg font-mono-terminal text-[12px] text-[#0f172a] leading-tight overflow-x-auto select-none" id="expectedArt">+--[ED25519 256]--+
+|   .o. .o .      |
+|    .o o.o .     |
+|    . +.+ o      |
+|     = o+* .     |
+|    o * S.o      |
+|   . + = +       |
+|    o B o o      |
+|   . = . o       |
+|    E..          |
++----[SHA256]-----+</pre>
+</div>
+</div>
+<!-- Remote / Presented Fingerprint Card (Untrusted / Attack Vector) -->
+<div class="bg-[#fff1f2] border border-[#fecdd3] rounded-xl p-space-md flex flex-col gap-space-xs shadow-2xs">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-red-600 text-[18px]">dangerous</span>
+<span class="font-mono-badge text-mono-badge text-red-900 font-bold uppercase tracking-wider">PRESENTED REMOTE KEY</span>
+</div>
+<span class="font-mono-badge text-mono-badge text-red-700 bg-red-100/80 border border-red-200 px-2 py-0.5 rounded font-bold animate-pulse">MISMATCH DETECTED</span>
+</div>
+<div class="flex items-baseline justify-between mt-1">
+<span class="font-mono-badge text-mono-badge text-slate-600">RSA 4096-BIT (PROTOCOL SHIFT)</span>
+<span class="font-mono-badge text-mono-badge text-red-700 font-semibold">UNTRUSTED / NEW</span>
+</div>
+<!-- Presented Fingerprint Hash -->
+<div class="bg-white border border-red-200 p-2 rounded-lg flex items-center justify-between shadow-2xs">
+<span class="font-mono-badge text-mono-badge text-red-700 font-semibold select-all break-all font-mono">SHA256:9qZ1/bK8r0WmL84uV2xP02W3mZkLm002P</span>
+<button class="ml-2 text-slate-500 hover:text-red-700 transition-colors p-1" onclick="navigator.clipboard?.writeText('SHA256:9qZ1/bK8r0WmL84uV2xP02W3mZkLm002P')" title="Copy Fingerprint">
+<span class="material-symbols-outlined text-[16px]">content_copy</span>
+</button>
+</div>
+<!-- Presented Randomart -->
+<div class="mt-1">
+<button class="flex items-center gap-1.5 text-slate-600 hover:text-red-700 transition-colors" onclick="toggleVisualKey('presentedArt')">
+<span class="material-symbols-outlined text-[15px]">visibility</span>
+<span class="font-mono-badge text-mono-badge font-semibold">VIEW VISUAL HOST ART (ASCII)</span>
+</button>
+<pre class="mt-2 p-2.5 bg-[#f8fafc] border border-[#e2e8f0] rounded-lg font-mono-terminal text-[12px] text-[#0f172a] leading-tight overflow-x-auto select-none" id="presentedArt">+---[RSA 4096]----+
+|      .+=.       |
+|     ..+oo.      |
+|     .o.=..      |
+|    . ..o=       |
+|     . oSo .     |
+|      o = =      |
+|     . o B X     |
+|      . + * *    |
+|       ..o =O.   |
++----[SHA256]-----+</pre>
+</div>
+</div>
+</div>
+<!-- Trust Diagnostic Explainer Card -->
+<div class="mx-margin mt-space-sm p-space-sm bg-slate-50 border border-slate-200 rounded-lg flex gap-space-sm items-start">
+<span class="material-symbols-outlined text-primary text-[18px] mt-0.5">help</span>
+<div class="flex flex-col text-[#0f172a]">
+<span class="font-label-lg text-label-lg font-semibold text-primary">Why did this happen?</span>
+<p class="font-body-sm text-body-sm text-[#434655] mt-0.5 leading-snug">
+          Either the remote server was reinstalled/re-keyed by your team, or an adversary is attempting an active Man-In-The-Middle interception between this device and port 2222.
+        </p>
+</div>
+</div>
+<!-- Collapsible Raw Base64 Public Key Viewer (Tertiary) -->
+<div class="px-margin mt-space-sm">
+<button class="w-full flex items-center justify-center gap-1 py-1.5 text-slate-600 hover:text-primary transition-colors" id="toggleRawKeyBtn">
+<span class="material-symbols-outlined text-[16px]">code</span>
+<span class="font-label-lg text-label-lg font-medium">Inspect Full Public Key Raw Base64</span>
+<span class="material-symbols-outlined text-[16px] transition-transform" id="rawChevron">expand_more</span>
+</button>
+<div class="hidden mt-2 p-space-sm bg-[#f8fafc] border border-slate-200 rounded-lg" id="rawKeyContainer">
+<div class="flex items-center justify-between pb-1 mb-1 border-b border-slate-200 px-1">
+<span class="font-mono-badge text-mono-badge text-slate-500">ssh-rsa AAAAB3NzaC1yc2E...</span>
+<span class="font-mono-badge text-mono-badge text-emerald-700 font-semibold">4096 bits</span>
+</div>
+<p class="font-mono-terminal text-[11px] text-[#0f172a] break-all select-all leading-normal">
+          AAAAB3NzaC1yc2EAAAADAQABAAACAQDqjL2a43Lp0i5xJ1Q...k29PfzO0vM4uYd7Z2p8+xLqZ0p0m2345v8jR== root@prod-db-cluster-01
+        </p>
+</div>
+</div>
+<!-- Action Footer Execution Area -->
+<div class="px-margin pt-space-md pb-space-lg flex flex-col gap-space-sm mt-space-xs">
+<!-- Safe/Recommended Abort Action (Bold Coral/Crimson Primary) -->
+<button class="w-full h-12 rounded-xl bg-[#dc2626] text-white hover:bg-red-700 active:scale-[0.99] font-headline-sm text-headline-sm font-semibold flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all" id="abortBtn">
+<span class="material-symbols-outlined text-[20px]">shield</span>
+<span>Disconnect Immediately (Recommended)</span>
+</button>
+<!-- Risky Override Button (Light Warning Outline Button) -->
+<button class="w-full h-11 rounded-xl bg-white border border-amber-300 hover:bg-amber-50/70 active:scale-[0.99] text-amber-800 font-body-md text-body-md font-semibold flex items-center justify-center gap-2 transition-all shadow-2xs" id="overrideBtn">
+<span class="material-symbols-outlined text-[18px] text-amber-600">report_problem</span>
+<span>Update known_hosts &amp; Connect Anyway</span>
+</button>
+<!-- Confirmation Modal Toast (Initially Hidden) -->
+<div class="hidden mt-space-xs p-space-sm bg-red-50 border border-red-200 rounded-lg flex flex-col gap-2" id="overrideConfirmBox">
+<div class="flex items-center gap-1.5 text-red-800">
+<span class="material-symbols-outlined text-[18px] text-red-600">priority_high</span>
+<span class="font-label-lg text-label-lg font-bold uppercase tracking-wider">Confirm Strict Override</span>
+</div>
+<p class="font-body-sm text-body-sm text-[#0f172a]">
+          Overwriting entry in <span class="font-mono-badge text-mono-badge text-primary font-semibold">known_hosts</span> will permanently trust this cryptographic key. Are you 100% sure?
+        </p>
+<div class="flex gap-2 mt-1">
+<button class="flex-1 py-2 rounded-lg bg-[#dc2626] text-white font-label-lg text-label-lg font-semibold text-center hover:bg-red-700 shadow-2xs" id="confirmOverrideYes">
+            Yes, Replace Key
+          </button>
+<button class="flex-1 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 font-label-lg text-label-lg font-medium text-center hover:bg-slate-50" id="confirmOverrideNo">
+            Cancel
+          </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+  function toggleVisualKey(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('hidden');
+  }
+
+  const toggleRawKeyBtn = document.getElementById('toggleRawKeyBtn');
+  const rawKeyContainer = document.getElementById('rawKeyContainer');
+  const rawChevron = document.getElementById('rawChevron');
+
+  if (toggleRawKeyBtn && rawKeyContainer) {
+    toggleRawKeyBtn.addEventListener('click', () => {
+      const isHidden = rawKeyContainer.classList.toggle('hidden');
+      if (rawChevron) {
+        rawChevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+      }
+    });
+  }
+
+  const abortBtn = document.getElementById('abortBtn');
+  const dismissBtn = document.getElementById('dismissBtn');
+  const overrideBtn = document.getElementById('overrideBtn');
+  const overrideConfirmBox = document.getElementById('overrideConfirmBox');
+  const confirmOverrideYes = document.getElementById('confirmOverrideYes');
+  const confirmOverrideNo = document.getElementById('confirmOverrideNo');
+
+  if (abortBtn) {
+    abortBtn.addEventListener('click', () => {
+      abortBtn.innerHTML = '<span class="material-symbols-outlined text-[20px] animate-spin">progress_activity</span> Terminating Session...';
+      abortBtn.disabled = true;
+      setTimeout(() => {
+        window.history.back();
+      }, 400);
+    });
+  }
+
+  if (dismissBtn) {
+    dismissBtn.addEventListener('click', () => {
+      window.history.back();
+    });
+  }
+
+  if (overrideBtn && overrideConfirmBox) {
+    overrideBtn.addEventListener('click', () => {
+      overrideConfirmBox.classList.remove('hidden');
+      overrideBtn.classList.add('hidden');
+    });
+  }
+
+  if (confirmOverrideNo && overrideConfirmBox && overrideBtn) {
+    confirmOverrideNo.addEventListener('click', () => {
+      overrideConfirmBox.classList.add('hidden');
+      overrideBtn.classList.remove('hidden');
+    });
+  }
+
+  if (confirmOverrideYes) {
+    confirmOverrideYes.addEventListener('click', () => {
+      confirmOverrideYes.innerHTML = 'Updating & Connecting...';
+      confirmOverrideYes.disabled = true;
+      setTimeout(() => {
+        alert('Fingerprint updated in known_hosts. Initializing cryptographic handshake...');
+        window.history.back();
+      }, 500);
+    });
+  }
+</script></main></body></html>

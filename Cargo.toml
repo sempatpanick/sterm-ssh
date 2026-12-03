@@ -6,6 +6,7 @@ members = [
     "crates/core-ssh",
     "crates/core-sftp",
     "crates/core-sync",
+    "crates/core-mobile-ffi",
     "crates/sterm-gpui",
     "server/sync-server",
 ]

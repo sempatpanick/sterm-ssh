@@ -109,6 +109,20 @@ pub struct PeerDevice {
     pub current: bool,
 }
 
+/// Sanitizes a caller-supplied device label so it is safe to send in an HTTP header.
+pub fn sanitize_device_label(raw: &str) -> String {
+    raw.trim()
+        .chars()
+        .filter(|c| {
+            c.is_ascii_alphanumeric()
+                || matches!(c, ' ' | '-' | '_' | '.' | '(' | ')' | '/')
+        })
+        .take(64)
+        .collect::<String>()
+        .trim()
+        .to_string()
+}
+
 /// A human-readable label attached to this sign-in on the account's sync relay.
 pub fn device_label() -> String {
     let platform = std::env::consts::OS;
@@ -124,5 +138,19 @@ pub fn device_label() -> String {
         platform.to_owned()
     } else {
         format!("{hostname} ({platform})")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sanitizes_mobile_device_labels_for_headers() {
+        assert_eq!(
+            sanitize_device_label("  iPhone 16 Pro (ios)\r\nX-Injected: 1 "),
+            "iPhone 16 Pro (ios)X-Injected 1"
+        );
+        assert_eq!(sanitize_device_label("   "), "");
     }
 }

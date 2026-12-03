@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+
+<html class="h-full dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "outline": "#87929a",
+          "inverse-on-surface": "#2c303a",
+          "primary-container": "#38bdf8",
+          "surface-container-lowest": "#0a0e17",
+          "on-error-container": "#ffdad6",
+          "secondary-container": "#0053db",
+          "inverse-primary": "#00668a",
+          "on-secondary-fixed-variant": "#003ea8",
+          "surface-tint": "#7bd0ff",
+          "error-container": "#93000a",
+          "on-primary-fixed": "#001e2c",
+          "on-secondary-container": "#cdd7ff",
+          "inverse-surface": "#dfe2ef",
+          "on-tertiary-container": "#004e34",
+          "secondary": "#b4c5ff",
+          "on-tertiary-fixed-variant": "#005236",
+          "surface-container-low": "#181b25",
+          "on-error": "#690005",
+          "on-secondary": "#002a78",
+          "surface-bright": "#353943",
+          "surface-container-high": "#262a34",
+          "tertiary-fixed-dim": "#4edea3",
+          "surface-dim": "#0f131c",
+          "surface-container": "#1c1f29",
+          "surface-container-highest": "#31353f",
+          "on-surface-variant": "#bdc8d1",
+          "on-tertiary-fixed": "#002113",
+          "secondary-fixed-dim": "#b4c5ff",
+          "primary-fixed": "#c4e7ff",
+          "tertiary-container": "#30c88f",
+          "on-tertiary": "#003824",
+          "background": "#0a0e17",
+          "on-secondary-fixed": "#00174b",
+          "primary-fixed-dim": "#7bd0ff",
+          "on-primary-fixed-variant": "#004c69",
+          "surface": "#0f131c",
+          "error": "#ffb4ab",
+          "tertiary": "#56e5a9",
+          "surface-variant": "#31353f",
+          "outline-variant": "#1e293b",
+          "on-background": "#dfe2ef",
+          "tertiary-fixed": "#6ffbbe",
+          "primary": "#38bdf8",
+          "on-primary": "#00354a",
+          "on-surface": "#f8fafc",
+          "on-primary-container": "#004965",
+          "secondary-fixed": "#dbe1ff"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.125rem",
+          "lg": "0.25rem",
+          "xl": "0.5rem",
+          "full": "0.75rem"
+        },
+        "spacing": {
+          "margin": "1rem",
+          "space-sm": "0.5rem",
+          "space-lg": "1.25rem",
+          "space-xs": "0.25rem",
+          "gutter": "0.75rem",
+          "space-md": "0.75rem",
+          "space-xl": "1.5rem"
+        },
+        "fontFamily": {
+          "headline-lg": ["Space Grotesk", "sans-serif"],
+          "body-md": ["Geist", "sans-serif"],
+          "code-sm": ["JetBrains Mono", "monospace"],
+          "label-md": ["JetBrains Mono", "monospace"],
+          "headline-sm": ["Space Grotesk", "sans-serif"],
+          "headline-md": ["Space Grotesk", "sans-serif"],
+          "body-lg": ["Geist", "sans-serif"],
+          "label-sm": ["JetBrains Mono", "monospace"],
+          "code-md": ["JetBrains Mono", "monospace"],
+          "body-sm": ["Geist", "sans-serif"],
+          "headline-lg-mobile": ["Space Grotesk", "sans-serif"],
+          "code-lg": ["JetBrains Mono", "monospace"]
+        }
+      }
+    }
+  };
+</script><style>@layer base{html,body{width:100%;margin:0;padding:0;min-height:100%;}body{overscroll-behavior-y:none;font-family:'Geist',sans-serif;background-color:#0a0e17;color:#f8fafc;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style></head><body class="bg-[#0a0e17] text-[#f8fafc] antialiased min-h-screen flex flex-col relative overflow-hidden">
+<!-- Dimmed App Header (Top Chrome) -->
+<header class="fixed top-0 w-full z-10 pt-safe bg-[#0f131c]/70 backdrop-blur-md border-b border-[#1e293b]/50 opacity-40 pointer-events-none select-none"><div class="h-14 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="flex items-center justify-center w-8 h-8 rounded-lg bg-[#38bdf8]/15 border border-[#38bdf8]/40 text-[#38bdf8] font-code-md font-semibold text-headline-sm">ST</div><div class="flex flex-col"><div class="flex items-center gap-1.5"><span class="font-headline-sm text-headline-sm text-[#f8fafc] font-semibold tracking-tight">STerm</span><span class="font-code-sm text-[10px] px-1.5 py-0.5 rounded-full bg-[#131826] border border-[#1e293b] text-[#38bdf8] font-medium tracking-wide uppercase">v2.4</span></div><div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#56e5a9] animate-pulse"></span><span class="font-code-sm text-[10px] text-[#94a3b8] font-medium">Engine Online</span></div></div></div><div class="flex items-center gap-space-xs"><div class="w-9 h-9 flex items-center justify-center rounded-lg text-rose-400"><span class="material-symbols-outlined text-[20px]">lock</span></div><div class="w-8 h-8 rounded-full bg-[#131826] border border-[#38bdf8]/50 flex items-center justify-center"><span class="material-symbols-outlined text-[#38bdf8] text-[18px]">person</span></div></div></div></header>
+<!-- Dimmed Underlying Screen Background -->
+<div class="fixed inset-0 pt-16 pb-16 px-gutter opacity-20 pointer-events-none select-none flex flex-col gap-3">
+<div class="flex items-center justify-between mt-2">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-lg bg-[#131826] border border-[#1e293b] flex items-center justify-center text-[#38bdf8]">
+<span class="material-symbols-outlined text-[18px]">shield</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-body-md text-[#f8fafc]">Secure Enclave Vault</h2>
+<p class="font-body-sm text-[11px] text-[#94a3b8]">2 active hardware tokens</p>
+</div>
+</div>
+</div>
+<div class="bg-[#111622] border border-[#1e293b] p-3 rounded-xl">
+<span class="font-code-sm text-body-sm text-[#f8fafc]">id_ed25519_prod_us_east</span>
+</div>
+</div>
+<!-- Modal Dimmed Backdrop -->
+<div class="fixed inset-0 bg-[#0a0e17]/85 backdrop-blur-sm z-20" id="modal-backdrop"></div>
+<!-- Modal Bottom Sheet Container (Properly Positioned & Fully Visible) -->
+<div class="fixed inset-x-0 bottom-16 top-10 z-30 flex flex-col bg-[#111622] border-t border-x border-[#1e293b] rounded-t-3xl shadow-[0_-8px_32px_rgba(0,0,0,0.85)] overflow-hidden" id="keypair-sheet">
+<!-- Drag Handle -->
+<div class="w-full flex justify-center pt-2.5 pb-1 shrink-0" id="sheet-handle">
+<div class="w-12 h-1.5 rounded-full bg-slate-700/60"></div>
+</div>
+<!-- Sheet Header -->
+<div class="px-4 pt-1.5 pb-2.5 flex items-start justify-between border-b border-[#1e293b] shrink-0">
+<div class="flex-1 pr-2">
+<div class="flex items-center gap-2">
+<h1 class="font-headline-md text-[17px] leading-tight text-[#f8fafc] font-semibold tracking-tight">Generate SSH Keypair</h1>
+<span class="font-code-sm text-[10px] text-[#38bdf8] bg-[#38bdf8]/10 border border-[#38bdf8]/30 px-1.5 py-0.5 rounded font-medium">Ed25519 / RSA</span>
+</div>
+<p class="font-body-sm text-[11.5px] text-[#94a3b8] mt-0.5 leading-snug">
+        Hardware-Enclave Bound Cryptographic Key
+      </p>
+</div>
+<button aria-label="Dismiss Modal" class="w-8 h-8 rounded-full bg-slate-800 border border-[#1e293b] flex items-center justify-center text-slate-400 hover:text-[#f8fafc] hover:bg-slate-700 transition-colors shrink-0" id="dismiss-btn">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<!-- Scrollable Form Body -->
+<div class="flex-1 overflow-y-auto px-4 py-3 space-y-3.5">
+<!-- 1. Cryptographic Key Type Selector -->
+<div class="space-y-1.5">
+<div class="flex items-center justify-between">
+<label class="font-label-sm text-[10px] text-[#94a3b8] tracking-wider uppercase font-semibold">Algorithm Standard</label>
+<span class="font-code-sm text-[10px] text-[#56e5a9] font-medium flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-[#56e5a9] shadow-[0_0_6px_#56e5a9]"></span>FIPS Recommended
+        </span>
+</div>
+<div class="grid grid-cols-2 gap-1.5 p-1 bg-[#0a0e17] border border-[#1e293b] rounded-xl" id="algo-toggle-group">
+<button class="algo-btn py-2 px-2.5 rounded-lg text-left transition-all duration-200 bg-[#181f30] text-[#38bdf8] border border-[#38bdf8]/50 shadow-[0_0_12px_rgba(56,189,248,0.25)] flex items-center justify-between" data-algo="ed25519" type="button">
+<div>
+<div class="font-headline-sm text-[12.5px] font-semibold flex items-center gap-1.5">
+<span>Ed25519</span>
+<span class="font-code-sm text-[9px] bg-[#38bdf8]/20 text-[#38bdf8] px-1 py-0.2 rounded font-normal">Fast</span>
+</div>
+<p class="font-body-sm text-[10px] text-[#94a3b8]">Curve25519 • 256-bit</p>
+</div>
+<span class="material-symbols-outlined text-[16px] text-[#38bdf8]">check_circle</span>
+</button>
+<button class="algo-btn py-2 px-2.5 rounded-lg text-left transition-all duration-200 text-[#94a3b8] hover:text-[#f8fafc] border border-transparent flex items-center justify-between" data-algo="rsa4096" type="button">
+<div>
+<div class="font-headline-sm text-[12.5px] font-semibold flex items-center gap-1.5">
+<span>RSA-4096</span>
+<span class="font-code-sm text-[9px] bg-[#1e293b] text-[#94a3b8] px-1 py-0.2 rounded font-normal">Legacy</span>
+</div>
+<p class="font-body-sm text-[10px] text-slate-500">Traditional • 4096-bit</p>
+</div>
+</button>
+</div>
+</div>
+<!-- 2. Key Name / Alias & Comment -->
+<div class="space-y-2">
+<div>
+<label class="block font-label-sm text-[10px] text-[#94a3b8] tracking-wider uppercase font-semibold mb-1" for="key-alias">Key Label / Alias</label>
+<div class="relative flex items-center">
+<span class="absolute left-2.5 material-symbols-outlined text-[#64748b] text-[17px]">label</span>
+<input class="w-full h-9 pl-8 pr-3 rounded-lg bg-[#0a0e17] border border-[#1e293b] font-code-sm text-[12px] text-[#f8fafc] placeholder:text-[#64748b] focus:outline-none focus:border-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] transition-all" id="key-alias" placeholder="e.g. id_ed25519_staging_worker" type="text" value="id_ed25519_staging_worker"/>
+</div>
+</div>
+<div>
+<label class="block font-label-sm text-[10px] text-[#94a3b8] tracking-wider uppercase font-semibold mb-1" for="key-comment">Comment</label>
+<div class="relative flex items-center">
+<span class="absolute left-2.5 material-symbols-outlined text-[#64748b] text-[17px]">terminal</span>
+<input class="w-full h-9 pl-8 pr-3 rounded-lg bg-[#0a0e17] border border-[#1e293b] font-code-sm text-[12px] text-[#94a3b8] placeholder:text-[#64748b] focus:outline-none focus:border-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] transition-all" id="key-comment" placeholder="user@domain" type="text" value="alex@sterm-ios-enclave"/>
+</div>
+</div>
+</div>
+<!-- 3. Passphrase Protection -->
+<div class="space-y-1.5">
+<div class="flex items-center justify-between">
+<label class="font-label-sm text-[10px] text-[#94a3b8] tracking-wider uppercase font-semibold">Passphrase Protection</label>
+<span class="font-code-sm text-[10px] text-slate-400">Optional but advised</span>
+</div>
+<div class="space-y-1.5">
+<div class="relative flex items-center">
+<span class="absolute left-2.5 material-symbols-outlined text-[#64748b] text-[17px]">lock</span>
+<input class="w-full h-9 pl-8 pr-8 rounded-lg bg-[#0a0e17] border border-[#1e293b] font-code-sm text-[12px] text-[#f8fafc] placeholder:text-[#64748b] focus:outline-none focus:border-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] transition-all" id="passphrase-input" placeholder="Enter passphrase" type="password" value="enclave_secure_token_99"/>
+<button class="absolute right-2 p-1 text-[#64748b] hover:text-[#f8fafc]" id="toggle-passphrase-btn" type="button">
+<span class="material-symbols-outlined text-[16px]" id="eye-icon">visibility</span>
+</button>
+</div>
+<div class="relative flex items-center">
+<span class="absolute left-2.5 material-symbols-outlined text-[#64748b] text-[17px]">lock_reset</span>
+<input class="w-full h-9 pl-8 pr-3 rounded-lg bg-[#0a0e17] border border-[#1e293b] font-code-sm text-[12px] text-[#f8fafc] placeholder:text-[#64748b] focus:outline-none focus:border-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] transition-all" id="passphrase-confirm" placeholder="Confirm passphrase" type="password" value="enclave_secure_token_99"/>
+</div>
+</div>
+<!-- Entropy strength bar -->
+<div class="p-2 rounded-lg bg-[#0a0e17] border border-[#1e293b] space-y-1">
+<div class="flex items-center justify-between font-label-sm text-[10px]">
+<span class="text-[#f8fafc] font-medium flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-[#56e5a9] shadow-[0_0_6px_#56e5a9]"></span>
+            Entropy: <strong class="text-[#56e5a9] font-normal">Strong (256-bit)</strong>
+</span>
+<span class="font-code-sm text-[9px] px-1.5 py-0.2 rounded bg-[#1e293b] text-[#94a3b8]">Argon2id KDF</span>
+</div>
+<div class="w-full h-1 bg-[#131826] rounded-full overflow-hidden flex gap-1">
+<div class="h-full w-1/3 bg-[#56e5a9] rounded-full"></div>
+<div class="h-full w-1/3 bg-[#56e5a9] rounded-full"></div>
+<div class="h-full w-1/3 bg-[#56e5a9] rounded-full shadow-[0_0_6px_#56e5a9]"></div>
+</div>
+</div>
+</div>
+<!-- 4. Enclave & Deployment Flags -->
+<div class="space-y-1.5">
+<label class="font-label-sm text-[10px] text-[#94a3b8] tracking-wider uppercase font-semibold">Enclave &amp; Deployment Flags</label>
+<div class="space-y-1.5">
+<!-- Toggle 1: Secure Enclave -->
+<label class="flex items-center justify-between p-2 rounded-xl bg-[#0a0e17] border border-[#1e293b] cursor-pointer hover:border-[#38bdf8]/40 transition-colors">
+<div class="flex items-center gap-2 min-w-0 pr-2">
+<div class="w-7 h-7 rounded-lg bg-[#181f30] border border-[#1e293b] flex items-center justify-center text-[#38bdf8] shrink-0">
+<span class="material-symbols-outlined text-[16px]">verified_user</span>
+</div>
+<div class="min-w-0">
+<p class="font-headline-sm text-[12px] text-[#f8fafc] font-semibold leading-tight">Store in Secure Enclave</p>
+<p class="font-body-sm text-[10px] text-[#94a3b8] truncate">Hardware protected biometric key unwrapping</p>
+</div>
+</div>
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-10 h-5 bg-[#1e293b] rounded-full relative transition-all duration-200 peer-checked:bg-[#38bdf8] peer-checked:shadow-[0_0_10px_rgba(56,189,248,0.5)] shrink-0">
+<div class="w-4 h-4 bg-[#090d16] rounded-full absolute top-0.5 left-0.5 transition-transform duration-200 peer-checked:translate-x-5 shadow-sm"></div>
+</div>
+</label>
+<!-- Toggle 2: SSH Agent -->
+<label class="flex items-center justify-between p-2 rounded-xl bg-[#0a0e17] border border-[#1e293b] cursor-pointer hover:border-[#38bdf8]/40 transition-colors">
+<div class="flex items-center gap-2 min-w-0 pr-2">
+<div class="w-7 h-7 rounded-lg bg-[#181f30] border border-[#1e293b] flex items-center justify-center text-[#38bdf8] shrink-0">
+<span class="material-symbols-outlined text-[16px]">terminal</span>
+</div>
+<div class="min-w-0">
+<p class="font-headline-sm text-[12px] text-[#f8fafc] font-semibold leading-tight">Auto-add to SSH Agent</p>
+<p class="font-body-sm text-[10px] text-[#94a3b8] truncate">Ready immediately for terminal sessions</p>
+</div>
+</div>
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-10 h-5 bg-[#1e293b] rounded-full relative transition-all duration-200 peer-checked:bg-[#38bdf8] peer-checked:shadow-[0_0_10px_rgba(56,189,248,0.5)] shrink-0">
+<div class="w-4 h-4 bg-[#090d16] rounded-full absolute top-0.5 left-0.5 transition-transform duration-200 peer-checked:translate-x-5 shadow-sm"></div>
+</div>
+</label>
+</div>
+</div>
+</div>
+<!-- Action Sticky Footer Buttons -->
+<div class="shrink-0 bg-[#0c101a] border-t border-[#1e293b] px-4 py-2.5 flex items-center gap-2.5">
+<button class="flex-1 h-10 rounded-xl bg-[#181f30] border border-[#1e293b] text-[#94a3b8] font-headline-sm text-[13px] hover:text-[#f8fafc] hover:bg-[#1e293b] active:scale-[0.98] transition-all flex items-center justify-center font-medium" id="cancel-btn" type="button">
+      Cancel
+    </button>
+<button class="flex-[2] h-10 rounded-xl bg-[#38bdf8] text-[#00354a] font-headline-sm text-[13px] font-semibold shadow-[0_0_16px_rgba(56,189,248,0.4)] hover:bg-[#7bd0ff] active:scale-[0.98] transition-all flex items-center justify-center gap-1.5" id="generate-key-btn" type="button">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">vpn_key</span>
+<span>Generate &amp; Save Keypair</span>
+</button>
+</div>
+</div>
+<!-- Key Generation Progress Toast (Initially Hidden) -->
+<div class="fixed top-14 inset-x-4 z-50 transform -translate-y-24 opacity-0 transition-all duration-300 pointer-events-none flex items-center justify-center" id="status-toast">
+<div class="bg-[#131826] border border-[#38bdf8]/40 text-[#f8fafc] px-4 py-2.5 rounded-xl shadow-[0_0_24px_rgba(0,0,0,0.8)] flex items-center gap-3 max-w-sm w-full">
+<span class="material-symbols-outlined text-[#38bdf8] text-[20px] animate-spin" id="toast-spinner">progress_activity</span>
+<div class="flex-1">
+<p class="font-headline-sm text-[13px] text-[#f8fafc] font-semibold" id="toast-title">Deriving Entropy...</p>
+<p class="font-code-sm text-[10px] text-[#94a3b8]" id="toast-subtitle">Enclave crypto operation running</p>
+</div>
+</div>
+</div>
+<!-- Persistent Bottom Navigation Tab Bar -->
+<nav class="fixed bottom-0 w-full z-40 pb-safe bg-[#0f131c] border-t border-[#1e293b] shadow-[0_-4px_20px_rgba(0,0,0,0.6)]" data-active-classes="text-[#38bdf8] font-semibold"><div class="flex justify-around items-center h-16 px-space-xs"><a class="flex flex-col items-center justify-center flex-1 h-12 text-[#94a3b8] hover:text-[#f8fafc] transition-colors" data-path="dashboard" href="#"><span class="material-symbols-outlined text-[20px]">grid_view</span><span class="font-code-sm text-[10px] tracking-wider uppercase mt-0.5">Hosts</span></a><a class="flex flex-col items-center justify-center flex-1 h-12 text-[#94a3b8] hover:text-[#f8fafc] transition-colors" data-path="terminal" href="#"><span class="material-symbols-outlined text-[20px]">terminal</span><span class="font-code-sm text-[10px] tracking-wider uppercase mt-0.5">Terminal</span></a><a class="flex flex-col items-center justify-center flex-1 h-12 text-[#94a3b8] hover:text-[#f8fafc] transition-colors" data-path="sftp" href="#"><span class="material-symbols-outlined text-[20px]">sync_alt</span><span class="font-code-sm text-[10px] tracking-wider uppercase mt-0.5">SFTP</span></a><a class="flex flex-col items-center justify-center flex-1 h-12 text-[#94a3b8] hover:text-[#f8fafc] transition-colors" data-path="tunnels" href="#"><span class="material-symbols-outlined text-[20px]">hub</span><span class="font-code-sm text-[10px] tracking-wider uppercase mt-0.5">Tunnels</span></a><a class="flex flex-col items-center justify-center flex-1 h-12 text-[#38bdf8] font-semibold transition-colors relative" data-path="security" href="#"><span class="material-symbols-outlined text-[20px] drop-shadow-[0_0_8px_rgba(56,189,248,0.5)]" style="font-variation-settings: 'FILL' 1;">verified_user</span><span class="font-code-sm text-[10px] tracking-wider uppercase mt-0.5">Vault</span><span class="w-1 h-1 rounded-full bg-[#38bdf8] absolute bottom-1 shadow-[0_0_6px_#38bdf8]"></span></a></div></nav>
+<script>
+  (function () {
+    const sheet = document.getElementById('keypair-sheet');
+    const backdrop = document.getElementById('modal-backdrop');
+    const dismissBtn = document.getElementById('dismiss-btn');
+    const cancelBtn = document.getElementById('cancel-btn');
+    const generateBtn = document.getElementById('generate-key-btn');
+    const toast = document.getElementById('status-toast');
+    const toastSpinner = document.getElementById('toast-spinner');
+    const toastTitle = document.getElementById('toast-title');
+    const toastSubtitle = document.getElementById('toast-subtitle');
+    const togglePassBtn = document.getElementById('toggle-passphrase-btn');
+    const passInput = document.getElementById('passphrase-input');
+    const eyeIcon = document.getElementById('eye-icon');
+    const algoButtons = document.querySelectorAll('.algo-btn');
+
+    // Algorithm selection toggle
+    algoButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        algoButtons.forEach(b => {
+          b.classList.remove('bg-[#181f30]', 'text-[#38bdf8]', 'border-[#38bdf8]/50', 'shadow-[0_0_12px_rgba(56,189,248,0.25)]');
+          b.classList.add('text-[#94a3b8]', 'border-transparent');
+          const chk = b.querySelector('.material-symbols-outlined');
+          if (chk) chk.remove();
+        });
+        btn.classList.add('bg-[#181f30]', 'text-[#38bdf8]', 'border-[#38bdf8]/50', 'shadow-[0_0_12px_rgba(56,189,248,0.25)]');
+        btn.classList.remove('text-[#94a3b8]', 'border-transparent');
+        const checkIcon = document.createElement('span');
+        checkIcon.className = 'material-symbols-outlined text-[16px] text-[#38bdf8]';
+        checkIcon.textContent = 'check_circle';
+        btn.appendChild(checkIcon);
+      });
+    });
+
+    // Passphrase Visibility Toggle
+    if (togglePassBtn && passInput && eyeIcon) {
+      togglePassBtn.addEventListener('click', () => {
+        const isPassword = passInput.getAttribute('type') === 'password';
+        passInput.setAttribute('type', isPassword ? 'text' : 'password');
+        eyeIcon.textContent = isPassword ? 'visibility_off' : 'visibility';
+      });
+    }
+
+    // Dismiss Sheet Handlers
+    function closeSheet() {
+      sheet.classList.add('translate-y-full');
+      backdrop.classList.add('opacity-0');
+      setTimeout(() => {
+        sheet.classList.remove('translate-y-full');
+        backdrop.classList.remove('opacity-0');
+      }, 1500);
+    }
+
+    if (dismissBtn) dismissBtn.addEventListener('click', closeSheet);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeSheet);
+    if (backdrop) backdrop.addEventListener('click', closeSheet);
+
+    // Key Generation Simulation
+    if (generateBtn) {
+      generateBtn.addEventListener('click', () => {
+        generateBtn.disabled = true;
+        generateBtn.classList.add('opacity-75');
+
+        toast.classList.remove('-translate-y-24', 'opacity-0');
+        toast.classList.add('translate-y-0', 'opacity-100');
+
+        setTimeout(() => {
+          toastSpinner.classList.remove('animate-spin');
+          toastSpinner.textContent = 'check_circle';
+          toastSpinner.classList.remove('text-[#38bdf8]');
+          toastSpinner.classList.add('text-[#56e5a9]');
+          toastTitle.textContent = 'Keypair Created!';
+          toastSubtitle.textContent = 'Sealed in Secure Enclave';
+
+          setTimeout(() => {
+            toast.classList.add('-translate-y-24', 'opacity-0');
+            toast.classList.remove('translate-y-0', 'opacity-100');
+            closeSheet();
+            generateBtn.disabled = false;
+            generateBtn.classList.remove('opacity-75');
+            toastSpinner.classList.add('animate-spin');
+            toastSpinner.classList.remove('text-[#56e5a9]');
+            toastSpinner.classList.add('text-[#38bdf8]');
+            toastSpinner.textContent = 'progress_activity';
+            toastTitle.textContent = 'Deriving Entropy...';
+            toastSubtitle.textContent = 'Enclave crypto operation running';
+          }, 1000);
+        }, 1100);
+      });
+    }
+  })();
+</script>
+</body></html>
