@@ -89,21 +89,7 @@ impl StermAdminApp {
                             .flex_col()
                             .items_center()
                             .gap_1p5()
-                            .child(
-                                div()
-                                    .w(px(40.0))
-                                    .h(px(40.0))
-                                    .rounded_xl()
-                                    .bg(t.accent_soft)
-                                    .text_color(t.accent)
-                                    .font_family("JetBrains Mono")
-                                    .font_weight(FontWeight::BOLD)
-                                    .text_sm()
-                                    .flex()
-                                    .items_center()
-                                    .justify_center()
-                                    .child(icon_svg(Icon::Terminal, 22.0, t.accent)),
-                            )
+                            .child(crate::icons::shellcat(40.0))
                             .child(
                                 div()
                                     .text_base()

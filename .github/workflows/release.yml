@@ -76,6 +76,7 @@ jobs:
           mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
           cp "target/${{ matrix.target }}/release/sterm-gpui" "$APP_DIR/Contents/MacOS/sterm-gpui"
           chmod +x "$APP_DIR/Contents/MacOS/sterm-gpui"
+          cp crates/sterm-gpui/assets/shellcat.icns "$APP_DIR/Contents/Resources/Shellcat.icns"
           cat > "$APP_DIR/Contents/Info.plist" <<'PLIST'
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -87,6 +88,8 @@ jobs:
             <string>STerm SSH</string>
             <key>CFBundleIdentifier</key>
             <string>app.sterm.ssh</string>
+            <key>CFBundleIconFile</key>
+            <string>Shellcat.icns</string>
             <key>CFBundleVersion</key>
             <string>0.1.0</string>
             <key>CFBundleShortVersionString</key>

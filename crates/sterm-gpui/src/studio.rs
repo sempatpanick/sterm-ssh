@@ -202,6 +202,12 @@ impl StermAdminApp {
                     .gap_4()
                     .child(
                         div()
+                            .text_2xl()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child("Dashboard"),
+                    )
+                    .child(
+                        div()
                             .grid()
                             .grid_cols(if narrow { 2 } else { 4 })
                             .gap_3()

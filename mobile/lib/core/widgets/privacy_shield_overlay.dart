@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:sterm_mobile/core/theme/design_tokens.dart';
+import 'package:sterm_mobile/core/widgets/shellcat_mark.dart';
 
 /// Masks live terminal and vault data in OS app-switcher snapshots when inactive.
 class PrivacyShieldOverlay extends StatelessWidget {
@@ -33,11 +34,7 @@ class PrivacyShieldOverlay extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        Icon(
-                          Icons.shield_outlined,
-                          size: 40,
-                          color: tokens.accent,
-                        ),
+                        const ShellcatMark(40, decorative: true),
                         const SizedBox(height: 12),
                         Text(
                           'STerm SSH Protected',

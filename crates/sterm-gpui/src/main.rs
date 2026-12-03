@@ -56,7 +56,7 @@ fn main() {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
                     titlebar: Some(TitlebarOptions {
                         title: Some("STerm SSH — Admin Studio".into()),
-                        appears_transparent: false,
+                        appears_transparent: cfg!(target_os = "windows"),
                         traffic_light_position: None,
                     }),
                     ..Default::default()

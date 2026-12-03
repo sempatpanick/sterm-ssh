@@ -7277,6 +7277,7 @@ dependencies = [
  "core-sync",
  "core-vault",
  "dirs 7.0.0",
+ "embed-resource",
  "gpui",
  "portable-pty",
  "reqwest",

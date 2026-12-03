@@ -1063,7 +1063,9 @@ impl StermAdminApp {
                                     self.sync_status
                                         .last_synced_at
                                         .and_then(chrono::DateTime::from_timestamp_millis)
-                                        .map(|dt| dt.format("%Y-%m-%d %H:%M:%S UTC").to_string())
+                                        .map(|dt| dt.with_timezone(&chrono::Local)
+                                            .format("%Y-%m-%d %H:%M:%S %:z")
+                                            .to_string())
                                         .unwrap_or_else(|| "Not synced yet".to_string())
                                 )),
                         )

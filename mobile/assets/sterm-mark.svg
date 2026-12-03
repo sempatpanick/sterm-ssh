@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="#090d16" d="M0 0h100v100H0z"/><path d="M26 34L43 50L26 66M50 66H73" fill="none" stroke="#38bdf8" stroke-width="6.5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128" role="img" aria-label="STerm SSH: Shellcat">
+  <rect width="128" height="128" rx="26" fill="#efe5d2"/>
+  <path fill="#273933" d="M26 31h8v7h8v7h7v6h30v-6h7v-7h8v-7h8v52h-7v10h-9v5H42v-5h-9V83h-7Z"/>
+  <path fill="#c6ff95" d="M37 60h8v5h7v7h-7v5h-8v-7h6v-3h-6Zm30 11h19v6H67Z"/>
+</svg>

@@ -121,6 +121,9 @@ class AndroidForegroundKeepAliveService implements BackgroundKeepAliveService {
       }
       await FlutterForegroundTask.startService(
         serviceId: 4222,
+        notificationIcon: const NotificationIcon(
+          metaDataName: 'app.sterm.notification_icon',
+        ),
         serviceTypes: const <ForegroundServiceTypes>[
           ForegroundServiceTypes.connectedDevice,
         ],

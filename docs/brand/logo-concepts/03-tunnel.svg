@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128" role="img" aria-label="STerm SSH: Tunnel">
+  <rect width="128" height="128" rx="26" fill="#2a1c24"/>
+  <path fill="#ffe8c8" fill-rule="evenodd" d="M27 94V59a37 37 0 0 1 74 0v35H86V59a22 22 0 0 0-44 0v35Z"/>
+  <path fill="#ff986b" fill-rule="evenodd" d="M51 99V83c0-10 5-14 12-19 6-4 8-6 8-12v-1h9v5c0 11-4 15-11 21-4 4-5 7-5 13v9Z"/>
+</svg>

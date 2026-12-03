@@ -4321,7 +4321,7 @@ impl StermAdminApp {
                     .collect();
                 format!(
                     "sterm-{safe}-{}.log",
-                    chrono::Utc::now().format("%Y%m%d-%H%M%S")
+                    chrono::Local::now().format("%Y%m%d-%H%M%S")
                 )
             })
             .unwrap_or_else(|| "sterm-session.log".into());
@@ -8369,6 +8369,48 @@ fn empty_snapshot() -> VaultSnapshot {
 }
 
 const DEFAULT_SYNC_RELAY: &str = "https://sterm-sync.panick.my.id";
+const CAPTION_BUTTON_WIDTH: f32 = 44.0;
+const HEADER_HEIGHT: f32 = 52.0;
+
+fn window_caption(t: &ThemePalette, maximized: bool) -> gpui::Div {
+    use gpui::WindowControlArea::{Close, Max, Min};
+
+    let buttons = [
+        (Min, "Minimize", "\u{e921}"),
+        if maximized {
+            (Max, "Restore", "\u{e923}")
+        } else {
+            (Max, "Maximize", "\u{e922}")
+        },
+        (Close, "Close", "\u{e8bb}"),
+    ];
+    div().absolute().top_0().right_0().flex().children(
+        buttons.into_iter().map(|(area, label, glyph)| {
+            div()
+                .id(label)
+                .window_control_area(area)
+                .occlude()
+                .w(px(CAPTION_BUTTON_WIDTH))
+                .h(px(HEADER_HEIGHT - 4.0))
+                .mt(px(4.0))
+                .flex()
+                .items_center()
+                .justify_center()
+                .font_family("Segoe MDL2 Assets")
+                .text_size(px(10.0))
+                .text_color(t.text_primary)
+                .hover(|s| {
+                    if area == Close {
+                        s.bg(t.danger).text_color(gpui::white())
+                    } else {
+                        s.bg(t.bg_hover)
+                    }
+                })
+                .tooltip(StermTooltip::text(label, *t))
+                .child(glyph)
+        }),
+    )
+}
 
 impl Render for StermAdminApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -8377,8 +8419,25 @@ impl Render for StermAdminApp {
         }
         let t = ThemePalette::from_settings(&self.settings);
 
+        let custom_caption = cfg!(target_os = "windows") && !window.is_fullscreen();
         if !self.vault_status.unlocked {
-            return self.render_unlock_screen(&t, cx).into_any_element();
+            return div()
+                .relative()
+                .size_full()
+                .child(self.render_unlock_screen(&t, cx))
+                .when(custom_caption, |el| {
+                    el.child(
+                        div()
+                            .absolute()
+                            .top(px(4.0))
+                            .left_0()
+                            .right(px(3.0 * CAPTION_BUTTON_WIDTH))
+                            .h(px(HEADER_HEIGHT - 4.0))
+                            .window_control_area(gpui::WindowControlArea::Drag),
+                    )
+                    .child(window_caption(&t, window.is_maximized()))
+                })
+                .into_any_element();
         }
 
         let nav_items = [
@@ -8436,21 +8495,42 @@ impl Render for StermAdminApp {
                     .gap_1()
                     .child(
                         div()
-                            .h(px(44.0))
+                            .h(px(HEADER_HEIGHT - 10.0))
+                            .px_2()
                             .flex()
                             .items_center()
-                            .justify_between()
+                            .gap_2()
+                            .when(custom_caption, |el| {
+                                el.window_control_area(gpui::WindowControlArea::Drag)
+                            })
+                            .child(crate::icons::shellcat(24.0))
                             .when(!collapsed, |el| {
                                 el.child(
                                     div()
-                                        .text_size(px(10.0))
+                                        .text_sm()
+                                        .whitespace_nowrap()
                                         .font_weight(gpui::FontWeight::SEMIBOLD)
-                                        .text_color(t.text_secondary)
-                                        .child("OPERATIONS"),
+                                        .child("SSH Admin Studio"),
                                 )
-                            })
-                            .when(!narrow, |el| {
-                                el.child(
+                            }),
+                    )
+                    .when(!narrow, |el| {
+                        el.child(
+                            div()
+                                .h(px(36.0))
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .when(!collapsed, |el| {
+                                    el.child(
+                                        div()
+                                            .text_size(px(10.0))
+                                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                                            .text_color(t.text_secondary)
+                                            .child("OPERATIONS"),
+                                    )
+                                })
+                                .child(
                                     div()
                                         .id("collapse-sidebar")
                                         .size(px(28.0))
@@ -8472,12 +8552,9 @@ impl Render for StermAdminApp {
                                             cx.listener(|this, _, _, cx| this.toggle_sidebar(cx)),
                                         )
                                         .child(icon_svg(Icon::Sidebar, 15.0, t.text_muted)),
-                                )
-                            })
-                            .when(narrow, |el| {
-                                el.child(icon_svg(Icon::Terminal, 18.0, t.accent))
-                            }),
-                    )
+                                ),
+                        )
+                    })
                     .children(nav_items.into_iter().map(|(target, icon, label, badge)| {
                         let active = if in_vault {
                             self.page == target
@@ -8753,45 +8830,32 @@ impl Render for StermAdminApp {
                 .into_any_element()
         };
 
-        // Persistent Top Session Tab Strip (Vault Home + Active Terminal Split Tabs + Active Transfer Pill + Quick Connect)
-        let top_tab_bar = div()
-            .h(px(44.0))
+        let content_inset = if narrow { px(14.0) } else { px(22.0) };
+        let command_bar = div()
+            .h(px(HEADER_HEIGHT))
             .w_full()
             .flex_shrink_0()
-            .bg(t.bg_card)
-            .border_b_1()
-            .border_color(t.border)
-            .px_4()
+            .pl(content_inset)
+            .pr(if custom_caption {
+                px(3.0 * CAPTION_BUTTON_WIDTH + 8.0)
+            } else {
+                content_inset
+            })
             .flex()
             .items_center()
-            .justify_between()
             .gap_2()
             .child(
                 div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(icon_svg(Icon::Terminal, 18.0, t.accent))
-                    .when(!narrow, |el| {
-                        el.child(
-                            div()
-                                .text_sm()
-                                .font_weight(gpui::FontWeight::SEMIBOLD)
-                                .child("SSH Admin Studio"),
-                        )
-                    }),
-            )
-            .child(
-                div()
                     .id("header-command-search")
-                    .flex_1()
-                    .max_w(px(400.0))
+                    .w(px(320.0))
                     .min_w_0()
                     .overflow_hidden()
-                    .h(px(30.0))
+                    .h(px(32.0))
                     .px_3()
                     .rounded_lg()
-                    .bg(t.bg_subtle)
+                    .border_1()
+                    .border_color(t.border)
+                    .bg(t.bg_card)
                     .flex()
                     .items_center()
                     .gap_2()
@@ -8819,7 +8883,15 @@ impl Render for StermAdminApp {
                         )
                     }),
             )
-            // Workspace actions
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(12.0))
+                    .h(px(HEADER_HEIGHT - 8.0))
+                    .when(custom_caption, |el| {
+                        el.window_control_area(gpui::WindowControlArea::Drag)
+                    }),
+            )
             .child(
                 div()
                     .flex()
@@ -8876,7 +8948,12 @@ impl Render for StermAdminApp {
                                     this.toggle_island(cx);
                                 }))
                                 .child(div().w(px(6.0)).h(px(6.0)).rounded_full().bg(island_dot))
-                                .child(island_text)
+                                .child(
+                                    div()
+                                        .max_w(if narrow { px(58.0) } else { px(160.0) })
+                                        .truncate()
+                                        .child(island_text),
+                                )
                                 .child(if self.island_open { "▴" } else { "▾" }),
                         )
                     })
@@ -8886,8 +8963,6 @@ impl Render for StermAdminApp {
                             .px_2p5()
                             .py_1()
                             .rounded_lg()
-                            .border_1()
-                            .border_color(t.border)
                             .flex()
                             .items_center()
                             .gap_1()
@@ -8929,34 +9004,32 @@ impl Render for StermAdminApp {
 
         let session_strip = div()
             .id("session-strip")
-            .h(px(40.0))
+            .h(px(38.0))
             .w_full()
             .flex_shrink_0()
-            .px_4()
+            .px(content_inset)
             .flex()
             .items_center()
             .gap_1()
             .overflow_x_scroll()
-            .bg(t.bg_sidebar)
-            .border_b_1()
-            .border_color(t.border)
             .child(
                 div()
                     .id("top-tab-vault")
-                    .px_3()
-                    .py_1()
-                    .rounded_lg()
+                    .flex_shrink_0()
+                    .px_2p5()
+                    .h(px(32.0))
+                    .border_b_2()
+                    .border_color(if in_vault {
+                        t.accent
+                    } else {
+                        gpui::transparent_black()
+                    })
                     .flex()
                     .items_center()
                     .gap_1p5()
                     .text_xs()
                     .font_weight(gpui::FontWeight::MEDIUM)
                     .cursor_pointer()
-                    .bg(if in_vault {
-                        t.accent_soft
-                    } else {
-                        gpui::transparent_black()
-                    })
                     .text_color(if in_vault { t.accent } else { t.text_secondary })
                     .hover(|s| {
                         if in_vault {
@@ -9001,22 +9074,17 @@ impl Render for StermAdminApp {
                 div()
                     .id(("ws-tab", ix))
                     .max_w(px(210.0))
+                    .flex_shrink_0()
                     .px_2p5()
-                    .py_1()
-                    .rounded_lg()
-                    .border_1()
+                    .h(px(32.0))
+                    .border_b_2()
                     .border_color(if is_selected {
-                        t.border_strong
-                    } else {
-                        gpui::transparent_black()
-                    })
-                    .bg(if is_selected {
-                        t.bg_card
+                        t.accent
                     } else {
                         gpui::transparent_black()
                     })
                     .text_color(if is_selected {
-                        t.text_primary
+                        t.accent
                     } else {
                         t.text_secondary
                     })
@@ -9157,10 +9225,8 @@ impl Render for StermAdminApp {
                     .h_full()
                     .flex()
                     .flex_col()
-                    .child(top_tab_bar)
-                    .when(!self.workspace_tabs.is_empty(), |el| {
-                        el.child(session_strip)
-                    })
+                    .child(command_bar)
+                    .child(session_strip)
                     .when(is_loading, |el| {
                         el.child(indeterminate_bar(
                             "global-top-loader",
@@ -9234,7 +9300,10 @@ impl Render for StermAdminApp {
             root = root.child(self.render_modal(&t, modal, window, cx));
         }
 
-        root.into_any_element()
+        root.when(custom_caption, |el| {
+            el.child(window_caption(&t, window.is_maximized()))
+        })
+        .into_any_element()
     }
 }
 

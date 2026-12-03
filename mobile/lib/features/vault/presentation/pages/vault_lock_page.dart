@@ -4,6 +4,7 @@ import 'package:sterm_mobile/core/error/result.dart';
 import 'package:sterm_mobile/core/theme/app_themes.dart';
 import 'package:sterm_mobile/core/theme/design_tokens.dart';
 import 'package:sterm_mobile/core/widgets/data_state_views.dart';
+import 'package:sterm_mobile/core/widgets/shellcat_mark.dart';
 import 'package:sterm_mobile/features/vault/domain/entities/vault_entities.dart';
 import 'package:sterm_mobile/features/vault/presentation/controllers/vault_controller.dart';
 
@@ -111,24 +112,7 @@ class _VaultLockPageState extends ConsumerState<VaultLockPage> {
                   children: <Widget>[
                     Row(
                       children: <Widget>[
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: tokens.accent.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(
-                              tokens.cardRadius,
-                            ),
-                            border: Border.all(
-                              color: tokens.accent.withValues(alpha: 0.5),
-                            ),
-                          ),
-                          child: Icon(
-                            Icons.lock_person_outlined,
-                            color: tokens.accent,
-                            size: 26,
-                          ),
-                        ),
+                        const ShellcatMark(48),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(

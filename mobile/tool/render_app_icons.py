@@ -1,31 +1,62 @@
-"""Render the STerm terminal mark for Android and iOS. Requires Pillow."""
-from pathlib import Path
+"""Render all Shellcat assets from sterm-mark.svg. Requires Pillow and resvg-py."""
+
 import json
-from PIL import Image, ImageDraw
+from io import BytesIO
+from pathlib import Path
+from xml.etree import ElementTree
 
-ROOT = Path(__file__).resolve().parents[1]
+from PIL import Image
+from resvg_py import svg_to_bytes
+
+MOBILE = Path(__file__).resolve().parents[1]
+SOURCE = MOBILE / "assets/sterm-mark.svg"
+ANDROID = MOBILE / "android/app/src/main/res"
+IOS = MOBILE / "ios/Runner/Assets.xcassets"
+DESKTOP = MOBILE.parent / "crates/sterm-gpui/assets"
 
 
-def icon(size):
-    image = Image.new("RGB", (size * 4, size * 4), "#090d16")
-    draw = ImageDraw.Draw(image)
-    def points(items):
-        return [(round(x * size * 4), round(y * size * 4)) for x, y in items]
-    for path in [[(.26, .34), (.43, .50), (.26, .66)], [(.50, .66), (.73, .66)]]:
-        draw.line(points(path), fill="#38bdf8", width=max(1, round(size * 4 * .065)), joint="curve")
+def resize(image, size):
     return image.resize((size, size), Image.Resampling.LANCZOS)
 
 
-for density, size in {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}.items():
-    folder = ROOT / f"android/app/src/main/res/mipmap-{density}"
-    folder.mkdir(parents=True, exist_ok=True)
-    icon(size).save(folder / "ic_launcher.png")
+def save_drawable(name, image, size):
+    folder = ANDROID / "drawable-xxxhdpi"
+    folder.mkdir(exist_ok=True)
+    resize(image, size).save(folder / f"{name}.png")
 
-folder = ROOT / "ios/Runner/Assets.xcassets/AppIcon.appiconset"
-for item in json.loads((folder / "Contents.json").read_text())["images"]:
-    size = round(float(item["size"].split("x")[0]) * float(item["scale"].rstrip("x")))
-    icon(size).save(folder / item["filename"])
 
-folder = ROOT / "ios/Runner/Assets.xcassets/LaunchImage.imageset"
-for item in json.loads((folder / "Contents.json").read_text())["images"]:
-    icon(96 * int(item["scale"].rstrip("x"))).save(folder / item["filename"])
+def main():
+    svg = ElementTree.parse(SOURCE).getroot()
+    tile = Image.open(BytesIO(svg_to_bytes(svg_path=str(SOURCE)))).convert("RGBA")
+    background = svg[0].attrib["fill"]
+    square = Image.new("RGB", tile.size, background)
+    square.paste(tile, mask=tile.getchannel("A"))
+    resize(tile, 160).save(MOBILE / "assets/shellcat.png")
+    tile.save(DESKTOP / "shellcat.ico", sizes=[(n, n) for n in (16, 20, 24, 32, 40, 48, 64, 128, 256)])
+    tile.save(DESKTOP / "shellcat.icns")
+
+    for density, size in {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}.items():
+        resize(tile, size).save(ANDROID / f"mipmap-{density}/ic_launcher.png")
+    save_drawable("sterm_mark", tile, 384)
+
+    svg.remove(svg[0])
+    foreground = Image.open(BytesIO(svg_to_bytes(svg_string=ElementTree.tostring(svg, encoding="unicode"))))
+    save_drawable("shellcat_foreground", foreground, 432)
+    mask = foreground.getchannel("A")
+    svg.remove(svg[0])
+    eyes = Image.open(BytesIO(svg_to_bytes(svg_string=ElementTree.tostring(svg, encoding="unicode"))))
+    mask.paste(0, mask=eyes.getchannel("A"))
+    monochrome = Image.new("RGBA", foreground.size, "white")
+    monochrome.putalpha(mask)
+    save_drawable("shellcat_mono", monochrome, 432)
+
+    for name, image in [("AppIcon.appiconset", square), ("LaunchImage.imageset", tile)]:
+        folder = IOS / name
+        for item in json.loads((folder / "Contents.json").read_text())["images"]:
+            points = float(item.get("size", "96").split("x")[0])
+            size = round(points * int(item["scale"].rstrip("x")))
+            resize(image, size).save(folder / item["filename"])
+
+
+if __name__ == "__main__":
+    main()

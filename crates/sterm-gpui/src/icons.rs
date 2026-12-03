@@ -106,6 +106,11 @@ impl Icon {
 
 impl AssetSource for StermAssets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
+        if path == SHELLCAT {
+            return Ok(Some(Cow::Borrowed(include_bytes!(
+                "../../../mobile/assets/shellcat.png"
+            ))));
+        }
         let found = Icon::ALL
             .into_iter()
             .find(|icon| icon.path() == path)
@@ -118,6 +123,11 @@ impl AssetSource for StermAssets {
             .into_iter()
             .filter(|icon| icon.path().starts_with(path))
             .map(|icon| SharedString::from(icon.path()))
+            .chain(
+                SHELLCAT
+                    .starts_with(path)
+                    .then(|| SharedString::from(SHELLCAT)),
+            )
             .collect();
         Ok(list)
     }
@@ -129,4 +139,10 @@ pub fn icon_svg(icon: Icon, size_px: f32, color: Hsla) -> Svg {
         .size(px(size_px))
         .text_color(color)
         .flex_shrink_0()
+}
+
+const SHELLCAT: &str = "icons/shellcat.png";
+
+pub fn shellcat(size_px: f32) -> gpui::Img {
+    gpui::img(SHELLCAT).size(px(size_px)).flex_shrink_0()
 }

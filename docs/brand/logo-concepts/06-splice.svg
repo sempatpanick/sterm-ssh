@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128" role="img" aria-label="STerm SSH: Splice">
+  <rect width="128" height="128" rx="26" fill="#492512"/>
+  <path fill="#ffb46c" d="M24 38h34v18h12v15H58v19H24a7 7 0 0 1-7-7V45a7 7 0 0 1 7-7Z"/>
+  <path fill="#ffeed6" d="M68 38h35a7 7 0 0 1 7 7v38a7 7 0 0 1-7 7H68V79h11V48H68Z"/>
+</svg>

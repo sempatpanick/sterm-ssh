@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128" role="img" aria-label="STerm SSH: Promptline">
+  <rect width="128" height="128" rx="26" fill="#091523"/>
+  <path fill="#58d3ff" fill-rule="evenodd" d="M91 28 81 42H53a7 7 0 0 0 0 14h16a21 21 0 0 1 0 42H27l10-14h32a7 7 0 0 0 0-14H53a21 21 0 0 1 0-42Z"/>
+  <path fill="#edf9ff" fill-rule="evenodd" d="M88 84h15v14H88z"/>
+</svg>

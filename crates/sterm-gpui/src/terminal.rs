@@ -660,7 +660,7 @@ impl TerminalTab {
             .map_err(|e| format!("failed to open transcript file: {e}"))?;
         let header = format!(
             "\n--- STerm Session Log started {} ({}) ---\n",
-            chrono::Utc::now().format("%Y-%m-%d %H:%M:%S UTC"),
+            chrono::Local::now().format("%Y-%m-%d %H:%M:%S %:z"),
             self.label
         );
         let _ = file.write_all(header.as_bytes());
@@ -674,7 +674,7 @@ impl TerminalTab {
         if let Some(mut f) = self.transcript_file.take() {
             let footer = format!(
                 "\n--- STerm Session Log ended {} ---\n",
-                chrono::Utc::now().format("%Y-%m-%d %H:%M:%S UTC")
+                chrono::Local::now().format("%Y-%m-%d %H:%M:%S %:z")
             );
             let _ = f.write_all(footer.as_bytes());
             let _ = f.flush();

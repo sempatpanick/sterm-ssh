@@ -45,7 +45,7 @@ Paths below are under `mobile/lib/`.
 - Background service: Android uses `connectedDevice`, includes its prerequisite permission, requests notification permission and serializes updates. Active SFTP counts participate. iOS uses resume health checks, not a foreground-service equivalent.
 - Native privacy: Android secure window, backup exclusions, sensitive clipboard marking and 45-second clearing; iOS privacy overlay and signed default keychain access group. No universal hardware-sealing claim is made.
 - Deep links: pending `ssh://` targets survive lock and snapshot loading. Saved hosts connect; unknown hosts open a prefilled host form. Password-bearing and command-path URIs are rejected.
-- Assets: bundled offline fonts, deterministic terminal-mark icons and native splash resources. Icon source is `mobile/assets/sterm-mark.svg`; `mobile/tool/render_app_icons.py` regenerates platform raster sizes with Pillow.
+- Assets: bundled offline fonts and the Shellcat app mark. After editing `mobile/assets/sterm-mark.svg`, run `python mobile/tool/render_app_icons.py` (requires Pillow and resvg-py) to regenerate desktop icons, mobile launchers, splash art and the shared in-app image.
 - Build integration: Cargokit follows Flutter's selected Android ABIs and resolves Cargo library names correctly. CI verifies that each packaged Flutter ABI also contains `libcore_mobile_ffi.so`.
 
 ## Verification

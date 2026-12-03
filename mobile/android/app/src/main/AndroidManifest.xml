@@ -15,6 +15,7 @@
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules">
+        <meta-data android:name="app.sterm.notification_icon" android:resource="@drawable/shellcat_mono" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

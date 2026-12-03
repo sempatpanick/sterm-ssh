@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128" role="img" aria-label="STerm SSH: Tern">
+  <rect width="128" height="128" rx="26" fill="#102d35"/>
+  <path fill="#f3f4df" d="M16 44 60 55 90 29 83 50 110 48 85 63 60 91 52 69Z"/>
+  <path fill="#68d5c5" d="M16 44 60 55 52 69Z"/>
+  <path fill="#2ba69f" d="M52 69 85 63 60 91Z"/>
+</svg>

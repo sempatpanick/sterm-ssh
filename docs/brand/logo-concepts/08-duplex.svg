@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128" role="img" aria-label="STerm SSH: Duplex">
+  <rect width="128" height="128" rx="26" fill="#332238"/>
+  <path fill="#ff947a" d="M23 28h48v12H37v11h27v32H16V71h34V62H23Z"/>
+  <path fill="#ffdfb3" d="M72 47h40v13H99V99H85V60H72Z"/>
+</svg>

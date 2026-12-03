@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sterm_mobile/core/theme/app_themes.dart';
 import 'package:sterm_mobile/core/theme/design_tokens.dart';
+import 'package:sterm_mobile/core/widgets/shellcat_mark.dart';
 
 class ShellNavDestination {
   const ShellNavDestination({
@@ -87,22 +88,7 @@ class AdaptiveShellScaffold extends StatelessWidget {
             title: Row(
               children: <Widget>[
                 if (width >= 340) ...[
-                  Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: tokens.accent.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(tokens.controlRadius),
-                      border: Border.all(
-                        color: tokens.accent.withValues(alpha: 0.45),
-                      ),
-                    ),
-                    child: Icon(
-                      Icons.terminal_rounded,
-                      size: 17,
-                      color: tokens.accent,
-                    ),
-                  ),
+                  const ShellcatMark(28),
                   const SizedBox(width: 10),
                 ],
                 Flexible(
